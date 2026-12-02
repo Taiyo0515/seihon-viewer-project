@@ -8,12 +8,13 @@
 
 import { setIcon } from "../icons.js";
 import { Popover } from "./popup.js";
+import { t } from "../../common/i18n.js";
 
 export const ROTATE_STEPS = [-90, -180, -270, 90, 180, 270];
 
 /** 回転の言葉(例: -90 → 「左に 90°」) */
 export function rotateLabel(step) {
-  return `${step < 0 ? "左" : "右"}に ${Math.abs(step)}°`;
+  return t("rotatemenu_001", step < 0 ? t("rotatemenu_007") : t("rotatemenu_008"), Math.abs(step));
 }
 
 export class RotateButton {
@@ -38,7 +39,7 @@ export class RotateButton {
       anchor: this.button,
       align: "start",
       className: "sh-rotate-popover",
-      label: "回転の向きと角度",
+      label: t("rotatemenu_002"),
       build: el => this.build(el),
     });
     this.update();
@@ -65,8 +66,8 @@ export class RotateButton {
   /** ボタンの見た目(向きのアイコンと説明)を設定に合わせる */
   update() {
     const step = this.step;
-    const label = `${rotateLabel(step)}回転(${step < 0 ? "反時計回り" : "時計回り"})`;
-    this.button.title = `${label}\n右クリックで向きと角度を選べます`;
+    const label = t("rotatemenu_003", rotateLabel(step), step < 0 ? t("scanarrang_045") : t("scanarrang_046"));
+    this.button.title = t("rotatemenu_004", label);
     this.button.setAttribute("aria-label", label);
     setIcon(this.button, step < 0 ? "rotate-ccw" : "rotate-cw");
   }
@@ -75,32 +76,32 @@ export class RotateButton {
     const step = this.step;
     const title = document.createElement("div");
     title.className = "sh-rotate-title";
-    title.textContent = "回転";
+    title.textContent = t("rotatemenu_005");
 
     const row = document.createElement("div");
     row.className = "sh-rotate-row";
-    const dir = select("shRotateDir", "向き", [
-      ["left", "左"],
-      ["right", "右"],
+    const dir = select("shRotateDir", t("rotatemenu_006"), [
+      ["left", t("rotatemenu_007")],
+      ["right", t("rotatemenu_008")],
     ]);
     dir.value = step < 0 ? "left" : "right";
-    const angle = select("shRotateAngle", "角度", [
+    const angle = select("shRotateAngle", t("rotatemenu_009"), [
       ["90", "90°"],
       ["180", "180°"],
       ["270", "270°"],
     ]);
     angle.value = String(Math.abs(step));
     const ni = document.createElement("span");
-    ni.textContent = "に";
+    ni.textContent = t("rotatemenu_010");
     const suru = document.createElement("span");
-    suru.textContent = "回転する";
+    suru.textContent = t("rotatemenu_011");
     row.append(dir, ni, angle, suru);
 
     const run = document.createElement("button");
     run.type = "button";
     run.id = "shRotateRun";
     run.className = "sh-btn sh-btn-primary sh-btn-small";
-    run.textContent = "回転";
+    run.textContent = t("rotatemenu_005");
 
     const actions = document.createElement("div");
     actions.className = "sh-rotate-actions";
@@ -112,10 +113,10 @@ export class RotateButton {
     box.type = "checkbox";
     box.id = "shRotateDefault";
     const text = document.createElement("span");
-    text.textContent = "既定の設定を上書きする";
+    text.textContent = t("rotatemenu_012");
     const note = document.createElement("span");
     note.className = "sh-rotate-note";
-    note.textContent = `オンにして回転すると、回転ボタンを押したときの動きがこの向き・角度になります(いまは「${rotateLabel(step)}」)`;
+    note.textContent = t("rotatemenu_013", rotateLabel(step));
     check.append(box, text);
 
     const chosen = () => (dir.value === "left" ? -1 : 1) * Number(angle.value);
@@ -126,7 +127,7 @@ export class RotateButton {
       if (box.checked && next !== this.step) {
         await this.saveSettings({ rotateStep: next });
         this.update();
-        this.toast.show(`回転ボタンの動きを「${rotateLabel(next)}」にしました(右クリックでいつでも変えられます)`, { duration: 5000 });
+        this.toast.show(t("rotatemenu_014", rotateLabel(next)), { duration: 5000 });
       }
       this.popover.anchor.focus({ preventScroll: true });
     });

@@ -20,6 +20,7 @@ import { computePdfKey, editedDocumentBytes, extractPagesToPdf, loadPdfFromBytes
 import { isRearranged, mappingSignature, sourceOrder, viewPageCount } from "./page-map.js";
 import { withTitle } from "./print-native.js";
 import { choiceDialog, confirmDialog } from "./ui/dialog.js";
+import { t } from "../common/i18n.js";
 
 /** PDF.js が書き込みを保存するときのキーの先頭(フォームの入力内容と区別する) */
 const EDITOR_PREFIX = "pdfjs_internal_editor_";
@@ -45,6 +46,10 @@ export class PageEditor {
     this.annotDirty = false;
     /** 元に戻せる削除 {count, pages} */
     this.pendingDelete = null;
+    /** 0.20: 続けて削除した分の記録(新しいものが後ろ。pages は最初の削除の前の並びでのページ番号) */
+    this.deleteStack = [];
+    /** 削除を作り直している途中(PDF.js の知らせを、利用者の操作として扱わない) */
+    this.rebuilding = false;
     /** 削除したページの書き込み用の層(この層に戻ってきた書き込みは消す) */
     this.deletedLayers = new Set();
     /** 今回の削除で消える層(元に戻したら、削除したページの扱いをやめる) */
@@ -136,6 +141,7 @@ export class PageEditor {
     this.title = null;
     this.titleSaved = true;
     this.pendingDelete = null;
+    this.deleteStack = [];
     this.pendingLayers = [];
     this.deletedLayers = new Set();
     this.leaveAllowedUntil = 0;
@@ -275,30 +281,30 @@ export class PageEditor {
       return false;
     }
     if (pages.length >= count) {
-      this.toast.show("すべてのページは削除できません。少なくとも1ページは残してください", { kind: "error" });
+      this.toast.show(t("pageedit_001"), { kind: "error" });
       return false;
     }
     const thumbs = app.pdfThumbnailViewer;
     // 全部のページの読み込みが終わるまでは削除しない(PDF.js がページの対応を正しく保てるのは、全部のページを読み込んだ後)
     if (!app.pdfViewer?.pageViewsReady) {
-      this.toast.show("ページの読み込みが終わるまでお待ちください(終わると削除できます)", { kind: "error" });
+      this.toast.show(t("pageedit_002"), { kind: "error" });
       return false;
     }
     if (!thumbs?.getThumbnail?.(0)?.checkbox) {
-      this.toast.show("ページの一覧の準備ができていないため、削除できません。少し待ってからもう一度お試しください", { kind: "error" });
+      this.toast.show(t("pageedit_003"), { kind: "error" });
       return false;
     }
-    const what = pages.length === 1 ? `${pages[0]}ページ目` : `${pages.length}ページ`;
+    const what = pages.length === 1 ? t("cePageN", pages[0]) : t("tsPageN", pages.length);
     // 書き込みのあるページは、書き込みも消えることを確かめる(上の説明の 1)
     const editors = this.editorsOn(pages);
     if (editors.length) {
       const ok = await confirmDialog({
-        title: "書き込みのあるページを削除します",
+        title: t("pageedit_004"),
         message:
-          `${what}には、このビューアで書き込んだもの(ペン・蛍光ペン・テキスト)があります。` +
-          "ページを削除すると、その書き込みも消えます。\nページの削除は「元に戻す」で取り消せますが、書き込みは戻りません。",
-        okLabel: "削除する",
-        cancelLabel: "やめる",
+          t("pageedit_005", what) +
+          t("pageedit_006"),
+        okLabel: t("pageedit_007"),
+        cancelLabel: t("cpCancel"),
         danger: true,
       });
       if (!ok || doc !== app.pdfDocument) {
@@ -313,6 +319,72 @@ export class PageEditor {
         }
       }
     }
+
+    // 0.20: 何回でも元に戻せるように、まだ戻せる削除があるときは、それとまとめて1回の削除として作り直す。
+    // (PDF.js は直前の1回の削除しか戻せない。前の削除を戻してから、これまでの分を合わせて削除し直すと、
+    //  PDF.js の「元に戻す」の控えに、全部の削除の前の並びが残る)
+    const stack = this.deleteStack;
+    if (!this.pendingDelete) {
+      stack.length = 0;
+    }
+    const removedBefore = this.stackPages();
+    const basePages = removedBefore.length ? pages.map(n => this.viewToBase(n, removedBefore)) : pages;
+    const all = [...new Set([...removedBefore, ...basePages])].sort((a, b) => a - b);
+    const done = removedBefore.length ? this.rebuildDelete(all) : this.deleteNow(pages, what);
+    if (!done) {
+      if (removedBefore.length) {
+        stack.length = 0;
+      }
+      this.toast.show(t("pageedit_008"), { kind: "error" });
+      return false;
+    }
+    stack.push({ pages: basePages, at: performance.now() });
+    this.lastDeleteAt = stack.at(-1).at;
+    this.emit();
+    // サイドバーを閉じているときは「元に戻す」が見えないので、知らせに付ける
+    if (!document.getElementById("outerContainer")?.classList.contains("viewsManagerOpen")) {
+      const depth = stack.length;
+      this.toast.show(t("pageedit_009", what), {
+        duration: 8000,
+        action: {
+          label: t("hUndo"),
+          // この削除がまだ元に戻せるときだけ(後で別のページを削除していたら、そちらを戻さない)
+          onClick: () => {
+            if (this.pendingDelete && this.deleteStack.length === depth) {
+              this.undoDelete();
+            } else {
+              this.toast.show(t("pageedit_010"));
+            }
+          },
+        },
+      });
+    }
+    return true;
+  }
+
+  /** これまでの削除(まだ戻せるもの)で消したページ(削除の前の並びでのページ番号) */
+  stackPages() {
+    return [...new Set(this.deleteStack.flatMap(entry => entry.pages))].sort((a, b) => a - b);
+  }
+
+  /** いま表示しているページ番号を、削除の前の並びでのページ番号に直す */
+  viewToBase(viewNumber, removed) {
+    const gone = new Set(removed);
+    let seen = 0;
+    for (let base = 1; ; base++) {
+      if (!gone.has(base) && ++seen === viewNumber) {
+        return base;
+      }
+    }
+  }
+
+  /**
+   * PDF.js の削除を行う(表示上のページ番号)。
+   * @returns {boolean} 削除できた
+   */
+  deleteNow(pages, what) {
+    const app = this.app;
+    const thumbs = app.pdfThumbnailViewer;
     // 削除するページの書き込み用の層を覚えておく(上の説明の 4)
     const views = pages.map(n => app.pdfViewer.getPageView(n - 1));
     const layers = views.map(v => v?.annotationEditorLayer?.annotationEditorLayer).filter(Boolean);
@@ -347,35 +419,48 @@ export class PageEditor {
           cb.click();
         }
       }
-      this.toast.show("ページを削除できませんでした", { kind: "error" });
-      return false;
     }
-    // サイドバーを閉じているときは「元に戻す」が見えないので、知らせに付ける
-    if (!document.getElementById("outerContainer")?.classList.contains("viewsManagerOpen")) {
-      const pending = this.pendingDelete;
-      this.toast.show(`${what}を削除しました`, {
-        duration: 8000,
-        action: {
-          label: "元に戻す",
-          // この削除がまだ元に戻せるときだけ(後で別のページを削除していたら、そちらを戻さない)
-          onClick: () => {
-            if (this.pendingDelete === pending) {
-              this.undoDelete();
-            } else {
-              this.toast.show("この削除は、もう元に戻せません");
-            }
-          },
-        },
-      });
-    }
-    return true;
+    return done;
   }
 
-  /** 直前の削除を元に戻す */
+  /**
+   * 0.20: 戻せる削除をいったん戻し、pages(削除の前の並びでのページ番号)をまとめて削除し直す。
+   * @returns {boolean} できた
+   */
+  rebuildDelete(pages) {
+    this.rebuilding = true;
+    try {
+      document.getElementById("viewsManagerStatusUndoButton")?.click();
+      if (this.pendingDelete) {
+        return false; // 戻せなかった
+      }
+      if (!pages.length) {
+        return true;
+      }
+      const what = pages.length === 1 ? t("cePageN", pages[0]) : t("tsPageN", pages.length);
+      return this.deleteNow(pages, what);
+    } finally {
+      this.rebuilding = false;
+    }
+  }
+
+  /** 直前の削除を元に戻す(0.20: 続けて削除した分も、新しい方から1回ずつ戻せる) */
   undoDelete() {
     if (!this.pendingDelete) {
       return false;
     }
+    const stack = this.deleteStack;
+    if (stack.length > 1) {
+      stack.pop();
+      if (!this.rebuildDelete(this.stackPages())) {
+        // 作り直せなかったときは、全部戻した状態になる
+        stack.length = 0;
+      }
+      this.lastDeleteAt = stack.at(-1)?.at || 0;
+      this.emit();
+      return true;
+    }
+    stack.length = 0;
     document.getElementById("viewsManagerStatusUndoButton")?.click();
     return true;
   }
@@ -395,13 +480,18 @@ export class PageEditor {
       for (const layer of this.pendingLayers) {
         this.deletedLayers.add(layer);
       }
-      this.pendingDelete = { what: request?.what || "ページ", pages: request?.pages || [], layers: this.pendingLayers };
+      this.pendingDelete = { what: request?.what || t("pageedit_011"), pages: request?.pages || [], layers: this.pendingLayers };
+      // 0.19.4: ツールバーの「元に戻す」・Ctrl+Z で、書き込みとページの削除のどちらを戻すかを決めるため
+      // (0.20: 削除の時刻は deletePages / undoDelete で記録の順に合わせて決める)
       this.pendingLayers = [];
       this.afterRearrange();
       this.emit();
       return;
     }
     if (type === "cancelDelete") {
+      if (!this.rebuilding) {
+        this.deleteStack.length = 0;
+      }
       // 戻ってきたページの層は、削除したページの扱いをやめる
       for (const layer of this.pendingDelete?.layers || []) {
         this.deletedLayers.delete(layer);
@@ -413,6 +503,7 @@ export class PageEditor {
       return;
     }
     if (type === "cleanSavedData") {
+      this.deleteStack.length = 0;
       this.pendingDelete = null;
       this.emit();
       return;
@@ -505,7 +596,7 @@ export class PageEditor {
 
   /** 保存するファイルの名前の候補(元の名前に「_編集済み」を付ける。元のファイルを上書きしにくくする) */
   suggestedName() {
-    return `${sanitizeFileName(this.docSource.baseName())}_編集済み.pdf`;
+    return t("pageedit_012", sanitizeFileName(this.docSource.baseName()));
   }
 
   /**
@@ -555,7 +646,7 @@ export class PageEditor {
       }
     }
     if (hasFormValues && passwordDoc) {
-      this.toast.show("パスワード付きの PDF のため、フォームの入力内容は保存されません(書き込みとページの削除は保存されます)", {
+      this.toast.show(t("pageedit_013"), {
         kind: "error",
         duration: 8000,
       });
@@ -575,12 +666,12 @@ export class PageEditor {
       return false;
     }
     if (this.saving) {
-      this.toast.show("保存しています。終わるまでお待ちください");
+      this.toast.show(t("pageedit_014"));
       return false;
     }
     this.saving = true;
     this.emit();
-    const busy = this.toast.show("保存する PDF を作っています…", { duration: 0 });
+    const busy = this.toast.show(t("pageedit_015"), { duration: 0 });
     let bytes;
     this.titleFailed = false;
     const titleVersion = this.title;
@@ -591,14 +682,14 @@ export class PageEditor {
       this.sweepDeletedEditors();
       bytes = await this.buildEditedBytes(doc);
       if (!bytes?.length) {
-        throw new Error("PDF を作れませんでした");
+        throw new Error(t("pageedit_016"));
       }
     } catch (e) {
       busy();
       this.saving = false;
       this.emit();
       console.error(e);
-      this.toast.show(`保存する PDF を作れませんでした: ${e.message || e}`, { kind: "error", duration: 10000 });
+      this.toast.show(t("pageedit_017", e.message || e), { kind: "error", duration: 10000 });
       return false;
     }
     busy();
@@ -616,9 +707,9 @@ export class PageEditor {
     if (!result.ok) {
       this.emit();
       if (result.canceled) {
-        this.toast.show("保存をやめました(編集した内容はそのまま残っています)");
+        this.toast.show(t("pageedit_018"));
       } else {
-        this.toast.show(`保存できませんでした: ${result.error || "不明なエラー"}`, { kind: "error", duration: 10000 });
+        this.toast.show(t("pageedit_019", result.error || t("options_351")), { kind: "error", duration: 10000 });
       }
       return false;
     }
@@ -639,11 +730,11 @@ export class PageEditor {
     }
     const savedName = baseName(result.filename || "") ? `${baseName(result.filename)}.pdf` : this.suggestedName();
     if (this.titleFailed) {
-      this.toast.show("この PDF には名前(題名)を書き込めなかったため、名前は元のままで保存しました", { kind: "error", duration: 8000 });
+      this.toast.show(t("pageedit_020"), { kind: "error", duration: 8000 });
     }
-    this.toast.show(`保存しました: ${savedName}`, {
+    this.toast.show(t("pageedit_021", savedName), {
       duration: 7000,
-      action: result.id !== undefined ? { label: "フォルダを開く", onClick: () => chrome.downloads.show(result.id) } : undefined,
+      action: result.id !== undefined ? { label: t("main_018"), onClick: () => chrome.downloads.show(result.id) } : undefined,
     });
     // 保存した PDF を開き直したときにも、カバー・表紙・帯などの役割が残るようにする
     computePdfKey(bytes)
@@ -667,14 +758,14 @@ export class PageEditor {
       return true;
     }
     const choice = await choiceDialog({
-      title: "変更を保存しますか?",
+      title: t("pageedit_022"),
       message:
-        `この PDF には、保存していない変更(${this.describeChanges()})があります。\n` +
-        `${action}前に保存しますか? 保存しないと、変更は失われます。`,
+        t("pageedit_023", this.describeChanges()) +
+        t("pageedit_024", action),
       buttons: [
-        { id: "cancel", label: "キャンセル" },
-        { id: "discard", label: "保存しない", kind: "danger" },
-        { id: "save", label: "保存する…", kind: "primary" },
+        { id: "cancel", label: t("viewer_072") },
+        { id: "discard", label: t("pageedit_025"), kind: "danger" },
+        { id: "save", label: t("pageedit_026"), kind: "primary" },
       ],
       defaultId: "save",
     });
@@ -698,14 +789,14 @@ export class PageEditor {
     if (this.structuralDirty) {
       const doc = this.doc;
       const removed = (doc?.numPages || 0) - viewPageCount(doc);
-      parts.push(removed > 0 ? `${removed}ページの削除` : "ページの並びの変更");
+      parts.push(removed > 0 ? t("pageedit_027", removed) : t("pageedit_028"));
     }
     if (this.annotDirty) {
-      parts.push("書き込み・フォームの入力");
+      parts.push(t("pageedit_029"));
     }
     if (this.titleDirty) {
-      parts.push("名前の変更");
+      parts.push(t("pageedit_030"));
     }
-    return parts.join("と") || "編集";
+    return parts.join(t("pageedit_031")) || t("pageedit_032");
   }
 }

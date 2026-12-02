@@ -12,6 +12,7 @@
 
 import { unzipSync } from "../../lib/fflate/fflate.js";
 import { buildImagePdf } from "./comic-build.js";
+import { t } from "../../common/i18n.js";
 
 self.onmessage = async ({ data }) => {
   const { id, type, options = {} } = data;
@@ -22,7 +23,7 @@ self.onmessage = async ({ data }) => {
       const files = unzipSync(new Uint8Array(data.zip), { filter: f => wanted.has(f.name) });
       if (data.order) {
         // EPUB: ページの順(null は白紙のページ)
-        images = data.order.map(n => (n ? { name: n, bytes: files[n] || null } : { name: "(白紙)", blank: true }));
+        images = data.order.map(n => (n ? { name: n, bytes: files[n] || null } : { name: t("convertwor_001"), blank: true }));
       } else {
         images = data.names.filter(n => files[n]).map(n => ({ name: n, bytes: files[n] }));
       }

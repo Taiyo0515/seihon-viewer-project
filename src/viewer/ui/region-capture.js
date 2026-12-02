@@ -3,6 +3,7 @@ import { sanitizeFileName, saveBlobAs } from "../../common/files.js";
 import { renderSpreadPng } from "../spread-image.js";
 import { renderPagePng } from "../image-export.js";
 import { loadPdfFromBytes } from "../page-export.js";
+import { t } from "../../common/i18n.js";
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -33,19 +34,49 @@ function measurePages(elements) {
   return { left, top, width, height, pages };
 }
 
+/**
+ * 範囲 [0, length] のうち、どのページにも重ならない帯(ページの間の隙間など)を返す。
+ * ranges はページの占める範囲(範囲の始まりからの距離)。
+ */
+function uncovered(length, ranges) {
+  const sorted = ranges.map(([a, b]) => [Math.max(0, a), Math.min(length, b)]).filter(([a, b]) => b > a).sort((p, q) => p[0] - q[0]);
+  const gaps = [];
+  let at = 0;
+  for (const [a, b] of sorted) {
+    if (a > at) gaps.push([at, a]);
+    at = Math.max(at, b);
+  }
+  if (at < length) gaps.push([at, length]);
+  return gaps;
+}
+
+/** 位置 c から、それより手前にある隙間の分を引く */
+function squeeze(c, gaps) {
+  let out = c;
+  for (const [a, b] of gaps) out -= Math.max(0, Math.min(c, b) - a);
+  return out;
+}
+
+/**
+ * 選んだ範囲に入るページの部分。0.19.1: ページの間の隙間(画面の背景)は画像に入れず、ページどうしを詰めて並べる。
+ * 縮小表示では画面上の数 px の隙間が、画像では大きな余白になってしまうため。
+ */
 function selectedParts(layout, region) {
   const x = layout.left + region.x * layout.width, y = layout.top + region.y * layout.height;
   const w = region.w * layout.width, h = region.h * layout.height;
-  const parts = [];
+  const raw = [];
   for (const page of layout.pages) {
     const left = Math.max(x, page.x), top = Math.max(y, page.y);
     const width = Math.min(x + w, page.x + page.w) - left;
     const height = Math.min(y + h, page.y + page.h) - top;
     if (width <= 0 || height <= 0) continue;
-    parts.push({ number: page.number, x: (left-x)/w, y: (top-y)/h, w: width/w, h: height/h,
+    raw.push({ number: page.number, sx: left - x, sy: top - y, sw: width, sh: height,
       region: { x: (left-page.x)/page.w, y: (top-page.y)/page.h, w: width/page.w, h: height/page.h } });
   }
-  return parts;
+  const gx = uncovered(w, raw.map(p => [p.sx, p.sx + p.sw]));
+  const gy = uncovered(h, raw.map(p => [p.sy, p.sy + p.sh]));
+  const W = Math.max(1e-6, squeeze(w, gx)), H = Math.max(1e-6, squeeze(h, gy));
+  return raw.map(p => ({ number: p.number, x: squeeze(p.sx, gx) / W, y: squeeze(p.sy, gy) / H, w: p.sw / W, h: p.sh / H, region: p.region }));
 }
 export class RegionCapture {
   constructor({ app, collection, docSource, pageCopy, getSettings }) {
@@ -101,16 +132,16 @@ export class RegionCapture {
     rect.hidden = true;
     rect.tabIndex = 0;
     rect.setAttribute("role", "group");
-    rect.setAttribute("aria-label", "選択範囲。矢印キーで移動、Shiftと矢印キーで10倍移動");
-    const handles = { n:"上辺", s:"下辺", e:"右辺", w:"左辺", nw:"左上", ne:"右上", sw:"左下", se:"右下" };
+    rect.setAttribute("aria-label", t("regioncapt_001"));
+    const handles = { n:t("regioncapt_002"), s:t("regioncapt_003"), e:t("regioncapt_004"), w:t("regioncapt_005"), nw:t("regioncapt_006"), ne:t("regioncapt_007"), sw:t("regioncapt_008"), se:t("regioncapt_009") };
     for (const [edge, label] of Object.entries(handles)) {
       const handle = document.createElement("span");
       handle.className = "sh-region-handle";
       handle.dataset.edge = edge;
       handle.tabIndex = 0;
       handle.setAttribute("role", "group");
-      handle.setAttribute("aria-label", label + "。矢印キーでサイズ調整");
-      handle.title = label + "を調整";
+      handle.setAttribute("aria-label", label + t("regioncapt_010"));
+      handle.title = label + t("regioncapt_011");
       rect.append(handle);
     }
     layer.append(rect);
@@ -135,15 +166,11 @@ export class RegionCapture {
     this.bar = bar;
     bar.className = "sh-region-bar";
     bar.setAttribute("role", "region");
-    bar.setAttribute("aria-label", "ページの一部分を選択");
-    bar.innerHTML = `<span role="status">ページ上で範囲をドラッグしてください</span>
-      <button type="button" class="sh-btn" data-op="collect" disabled>収集に追加</button>
-      <button type="button" class="sh-btn" data-op="save" disabled>PNGを保存…</button>
-      <button type="button" class="sh-btn sh-btn-primary" data-op="copy" disabled>画像をコピー</button>
-      <button type="button" class="sh-btn" data-op="close">閉じる</button>`;
+    bar.setAttribute("aria-label", t("regioncapt_012"));
+    bar.innerHTML = t("regioncapt_013");
     const status = bar.querySelector("[role=status]");
     const drawHint = elements.length > 1
-      ? "ページをまたいでドラッグできます。ホイールでスクロールできます"
+      ? t("regioncapt_014")
       : status.textContent;
     status.textContent = drawHint;
     document.body.append(bar);
@@ -153,7 +180,7 @@ export class RegionCapture {
     this.app.eventBus.on("updateviewarea", align, { signal: controller.signal });
     const live = () => this.layer === layer && this.app.pdfDocument === doc && layer.isConnected;
     let drag, region, prepared, preparedLayout, running = false;
-    const hint = "内側で移動・辺や角でサイズ調整・矢印で微移動";
+    const hint = t("regioncapt_015");
     const point = e => {
       const r = layer.getBoundingClientRect();
       return { x: clamp((e.clientX - r.left) / r.width, 0, 1), y: clamp((e.clientY - r.top) / r.height, 0, 1) };
@@ -238,9 +265,9 @@ export class RegionCapture {
     layer.onpointercancel = layer.onlostpointercapture = e => finish(e, true);
     layer.oncontextmenu = e => { e.preventDefault(); e.stopPropagation(); };
     const makeImage = async parts => {
-      if (!parts.length) throw new Error("ページの内容を含む範囲を選択してください");
+      if (!parts.length) throw new Error(t("regioncapt_016"));
       const numbers = parts.map(p => p.number);
-      const name = baseName + "_p" + numbers.join("-") + "_範囲";
+      const name = baseName + "_p" + numbers.join("-") + t("regioncapt_017");
       const options = { settings: this.getSettings(), rotation };
       let source = doc, snapshot;
       try {
@@ -283,7 +310,7 @@ export class RegionCapture {
       if (!op || running || !region || !live()) { return; }
       enable(false);
       running = true;
-      status.textContent = "選んだ範囲を画像にしています…";
+      status.textContent = t("regioncapt_018");
       try {
         const parts = selectedParts(measurePages(elements), region);
         // Changing the binding direction can swap pages without changing the selection.
@@ -294,7 +321,7 @@ export class RegionCapture {
         }
         const getImage = async () => {
           const result = await prepared;
-          if (!live()) { throw new Error("選択を終了しました"); }
+          if (!live()) { throw new Error(t("regioncapt_019")); }
           return result;
         };
         if (op === "copy") {
@@ -303,8 +330,8 @@ export class RegionCapture {
         const result = await getImage();
         if (op === "save") {
           const saved = await saveBlobAs(result.blob, result.name + ".png");
-          if (!saved.ok && !saved.canceled) { throw new Error(saved.error || "保存できませんでした"); }
-          if (saved.canceled) { status.textContent = "保存をキャンセルしました"; return; }
+          if (!saved.ok && !saved.canceled) { throw new Error(saved.error || t("options_310")); }
+          if (saved.canceled) { status.textContent = t("regioncapt_020"); return; }
         }
         if (op === "collect") {
           const { PDFDocument } = await import("../../lib/pdf-lib.esm.min.js");
@@ -317,11 +344,11 @@ export class RegionCapture {
           await addCollectedClip(result.name, bytes, this.getSettings().collectLimitMB * 1024 * 1024);
           await this.collection.refresh();
         }
-        const label = { collect: "収集に追加しました", save: "保存しました", copy: "コピーしました" }[op];
-        status.textContent = result.width + " × " + result.height + " px の画像を" + label;
+        const label = { collect: t("regioncapt_021"), save: t("options_278"), copy: t("regioncapt_022") }[op];
+        status.textContent = result.width + " × " + result.height + t("regioncapt_023") + label;
       } catch (err) {
         prepared = null;
-        if (live()) { status.textContent = "操作できませんでした（" + (err.message || err) + "）"; }
+        if (live()) { status.textContent = t("regioncapt_024") + (err.message || err) + "）"; }
       } finally {
         running = false; if (live()) { enable(true); }
       }

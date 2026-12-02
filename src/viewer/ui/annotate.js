@@ -9,6 +9,8 @@
  */
 
 import { createIcon, hydrateIcons } from "../icons.js";
+import { PenStroke } from "./pen-stroke.js";
+import { t } from "../../common/i18n.js";
 
 const EditorType = { NONE: 0, FREETEXT: 3, HIGHLIGHT: 9, INK: 15 };
 const Param = {
@@ -23,30 +25,30 @@ const Param = {
 
 // Chrome 標準ビューア(注釈機能)と同じ色
 const PEN_COLORS = [
-  ["黒", "#000000"], ["濃いグレー", "#5f6368"], ["グレー", "#9aa0a6"], ["薄いグレー", "#dadce0"], ["白", "#ffffff"],
-  ["薄い赤", "#f28b82"], ["薄い黄", "#fdd663"], ["薄い緑", "#81c995"], ["薄い青", "#8ab4f8"], ["薄い茶", "#eec9ae"],
-  ["赤", "#ea4335"], ["黄", "#fbbc04"], ["緑", "#34a853"], ["青", "#4285f4"], ["茶", "#e2a185"],
-  ["濃い赤", "#c5221f"], ["橙", "#f29900"], ["濃い緑", "#188038"], ["濃い青", "#1967d2"], ["焦げ茶", "#885945"],
+  [t("annotate_001"), "#000000"], [t("annotate_002"), "#5f6368"], [t("annotate_003"), "#9aa0a6"], [t("annotate_004"), "#dadce0"], [t("annotate_005"), "#ffffff"],
+  [t("annotate_006"), "#f28b82"], [t("annotate_007"), "#fdd663"], [t("annotate_008"), "#81c995"], [t("annotate_009"), "#8ab4f8"], [t("annotate_010"), "#eec9ae"],
+  [t("annotate_011"), "#ea4335"], [t("annotate_012"), "#fbbc04"], [t("annotate_013"), "#34a853"], [t("annotate_014"), "#4285f4"], [t("annotate_015"), "#e2a185"],
+  [t("annotate_016"), "#c5221f"], [t("annotate_017"), "#f29900"], [t("annotate_018"), "#188038"], [t("annotate_019"), "#1967d2"], [t("annotate_020"), "#885945"],
 ];
 const HIGHLIGHTER_COLORS = [
-  ["薄い赤", "#f28b82"], ["黄", "#fdd663"], ["緑", "#34a853"], ["青", "#4285f4"], ["橙", "#ffae80"],
-  ["赤", "#d93025"], ["黄緑", "#ddf300"], ["明るい緑", "#25e387"], ["明るい青", "#5379ff"], ["濃い橙", "#ff630c"],
+  [t("annotate_006"), "#f28b82"], [t("annotate_012"), "#fdd663"], [t("annotate_013"), "#34a853"], [t("annotate_014"), "#4285f4"], [t("annotate_017"), "#ffae80"],
+  [t("annotate_011"), "#d93025"], [t("annotate_021"), "#ddf300"], [t("annotate_022"), "#25e387"], [t("annotate_023"), "#5379ff"], [t("annotate_024"), "#ff630c"],
 ];
 const TEXT_COLORS = [
-  ["黒", "#000000"], ["濃いグレー", "#5f6368"], ["グレー", "#9aa0a6"], ["薄いグレー", "#dadce0"], ["白", "#ffffff"],
-  ["薄い赤", "#f28b82"], ["薄い黄", "#fdd663"], ["薄い緑", "#81c995"], ["薄い水色", "#78d9ec"], ["薄い青", "#8ab4f8"],
-  ["赤", "#e94235"], ["黄", "#fbbc04"], ["緑", "#34a853"], ["水色", "#24c1e0"], ["青", "#4285f4"],
-  ["濃い赤", "#c5221f"], ["橙", "#d56e0c"], ["濃い緑", "#188038"], ["濃い水色", "#12a4af"], ["濃い青", "#1967d2"],
+  [t("annotate_001"), "#000000"], [t("annotate_002"), "#5f6368"], [t("annotate_003"), "#9aa0a6"], [t("annotate_004"), "#dadce0"], [t("annotate_005"), "#ffffff"],
+  [t("annotate_006"), "#f28b82"], [t("annotate_007"), "#fdd663"], [t("annotate_008"), "#81c995"], [t("annotate_025"), "#78d9ec"], [t("annotate_009"), "#8ab4f8"],
+  [t("annotate_011"), "#e94235"], [t("annotate_012"), "#fbbc04"], [t("annotate_013"), "#34a853"], [t("annotate_026"), "#24c1e0"], [t("annotate_014"), "#4285f4"],
+  [t("annotate_016"), "#c5221f"], [t("annotate_017"), "#d56e0c"], [t("annotate_018"), "#188038"], [t("annotate_027"), "#12a4af"], [t("annotate_019"), "#1967d2"],
 ];
 // 太さ(Chrome の5段階に合わせ、PDF.js の単位に換算)
-const PEN_SIZES = [["極細", 1], ["細", 2], ["中", 3], ["太", 6], ["極太", 8]];
-const HIGHLIGHTER_SIZES = [["極細", 8], ["細", 10], ["中", 12], ["太", 18], ["極太", 24]];
+const PEN_SIZES = [[t("annotate_028"), 1], [t("annotate_029"), 2], [t("annotate_030"), 3], [t("annotate_031"), 6], [t("annotate_032"), 8]];
+const HIGHLIGHTER_SIZES = [[t("annotate_028"), 8], [t("annotate_029"), 10], [t("annotate_030"), 12], [t("annotate_031"), 18], [t("annotate_032"), 24]];
 const TEXT_SIZES = [8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64];
 
 const DRAW_TOOLS = [
-  { id: "pen", label: "ペン", icon: "ink-pen" },
-  { id: "highlighter", label: "蛍光ペン", icon: "ink-highlighter" },
-  { id: "eraser", label: "消しゴム", icon: "ink-eraser" },
+  { id: "pen", label: t("annotate_033"), icon: "ink-pen" },
+  { id: "highlighter", label: t("annotate_034"), icon: "ink-highlighter" },
+  { id: "eraser", label: t("annotate_035"), icon: "ink-eraser" },
 ];
 
 export class AnnotationTools {
@@ -70,15 +72,23 @@ export class AnnotationTools {
     this.panelTitle = document.getElementById("shAnnotPanelTitle");
     this.panelBody = document.getElementById("shAnnotPanelBody");
     this.outer = document.getElementById("outerContainer");
-    /** ペンで線を描いている途中か(描き終えたら1本ずつ確定させる) */
-    this.penStroke = false;
     this.bind();
+    // 0.19.1: ペンの入力は自分で受け取り、ページをまたいだ線をページごとの注釈に分ける(pen-stroke.js)
+    this.penInput = new PenStroke({
+      app,
+      container: this.viewerContainer,
+      getUiManager: () => this.uiManager,
+      isActive: () => this.activeTool === "pen",
+      getStyle: () => this.state.pen,
+    });
   }
 
   bind() {
     const bus = this.app.eventBus;
     bus.on("annotationeditoruimanager", ({ uiManager }) => {
       this.uiManager = uiManager;
+      this.guardDrop(uiManager);
+      this.trackEditorCommands(uiManager);
       this.textButton.disabled = false;
       this.drawButton.disabled = false;
       this.activeTool = null;
@@ -92,7 +102,8 @@ export class AnnotationTools {
     // 元に戻す/やり直すの可否(PDF.js 6 では "editingstateschanged"、それ以前は別名)
     const onStates = ({ details }) => {
       if ("hasSomethingToUndo" in details) {
-        this.undoButton.disabled = !details.hasSomethingToUndo;
+        this.canUndoEditor = !!details.hasSomethingToUndo;
+        this.updateUndoButton();
       }
       if ("hasSomethingToRedo" in details) {
         this.redoButton.disabled = !details.hasSomethingToRedo;
@@ -109,31 +120,29 @@ export class AnnotationTools {
       this.setTool(drawing ? null : this.drawTool);
     });
     document.getElementById("shAnnotPanelClose").addEventListener("click", () => this.setTool(null));
-    this.undoButton.addEventListener("click", () => this.uiManager?.undo());
-    this.redoButton.addEventListener("click", () => this.uiManager?.redo());
-
-    // ペン: 1本ずつ別の注釈にする。
-    // PDF.js は続けて描いた線を1つの注釈にまとめるため、消しゴムで1本だけ消せるよう、
-    // また「元に戻す」で1本ずつ戻せるよう、線を描き終えるたびに確定させる。
-    this.viewerContainer.addEventListener(
-      "pointerdown",
+    this.undoButton.addEventListener("click", () => this.undo());
+    // 0.19.4: Ctrl+Z(Mac は ⌘Z)も、書き込みとページの削除の新しい方を戻す。
+    // 文字の入力欄・ダイアログの中では、それぞれのふつうの動きのままにする
+    window.addEventListener(
+      "keydown",
       e => {
-        if (this.activeTool === "pen" && e.button === 0 && e.target.closest?.(".annotationEditorLayer")) {
-          this.penStroke = true;
+        if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.code !== "KeyZ") {
+          return;
+        }
+        const target = e.target;
+        if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName || "") || target?.closest?.("dialog[open]")) {
+          return;
+        }
+        if (this.undo()) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
         }
       },
       true
     );
-    const endStroke = () => {
-      if (!this.penStroke) {
-        return;
-      }
-      this.penStroke = false;
-      // PDF.js 側の「描き終わり」の処理が済んでから確定させる
-      setTimeout(() => this.commitDrawing(), 0);
-    };
-    window.addEventListener("pointerup", endStroke);
-    window.addEventListener("pointercancel", endStroke);
+    this.redoButton.addEventListener("click", () => this.uiManager?.redo());
+
+    // ペンの線は pen-stroke.js が1本ずつ別の注釈として作る(消しゴムで1本だけ消せ、「元に戻す」で1本ずつ戻せる)
 
     // 消しゴム: 注釈の上をクリック/なぞると削除する
     const onPointer = e => this.onEraserPointer(e);
@@ -162,9 +171,108 @@ export class AnnotationTools {
     });
   }
 
+  /**
+   * 0.19.1: 書き込みをページの外(ページの間の隙間や、表紙の隣の空き枠)へ動かしたときは、元の位置に戻す。
+   * PDF.js のままだと、元のページのふちに押し付けられて、思わない所に移ってしまう。
+   */
+  guardDrop(uiManager) {
+    if (!uiManager || uiManager.seihonDropGuard) {
+      return;
+    }
+    uiManager.seihonDropGuard = true;
+    let last = null;
+    window.addEventListener("pointerup", e => { last = [e.clientX, e.clientY]; }, true);
+    const original = uiManager.endDragSession.bind(uiManager);
+    uiManager.endDragSession = (...args) => {
+      // PDF.js は、書き込みの左上の角が隣のページに入ったときしかページを移さないため、
+      // 素早く動かしたときや、真ん中だけ隣のページに置いたときに、元のページのふちに戻されてしまう。
+      // 離したときに書き込みの真ん中があるページへ移す(移した位置は「元に戻す」の記録にも入る)
+      try {
+        this.moveToPageUnderCenter(uiManager);
+      } catch (err) {
+        console.warn("[製本ビューア] 書き込みを隣のページへ移せませんでした", err);
+      }
+      const moved = original(...args);
+      if (moved && last) {
+        const [x, y] = last;
+        const onPage = [...document.querySelectorAll(".pdfViewer .page[data-page-number]")].some(page => {
+          const r = page.getBoundingClientRect();
+          return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+        });
+        if (!onPage) {
+          uiManager.undo();
+          this.toast?.show(t("annot2_drop_outside"), { duration: 3000 });
+        }
+      }
+      return moved;
+    };
+  }
+
+  /** 選んで動かしている書き込みのうち、真ん中が別のページの上にあるものを、そのページへ移す */
+  moveToPageUnderCenter(uiManager) {
+    for (const div of document.querySelectorAll(".annotationEditorLayer > .selectedEditor[id]")) {
+      const editor = uiManager.getEditor(div.id);
+      const from = editor?.parent;
+      if (!from) {
+        continue;
+      }
+      const r = div.getBoundingClientRect();
+      const layer = uiManager.findParent(r.left + r.width / 2, r.top + r.height / 2);
+      if (!layer || layer === from || layer.viewport?.rotation !== from.viewport?.rotation) {
+        continue;
+      }
+      const lr = layer.div.getBoundingClientRect();
+      if (!lr.width || !lr.height || (layer.viewport?.rotation || 0) !== 0) {
+        continue; // 回したページは PDF.js のままにする
+      }
+      const x = Math.min(Math.max((r.left - lr.left) / lr.width, 0), 1 - r.width / lr.width);
+      const y = Math.min(Math.max((r.top - lr.top) / lr.height, 0), 1 - r.height / lr.height);
+      editor._setParentAndPosition(layer, x, y);
+    }
+  }
+
+  /** 0.19.4: 書き込みの操作をした時刻を覚える(ページの削除とどちらが新しいかを比べるため) */
+  trackEditorCommands(uiManager) {
+    if (!uiManager || uiManager.seihonTracked) {
+      return;
+    }
+    uiManager.seihonTracked = true;
+    const original = uiManager.addCommands.bind(uiManager);
+    uiManager.addCommands = (...args) => {
+      this.lastEditorCommandAt = performance.now();
+      return original(...args);
+    };
+  }
+
+  /**
+   * 0.19.4: 「元に戻す」。書き込みの操作と、ページの削除のうち、新しい方を戻す
+   * (ページの削除は PDF.js の仕組みで、直前の1回だけ戻せる)。
+   * @returns {boolean} 何かを戻した
+   */
+  undo() {
+    const pages = this.pageEditor;
+    if (pages?.canUndoDelete && (pages.lastDeleteAt || 0) >= (this.lastEditorCommandAt || 0)) {
+      return pages.undoDelete();
+    }
+    if (this.uiManager && this.canUndoEditor) {
+      this.uiManager.undo();
+      return true;
+    }
+    if (pages?.canUndoDelete) {
+      return pages.undoDelete();
+    }
+    return false;
+  }
+
+  /** 「元に戻す」のボタンを、戻せるものがあるときだけ押せるようにする */
+  updateUndoButton() {
+    this.undoButton.disabled = !(this.canUndoEditor || this.pageEditor?.canUndoDelete);
+  }
+
   /** 文書を閉じたとき */
   reset() {
     this.uiManager = null;
+    this.canUndoEditor = false;
     this.setTool(null, { silent: true });
     this.textButton.disabled = this.drawButton.disabled = true;
     this.undoButton.disabled = this.redoButton.disabled = true;
@@ -189,12 +297,11 @@ export class AnnotationTools {
 
   setTool(tool, { silent = false } = {}) {
     if (!this.uiManager && tool) {
-      this.toast?.show("PDFの読み込みが終わってから使えます");
+      this.toast?.show(t("annotate_036"));
       return;
     }
     if (this.activeTool && this.activeTool !== tool) {
       // 道具を持ち替える前に、描きかけの線を確定させる(ペン → 消しゴムなど、同じ編集モードどうしでも)
-      this.penStroke = false;
       this.commitDrawing();
     }
     const wasOpen = !!this.activeTool;
@@ -292,14 +399,27 @@ export class AnnotationTools {
    * PDF.js の「選んで削除」を使うと、選んだときに出る小さなツールバーの準備と削除がぶつかって
    * エラーになることがあるため、選ばずに削除の操作として登録する(PDF.js の削除と同じ戻し方)。
    */
-  removeEditor(editor) {
+  removeEditor(target) {
     const ui = this.uiManager;
     ui.unselectAll();
+    // 0.19.1: ページをまたいで描いた線は、仲間(ほかのページの部分)もまとめて消す
+    const group = (target.seihonStroke || [target]).filter(e => e === target || ui.getEditor(e.id) === e);
+    const restores = group.map(editor => this.restorer(editor));
+    ui.addCommands({
+      cmd: () => group.forEach(editor => editor.remove()),
+      undo: () => restores.forEach(restore => restore()),
+      mustExec: true,
+    });
+  }
+
+  /** 消した書き込みを、元のページに戻す関数を作る */
+  restorer(editor) {
+    const ui = this.uiManager;
     // 消した書き込みを「元に戻す」で戻すとき、ページを削除・元に戻してページ番号が変わっていても、
     // 元のページに戻す(ページそのものを覚えておく)。そのページを削除していたら戻さない
     const viewer = this.app.pdfViewer;
     const pageView = viewer?.getPageView?.(editor.pageIndex) || null;
-    const restore = () => {
+    return () => {
       let index = editor.pageIndex;
       if (pageView && viewer?._pages) {
         index = viewer._pages.indexOf(pageView);
@@ -316,7 +436,6 @@ export class AnnotationTools {
         ui.addToAnnotationStorage(editor);
       }
     };
-    ui.addCommands({ cmd: () => editor.remove(), undo: restore, mustExec: true });
   }
 
   // ---- 右側のパネル ---------------------------------------------------------
@@ -330,10 +449,10 @@ export class AnnotationTools {
     }
     this.panelBody.textContent = "";
     if (tool === "text") {
-      this.panelTitle.textContent = "テキスト";
+      this.panelTitle.textContent = t("files_007");
       this.buildTextPanel(this.panelBody);
     } else {
-      this.panelTitle.textContent = "描画";
+      this.panelTitle.textContent = t("hDraw");
       this.buildDrawPanel(this.panelBody);
     }
     hydrateIcons(this.panel);
@@ -353,7 +472,7 @@ export class AnnotationTools {
     const tools = document.createElement("div");
     tools.className = "sh-annot-tools";
     tools.setAttribute("role", "radiogroup");
-    tools.setAttribute("aria-label", "ツール");
+    tools.setAttribute("aria-label", t("annotate_037"));
     for (const tool of DRAW_TOOLS) {
       const b = document.createElement("button");
       b.type = "button";
@@ -376,19 +495,19 @@ export class AnnotationTools {
     if (tool === "eraser") {
       const note = document.createElement("p");
       note.className = "sh-annot-note";
-      note.textContent = "消したい注釈(手書き・蛍光ペン・テキスト)をクリックするか、なぞってください。消した注釈は「元に戻す」で戻せます。";
+      note.textContent = t("annotate_038");
       el.append(note);
       return;
     }
     const highlighter = tool === "highlighter";
     const st = highlighter ? this.state.highlighter : this.state.pen;
-    this.section(el, "太さ").append(
+    this.section(el, t("annotate_039")).append(
       this.buildSizes(highlighter ? HIGHLIGHTER_SIZES : PEN_SIZES, st.size, size => {
         st.size = size;
         this.setParam(highlighter ? Param.HIGHLIGHT_THICKNESS : Param.INK_THICKNESS, size);
       })
     );
-    this.section(el, "色").append(
+    this.section(el, t("annotate_040")).append(
       this.buildColors(highlighter ? HIGHLIGHTER_COLORS : PEN_COLORS, st.color, color => {
         st.color = color;
         this.setParam(highlighter ? Param.HIGHLIGHT_COLOR : Param.INK_COLOR, color);
@@ -397,17 +516,17 @@ export class AnnotationTools {
     if (highlighter) {
       const note = document.createElement("p");
       note.className = "sh-annot-note";
-      note.textContent = "文字の上をなぞると、その文字に沿って塗ります。";
+      note.textContent = t("annotate_041");
       el.append(note);
     }
   }
 
   buildTextPanel(el) {
     const st = this.state.text;
-    const sec = this.section(el, "文字の大きさ");
+    const sec = this.section(el, t("annotate_042"));
     const select = document.createElement("select");
     select.className = "sh-select";
-    select.setAttribute("aria-label", "文字の大きさ");
+    select.setAttribute("aria-label", t("annotate_042"));
     for (const size of TEXT_SIZES) {
       const o = document.createElement("option");
       o.value = String(size);
@@ -420,7 +539,7 @@ export class AnnotationTools {
       this.setParam(Param.FREETEXT_SIZE, st.size);
     });
     sec.append(select);
-    this.section(el, "色").append(
+    this.section(el, t("annotate_040")).append(
       this.buildColors(TEXT_COLORS, st.color, color => {
         st.color = color;
         this.setParam(Param.FREETEXT_COLOR, color);
@@ -428,7 +547,7 @@ export class AnnotationTools {
     );
     const note = document.createElement("p");
     note.className = "sh-annot-note";
-    note.textContent = "ページ上をクリックすると、その位置に文字を入力できます。入力を終えるには Esc を押すか、ほかの場所をクリックします。";
+    note.textContent = t("annotate_043");
     el.append(note);
   }
 
@@ -436,7 +555,7 @@ export class AnnotationTools {
     const grid = document.createElement("div");
     grid.className = "sh-swatches";
     grid.setAttribute("role", "radiogroup");
-    grid.setAttribute("aria-label", "色");
+    grid.setAttribute("aria-label", t("annotate_040"));
     for (const [name, color] of colors) {
       const b = document.createElement("button");
       b.type = "button";
@@ -463,7 +582,7 @@ export class AnnotationTools {
     const row = document.createElement("div");
     row.className = "sh-sizes";
     row.setAttribute("role", "radiogroup");
-    row.setAttribute("aria-label", "太さ");
+    row.setAttribute("aria-label", t("annotate_039"));
     sizes.forEach(([name, size], i) => {
       const b = document.createElement("button");
       b.type = "button";

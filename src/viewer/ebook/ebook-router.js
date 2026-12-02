@@ -12,6 +12,7 @@ import { putHandoff } from "../../common/handoff.js";
 import { looksLikeEbookName, readHead, sniffFormat } from "../../common/ebook-formats.js";
 import { saveBlobAs, sanitizeFileName } from "../../common/files.js";
 import { EbookUnsupportedError, buildComicPdf, inspectEbook } from "./ebook-open.js";
+import { t } from "../../common/i18n.js";
 
 const LOG = "[製本ビューア]";
 
@@ -81,7 +82,7 @@ export class EbookRouter {
           return null;
         }
       } else {
-        this.showLoading(`${fileLabel(name)} を読み込んでいます…`);
+        this.showLoading(t("ebookroute_001", fileLabel(name)));
         const res = await fetch(url, { credentials: /^https?:/i.test(url) ? "include" : "same-origin" });
         if (!res.ok) {
           throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
@@ -92,9 +93,9 @@ export class EbookRouter {
       this.hideLoading();
       if (!isBlob) {
         this.showError({
-          title: "ファイルを読み込めませんでした",
-          message: e.status ? `サーバーからファイルを取得できませんでした(HTTP ${e.status})。` : "ファイルを読み込めませんでした。ネットワークやファイルの場所を確かめてください。",
-          details: `URL: ${url}\n内容: ${e.message || e}`,
+          title: t("main_014"),
+          message: e.status ? t("ebookroute_002", e.status) : t("ebookroute_003"),
+          details: t("ebookroute_004", url, e.message || e),
         });
         return false;
       }
@@ -134,25 +135,25 @@ export class EbookRouter {
   async openBlob(blob, { name, url }) {
     let info;
     try {
-      this.showLoading(`${fileLabel(name)} を調べています…`);
+      this.showLoading(t("ebookroute_005", fileLabel(name)));
       info = await inspectEbook(blob, name);
     } catch (e) {
       this.hideLoading();
       if (e instanceof EbookUnsupportedError) {
-        this.showError({ title: e.title, message: e.message, details: `ファイル: ${name}` });
+        this.showError({ title: e.title, message: e.message, details: t("main_031", name) });
         return false;
       }
       console.error(LOG, e);
-      this.showError({ title: "ファイルを開けませんでした", message: `ファイルを読めませんでした(${e.message || e})。壊れている可能性があります。`, details: `ファイル: ${name}` });
+      this.showError({ title: t("ebookroute_006"), message: t("ebookroute_007", e.message || e), details: t("main_031", name) });
       return false;
     }
     if (info.route === "pdf" || !info.route) {
       this.hideLoading();
       if (!info.route) {
         this.showError({
-          title: "このファイルは開けません",
-          message: "PDF・EPUB・MOBI・AZW・AZW3・CBZ・CBR(と CB7・FB2)のどれでもないため、開けませんでした。",
-          details: `ファイル: ${name}`,
+          title: t("reader_053"),
+          message: t("ebookroute_008"),
+          details: t("main_031", name),
         });
         return false;
       }
@@ -168,14 +169,14 @@ export class EbookRouter {
   /** 電子書籍リーダーの画面に切り替える */
   async openInReader(blob, { name, url, format }) {
     try {
-      this.showLoading(`${fileLabel(name)} を電子書籍リーダーで開きます…`);
+      this.showLoading(t("ebookroute_009", fileLabel(name)));
       const id = await putHandoff(blob, { name: baseFileName(name), url: url || "", format });
       location.href = readerUrl({ handoff: id });
       return true;
     } catch (e) {
       this.hideLoading();
       console.error(LOG, e);
-      this.showError({ title: "電子書籍リーダーを開けませんでした", message: String(e.message || e), details: `ファイル: ${name}` });
+      this.showError({ title: t("ebookroute_010"), message: String(e.message || e), details: t("main_031", name) });
       return false;
     }
   }
@@ -222,16 +223,16 @@ export class EbookRouter {
         const secs = ((performance.now() - started) / 1000).toFixed(1);
         const notes = [];
         if (result.split) {
-          notes.push(`見開きの画像 ${result.split} 枚を2ページずつに分けました`);
+          notes.push(t("ebookroute_011", result.split));
         }
         if (result.padded) {
-          notes.push(`見開きがずれないよう、白紙のページを ${result.padded} 枚入れました`);
+          notes.push(t("ebookroute_012", result.padded));
         }
         if (result.skipped.length) {
-          notes.push(`読めなかった画像 ${result.skipped.length} 枚は除きました`);
+          notes.push(t("ebookroute_013", result.skipped.length));
         }
         this.toast.show(
-          `${labelOf(info.format)}を PDF にして表示しました(${result.images} 枚・${secs} 秒、画質は元のまま)。${notes.join("。")}${notes.length ? "。" : ""}ダウンロードボタンで PDF として保存できます`,
+          t("ebookroute_014", labelOf(info.format), result.images, secs, notes.join("。"), notes.length ? "。" : ""),
           { duration: 7000 }
         );
       }
@@ -239,14 +240,14 @@ export class EbookRouter {
     } catch (e) {
       this.hideLoading();
       if (e instanceof EbookUnsupportedError) {
-        this.showError({ title: e.title, message: e.message, details: `ファイル: ${name}` });
+        this.showError({ title: e.title, message: e.message, details: t("main_031", name) });
         return false;
       }
       console.error(LOG, "コミックを PDF にできませんでした", e);
       this.showError({
-        title: "コミックを表示できませんでした",
-        message: `画像を PDF にまとめられませんでした(${e.message || e})。`,
-        details: `ファイル: ${name}`,
+        title: t("ebookroute_015"),
+        message: t("ebookroute_016", e.message || e),
+        details: t("main_031", name),
       });
       return false;
     }
@@ -277,9 +278,9 @@ export class EbookRouter {
     const blob = new Blob([this.source.blob], { type: "application/octet-stream" });
     const res = await saveBlobAs(blob, sanitizeFileName(baseFileName(this.source.name)));
     if (res.ok) {
-      this.toast.show("元のファイルを保存しました");
+      this.toast.show(t("reader_089"));
     } else if (!res.canceled) {
-      this.toast.show(`保存できませんでした(${res.error || "不明なエラー"})`, { kind: "error" });
+      this.toast.show(t("files_003", res.error || t("options_351")), { kind: "error" });
     }
   }
 
@@ -318,7 +319,7 @@ export class EbookRouter {
       title,
       message,
       details,
-      buttons: [{ label: "ほかのファイルを選んで開く", primary: true, onClick: () => this.openFilePicker() }],
+      buttons: [{ label: t("reader_023"), primary: true, onClick: () => this.openFilePicker() }],
     });
   }
 }
@@ -330,9 +331,9 @@ function baseFileName(name) {
 
 function fileLabel(name) {
   const n = baseFileName(name);
-  return n.length > 40 ? `${n.slice(0, 37)}…` : n || "ファイル";
+  return n.length > 40 ? `${n.slice(0, 37)}…` : n || t("reader_067");
 }
 
 function labelOf(format) {
-  return { cbz: "コミック(CBZ)", cbr: "コミック(CBR)", cb7: "コミック(CB7)", epub: "画像の EPUB" }[format] || "コミック";
+  return { cbz: t("files_004"), cbr: t("files_005"), cb7: t("files_006"), epub: t("ebookroute_017") }[format] || t("ebookroute_018");
 }

@@ -9,21 +9,22 @@
   PDF.js: Copyright 2012 Mozilla Foundation, Licensed under the Apache License, Version 2.0
   Adobe CMap resources: Copyright 1990-2015 Adobe Systems Incorporated (BSD-3-Clause)
 -->
-<html lang="ja" data-ui-theme="original" dir="ltr" mozdisallowselectionprint>
+<html lang="ja" data-i18n-lang data-ui-theme="original" dir="ltr" mozdisallowselectionprint>
   <head>
+    <script type="module" src="../common/i18n.js"></script>
     <script type="module" src="../common/ui-theme.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
     <meta name="google" content="notranslate" />
     <meta name="color-scheme" content="dark light" />
-    <title>製本ビューア</title>
+    <title data-i18n="extShortName">製本ビューア</title>
     <link rel="icon" type="image/png" href="/icons/icon32.png" />
     <link rel="resource" type="application/l10n" href="/pdfjs/web/locale/locale.json" />
     <link rel="stylesheet" href="/pdfjs/web/viewer.css" />
     <link rel="stylesheet" href="seihon.css" />
     <link rel="stylesheet" href="ui/tool-home.css" />
-    <link rel="stylesheet" href="ui/pdf-tools.css" />
-    <link rel="stylesheet" href="ui/conversion-tools.css" />
+    <link rel="stylesheet" href="ui/tool-kit.css" />
+    <link rel="stylesheet" href="ui/page-organizer.css" />
     <link rel="stylesheet" href="ui/review-tools.css" />
     <link rel="stylesheet" href="ui/form-designer.css" />
     <link rel="stylesheet" href="reading-room.css" />
@@ -41,10 +42,10 @@
       <span id="viewer-alert" class="visuallyHidden" role="alert"></span>
 
       <!-- ===== 文書ツールバー ===== -->
-      <header id="shToolbar" class="sh-toolbar" role="toolbar" aria-label="PDF ツールバー">
-        <span class="sh-app-mark" title="製本ビューア"><span aria-hidden="true" class="sh-bookplate"></span><span class="sh-app-name">製本ビューア</span></span>
+      <header data-i18n-attr="aria-label:hToolbar" id="shToolbar" class="sh-toolbar" role="toolbar" aria-label="PDF ツールバー">
+        <span data-i18n-attr="title:extShortName" class="sh-app-mark" title="製本ビューア"><span aria-hidden="true" class="sh-bookplate"></span><span class="sh-app-name" data-i18n="extShortName">製本ビューア</span></span>
         <div class="sh-start">
-          <button
+          <button data-i18n-attr="title:hSidebar;aria-label:hSidebarToggle"
             id="viewsManagerToggleButton"
             class="sh-icon-btn"
             type="button"
@@ -55,54 +56,54 @@
             data-icon="menu"
           ></button>
           <button id="shTitle" class="sh-title" type="button"></button>
-          <button id="shSource" class="sh-icon-btn sh-source-btn" type="button" title="元のリンク・ファイルの場所をコピー" aria-label="元のリンク・ファイルの場所をコピー" aria-haspopup="menu" aria-expanded="false" data-icon="link"></button>
+          <button data-i18n-attr="title:hCopySource;aria-label:hCopySource" id="shSource" class="sh-icon-btn sh-source-btn" type="button" title="元のリンク・ファイルの場所をコピー" aria-label="元のリンク・ファイルの場所をコピー" aria-haspopup="menu" aria-expanded="false" data-icon="link"></button>
         </div>
 
         <div class="sh-center" id="shCenter">
           <div class="sh-page-selector">
-            <input id="shPageInput" type="text" inputmode="numeric" autocomplete="off" aria-label="ページ番号" value="1" />
+            <input data-i18n-attr="aria-label:hPageNumber" id="shPageInput" type="text" inputmode="numeric" autocomplete="off" aria-label="ページ番号" value="1" />
             <span class="sh-page-divider">/</span>
             <span id="shPageCount">1</span>
           </div>
           <span class="sh-sep"></span>
           <span class="sh-zoom">
-            <button id="shZoomOut" class="sh-icon-btn" type="button" title="縮小" aria-label="縮小" data-icon="remove"></button>
-            <input id="shZoomInput" type="text" autocomplete="off" aria-label="ズーム(%)" value="100%" />
-            <button id="shZoomIn" class="sh-icon-btn" type="button" title="拡大" aria-label="拡大" data-icon="add"></button>
+            <button data-i18n-attr="title:mmZoomOut;aria-label:mmZoomOut" id="shZoomOut" class="sh-icon-btn" type="button" title="縮小" aria-label="縮小" data-icon="remove"></button>
+            <input data-i18n-attr="aria-label:hZoom" id="shZoomInput" type="text" autocomplete="off" aria-label="ズーム(%)" value="100%" />
+            <button data-i18n-attr="title:mmZoomIn;aria-label:mmZoomIn" id="shZoomIn" class="sh-icon-btn" type="button" title="拡大" aria-label="拡大" data-icon="add"></button>
           </span>
           <span class="sh-sep"></span>
-          <button id="shFit" class="sh-icon-btn" type="button" title="ページに合わせる" aria-label="ページに合わせる" data-icon="fit-page-height"></button>
-          <button id="shRotate" class="sh-icon-btn" type="button" title="左に回転(反時計回り)" aria-label="左に回転" data-icon="rotate-ccw"></button>
+          <button data-i18n-attr="title:tbFitPage;aria-label:tbFitPage" id="shFit" class="sh-icon-btn" type="button" title="ページに合わせる" aria-label="ページに合わせる" data-icon="fit-page-height"></button>
+          <button data-i18n-attr="title:hRotateLeftTitle;aria-label:hRotateLeft" id="shRotate" class="sh-icon-btn" type="button" title="左に回転(反時計回り)" aria-label="左に回転" data-icon="rotate-ccw"></button>
           <span class="sh-sep"></span>
-          <button id="shViewMode" class="sh-icon-btn" type="button" title="表示モードを選ぶ" aria-label="表示モード" aria-haspopup="menu" aria-expanded="false" data-icon="view-book"></button>
-          <button id="shBindDir" class="sh-icon-btn" type="button" title="綴じ方向(押すと左綴じ・右綴じを切り替え)" aria-label="綴じ方向" data-icon="bind-ltr"></button>
+          <button data-i18n-attr="title:hViewModeTitle;aria-label:hViewMode" id="shViewMode" class="sh-icon-btn" type="button" title="表示モードを選ぶ" aria-label="表示モード" aria-haspopup="menu" aria-expanded="false" data-icon="view-book"></button>
+          <button data-i18n-attr="title:hBindDirTitle;aria-label:hBindDir" id="shBindDir" class="sh-icon-btn" type="button" title="綴じ方向(押すと左綴じ・右綴じを切り替え)" aria-label="綴じ方向" data-icon="bind-ltr"></button>
           <span class="sh-sep sh-annot-part"></span>
           <span class="sh-annot sh-annot-part">
-            <button id="shTextAnnot" class="sh-icon-btn" type="button" title="テキストを追加" aria-label="テキストを追加" aria-pressed="false" data-icon="text-fields" disabled></button>
-            <button id="shDrawAnnot" class="sh-icon-btn" type="button" title="描画(ペン・蛍光ペン・消しゴム)" aria-label="描画" aria-pressed="false" data-icon="gesture" disabled></button>
+            <button data-i18n-attr="title:hAddText;aria-label:hAddText" id="shTextAnnot" class="sh-icon-btn" type="button" title="テキストを追加" aria-label="テキストを追加" aria-pressed="false" data-icon="text-fields" disabled></button>
+            <button data-i18n-attr="title:hDrawTitle;aria-label:hDraw" id="shDrawAnnot" class="sh-icon-btn" type="button" title="描画(ペン・蛍光ペン・消しゴム)" aria-label="描画" aria-pressed="false" data-icon="gesture" disabled></button>
             <span class="sh-sep"></span>
-            <button id="shUndo" class="sh-icon-btn" type="button" title="元に戻す" aria-label="元に戻す" data-icon="undo" disabled></button>
-            <button id="shRedo" class="sh-icon-btn" type="button" title="やり直す" aria-label="やり直す" data-icon="redo" disabled></button>
+            <button data-i18n-attr="title:hUndo;aria-label:hUndo" id="shUndo" class="sh-icon-btn" type="button" title="元に戻す" aria-label="元に戻す" data-icon="undo" disabled></button>
+            <button data-i18n-attr="title:hRedo;aria-label:hRedo" id="shRedo" class="sh-icon-btn" type="button" title="やり直す" aria-label="やり直す" data-icon="redo" disabled></button>
           </span>
         </div>
 
         <div class="sh-end">
           <button id="shScan" class="sh-chip-btn sh-scan-btn" type="button" aria-haspopup="menu" aria-expanded="false" hidden>
-            <span class="sh-chip-icon" data-icon="scan-split"></span><span class="sh-chip-label" id="shScanLabel">見開きを分ける</span>
+            <span class="sh-chip-icon" data-icon="scan-split"></span><span class="sh-chip-label" id="shScanLabel" data-i18n="hSplitSpreads">見開きを分ける</span>
           </button>
-          <button id="shSaveEdits" class="sh-chip-btn sh-save-btn" type="button" title="編集した内容(ページの削除・書き込みなど)を、保存先を選んで新しい PDF として保存します (Ctrl+S)" aria-label="編集した内容を保存" hidden>
-            <span class="sh-chip-icon" data-icon="save"></span><span class="sh-chip-label">保存</span>
+          <button data-i18n-attr="title:hSaveEditsTitle;aria-label:hSaveEdits" id="shSaveEdits" class="sh-chip-btn sh-save-btn" type="button" title="編集した内容(ページの削除・書き込みなど)を、保存先を選んで新しい PDF として保存します (Ctrl+S)" aria-label="編集した内容を保存" hidden>
+            <span class="sh-chip-icon" data-icon="save"></span><span class="sh-chip-label" data-i18n="hSave">保存</span>
           </button>
-          <button id="shOpenNative" class="sh-chip-btn" type="button" title="同じPDFをChrome標準のPDFビューアで開きます" aria-label="Chrome標準で開く">
-            <span class="sh-chip-icon" data-icon="open-native"></span><span class="sh-chip-label">Chrome標準で開く</span>
+          <button data-i18n-attr="title:hOpenNativeTitle;aria-label:hOpenNative" id="shOpenNative" class="sh-chip-btn" type="button" title="同じPDFをChrome標準のPDFビューアで開きます" aria-label="Chrome標準で開く">
+            <span class="sh-chip-icon" data-icon="open-native"></span><span class="sh-chip-label" data-i18n="hOpenNative">Chrome標準で開く</span>
           </button>
-          <button id="shBindOutput" class="sh-chip-btn" type="button" title="製本用PDF出力" aria-label="製本用PDF出力" aria-haspopup="dialog"><span class="sh-chip-icon" data-icon="bind-output"></span><span class="sh-chip-label">製本PDF</span></button>
-          <button id="shCollect" class="sh-icon-btn sh-badge-host" type="button" title="ページ収集" aria-label="ページ収集" aria-expanded="false" aria-controls="shCollectPanel" data-icon="collect">
+          <button data-i18n-attr="title:hBookletExport;aria-label:hBookletExport" id="shBindOutput" class="sh-chip-btn" type="button" title="製本用PDF出力" aria-label="製本用PDF出力" aria-haspopup="dialog"><span class="sh-chip-icon" data-icon="bind-output"></span><span class="sh-chip-label" data-i18n="hBookletPdf">製本PDF</span></button>
+          <button data-i18n-attr="title:hCollection;aria-label:hCollection" id="shCollect" class="sh-icon-btn sh-badge-host" type="button" title="ページ収集" aria-label="ページ収集" aria-expanded="false" aria-controls="shCollectPanel" data-icon="collect">
             <span id="shCollectBadge" class="sh-badge" aria-hidden="true" hidden>0</span>
           </button>
-          <button id="shDownload" class="sh-icon-btn" type="button" title="保存" aria-label="保存" data-icon="download"></button>
-          <button id="shPrint" class="sh-icon-btn" type="button" title="印刷・PDF保存" aria-label="印刷・PDF保存" data-icon="print"></button>
-          <button id="shMore" class="sh-icon-btn sh-menu-btn" type="button" title="その他の操作" aria-label="その他の操作" aria-haspopup="menu" aria-expanded="false" data-icon="more-vert"></button>
+          <button data-i18n-attr="title:hSave;aria-label:hSave" id="shDownload" class="sh-icon-btn" type="button" title="保存" aria-label="保存" data-icon="download"></button>
+          <button data-i18n-attr="title:hPrint;aria-label:hPrint" id="shPrint" class="sh-icon-btn" type="button" title="印刷・PDF保存" aria-label="印刷・PDF保存" data-icon="print"></button>
+          <button data-i18n-attr="title:hMore;aria-label:hMore" id="shMore" class="sh-icon-btn sh-menu-btn" type="button" title="その他の操作" aria-label="その他の操作" aria-haspopup="menu" aria-expanded="false" data-icon="more-vert"></button>
         </div>
 
         <div id="loadingBar">
@@ -119,12 +120,12 @@
       </div>
 
       <!-- ===== サイドバー(サムネイル・しおり) ===== -->
-      <aside id="shSidebar" aria-label="サイドバー">
-        <nav id="shSidebarTabs" role="tablist" aria-label="サイドバーの表示内容">
-          <div class="sh-tab-wrap"><button id="shTabThumbs" class="sh-icon-btn" type="button" role="tab" title="サムネイル" aria-label="サムネイル" data-icon="image"></button></div>
-          <div class="sh-tab-wrap" hidden><button id="shTabOutline" class="sh-icon-btn" type="button" role="tab" title="しおり(目次)" aria-label="しおり(目次)" data-icon="list-alt"></button></div>
-          <div class="sh-tab-wrap" hidden><button id="shTabAttachments" class="sh-icon-btn" type="button" role="tab" title="添付ファイル" aria-label="添付ファイル" data-icon="attach-file"></button></div>
-          <div class="sh-tab-wrap" hidden><button id="shTabLayers" class="sh-icon-btn" type="button" role="tab" title="レイヤー" aria-label="レイヤー" data-icon="layers"></button></div>
+      <aside data-i18n-attr="aria-label:hSidebar" id="shSidebar" aria-label="サイドバー">
+        <nav data-i18n-attr="aria-label:sbTabs" id="shSidebarTabs" role="tablist" aria-label="サイドバーの表示内容">
+          <div class="sh-tab-wrap"><button data-i18n-attr="title:sbThumbs;aria-label:sbThumbs" id="shTabThumbs" class="sh-icon-btn" type="button" role="tab" title="サムネイル" aria-label="サムネイル" data-icon="image"></button></div>
+          <div class="sh-tab-wrap" hidden><button data-i18n-attr="title:sbOutline;aria-label:sbOutline" id="shTabOutline" class="sh-icon-btn" type="button" role="tab" title="しおり(目次)" aria-label="しおり(目次)" data-icon="list-alt"></button></div>
+          <div class="sh-tab-wrap" hidden><button data-i18n-attr="title:sbAttachments;aria-label:sbAttachments" id="shTabAttachments" class="sh-icon-btn" type="button" role="tab" title="添付ファイル" aria-label="添付ファイル" data-icon="attach-file"></button></div>
+          <div class="sh-tab-wrap" hidden><button data-i18n-attr="title:sbLayers;aria-label:sbLayers" id="shTabLayers" class="sh-icon-btn" type="button" role="tab" title="レイヤー" aria-label="レイヤー" data-icon="layers"></button></div>
         </nav>
         <div
           id="viewsManager"
@@ -280,20 +281,20 @@
           <div id="shThumbHeader" class="sh-thumb-header">
             <div class="sh-thumb-header-normal">
               <span id="shThumbHeaderTitle" class="sh-thumb-header-title"></span>
-              <button id="shThumbSelectMode" class="sh-chip-btn sh-chip-small" type="button" title="ページを選んで、まとめて削除・役割(カバー・表紙・帯など)の指定などをします" aria-pressed="false">
-                <span class="sh-chip-icon" data-icon="select"></span><span class="sh-chip-label">選択</span>
+              <button data-i18n-attr="title:sbSelectTitle" id="shThumbSelectMode" class="sh-chip-btn sh-chip-small" type="button" title="ページを選んで、まとめて削除・役割(カバー・表紙・帯など)の指定などをします" aria-pressed="false">
+                <span class="sh-chip-icon" data-icon="select"></span><span class="sh-chip-label" data-i18n="sbSelect">選択</span>
               </button>
             </div>
             <div class="sh-thumb-header-select">
-              <button id="shThumbSelectAll" class="sh-btn sh-btn-small sh-btn-text" type="button">すべて選択</button>
+              <button id="shThumbSelectAll" class="sh-btn sh-btn-small sh-btn-text" type="button" data-i18n="tsSelectAll">すべて選択</button>
               <span id="shThumbSelectModeText" class="sh-thumb-header-count"></span>
-              <button id="shThumbSelectDone" class="sh-btn sh-btn-small sh-btn-primary" type="button">完了</button>
+              <button id="shThumbSelectDone" class="sh-btn sh-btn-small sh-btn-primary" type="button" data-i18n="sbDone">完了</button>
             </div>
           </div>
           <!-- ページを削除した直後の「元に戻す」 -->
           <div id="shThumbUndoBar" class="sh-thumb-undo" role="status" hidden>
             <span id="shThumbUndoText"></span>
-            <button id="shThumbUndo" class="sh-btn sh-btn-small sh-btn-text" type="button">元に戻す</button>
+            <button id="shThumbUndo" class="sh-btn sh-btn-small sh-btn-text" type="button" data-i18n="hUndo">元に戻す</button>
           </div>
           <div id="viewsManagerContent" tabindex="-1">
             <div id="thumbnailsView" class="thumbnailsView hidden" tabindex="-1"></div>
@@ -302,14 +303,13 @@
             <div id="layersView" class="treeView hidden"></div>
           </div>
           <!-- サムネイルを複数選択しているときの操作バー -->
-          <div id="shThumbSelectBar" class="sh-thumb-select-bar" role="toolbar" aria-label="選んだページの操作" hidden>
+          <div data-i18n-attr="aria-label:sbSelActions" id="shThumbSelectBar" class="sh-thumb-select-bar" role="toolbar" aria-label="選んだページの操作" hidden>
             <span id="shThumbSelectText"></span>
             <span class="sh-thumb-select-buttons">
-              <button id="shThumbSelectDelete" class="sh-icon-btn sh-small" type="button" title="選んだページを削除 (Delete)" aria-label="選んだページを削除" data-icon="delete"></button>
-              <button id="shThumbSelectRoles" class="sh-icon-btn sh-small" type="button" title="選んだページに役割(カバー・表紙・帯など)を付ける" aria-label="選んだページに役割を付ける" aria-haspopup="menu" data-icon="label"></button>
-              <button id="shThumbSelectCopy" class="sh-icon-btn sh-small" type="button" title="選んだページをコピー" aria-label="選んだページをコピー" data-icon="copy"></button>
-              <button id="shThumbSelectCollect" class="sh-icon-btn sh-small" type="button" title="選んだページを収集に追加" aria-label="選んだページを収集に追加" data-icon="collect"></button>
-              <button id="shThumbSelectClear" class="sh-icon-btn sh-small" type="button" title="選択を解除 (Esc)" aria-label="選択を解除" data-icon="select-off"></button>
+              <button data-i18n-attr="title:tsDeleteSelected;aria-label:sbDeleteSelected" id="shThumbSelectDelete" class="sh-icon-btn sh-small" type="button" title="選んだページを削除 (Delete)" aria-label="選んだページを削除" data-icon="delete"></button>
+              <button data-i18n-attr="title:sbCopySelected;aria-label:sbCopySelected" id="shThumbSelectCopy" class="sh-icon-btn sh-small" type="button" title="選んだページをコピー" aria-label="選んだページをコピー" data-icon="copy"></button>
+              <button data-i18n-attr="title:sbCollectSelected;aria-label:sbCollectSelected" id="shThumbSelectCollect" class="sh-icon-btn sh-small" type="button" title="選んだページを収集に追加" aria-label="選んだページを収集に追加" data-icon="collect"></button>
+              <button data-i18n-attr="title:sbClearSelEsc;aria-label:cmClearSelection" id="shThumbSelectClear" class="sh-icon-btn sh-small" type="button" title="選択を解除 (Esc)" aria-label="選択を解除" data-icon="select-off"></button>
             </span>
           </div>
           <div
@@ -330,7 +330,7 @@
             <div id="toolbarViewer" class="toolbarHorizontalGroup">
               <div id="toolbarViewerLeft" class="toolbarHorizontalGroup">
                 <div class="toolbarButtonWithContainer">
-                  <button id="viewFindButton" class="toolbarButton" type="button" tabindex="-1" aria-expanded="false" aria-controls="findbar">
+                  <button data-i18n-html="viewer_001" id="viewFindButton" class="toolbarButton" type="button" tabindex="-1" aria-expanded="false" aria-controls="findbar">
                     <span>検索</span>
                   </button>
                 </div>
@@ -845,22 +845,22 @@
         </div>
 
         <!-- 検索バー(Chrome 風) -->
-        <div id="findbar" class="hidden doorHanger" role="search" aria-label="文書内を検索">
+        <div data-i18n-attr="aria-label:viewer_002" id="findbar" class="hidden doorHanger" role="search" aria-label="文書内を検索">
           <div class="sh-find-row">
             <input id="findInput" class="toolbarField" tabindex="0" data-l10n-id="pdfjs-find-input" aria-invalid="false" />
             <span id="findResultsCount" class="toolbarLabel" aria-live="polite"></span>
             <span class="sh-find-sep"></span>
-            <button id="findPreviousButton" class="sh-icon-btn" type="button" tabindex="0" title="前を検索 (Shift+Enter)" aria-label="前を検索" data-icon="chevron-up"></button>
-            <button id="findNextButton" class="sh-icon-btn" type="button" tabindex="0" title="次を検索 (Enter)" aria-label="次を検索" data-icon="chevron-down"></button>
-            <button id="shFindOptionsToggle" class="sh-icon-btn" type="button" tabindex="0" title="検索オプション" aria-label="検索オプション" aria-expanded="false" data-icon="tune"></button>
-            <button id="shFindClose" class="sh-icon-btn" type="button" tabindex="0" title="閉じる (Esc)" aria-label="検索を閉じる" data-icon="close"></button>
+            <button data-i18n-attr="title:viewer_003;aria-label:viewer_004" id="findPreviousButton" class="sh-icon-btn" type="button" tabindex="0" title="前を検索 (Shift+Enter)" aria-label="前を検索" data-icon="chevron-up"></button>
+            <button data-i18n-attr="title:viewer_005;aria-label:viewer_006" id="findNextButton" class="sh-icon-btn" type="button" tabindex="0" title="次を検索 (Enter)" aria-label="次を検索" data-icon="chevron-down"></button>
+            <button data-i18n-attr="title:viewer_007;aria-label:viewer_007" id="shFindOptionsToggle" class="sh-icon-btn" type="button" tabindex="0" title="検索オプション" aria-label="検索オプション" aria-expanded="false" data-icon="tune"></button>
+            <button data-i18n-attr="title:viewer_008;aria-label:viewer_009" id="shFindClose" class="sh-icon-btn" type="button" tabindex="0" title="閉じる (Esc)" aria-label="検索を閉じる" data-icon="close"></button>
           </div>
           <div id="findMsg" class="sh-find-msg toolbarLabel" aria-live="polite"></div>
           <div id="shFindOptions" class="sh-find-options" hidden>
-            <label><input type="checkbox" id="findHighlightAll" tabindex="0" checked /> すべて強調表示</label>
-            <label><input type="checkbox" id="findMatchCase" tabindex="0" /> 大文字と小文字を区別</label>
-            <label><input type="checkbox" id="findMatchDiacritics" tabindex="0" /> 発音区別符号を区別</label>
-            <label><input type="checkbox" id="findEntireWord" tabindex="0" /> 単語単位で検索</label>
+            <label><input type="checkbox" id="findHighlightAll" tabindex="0" checked /> <span data-i18n="viewer_010">すべて強調表示</span></label>
+            <label><input type="checkbox" id="findMatchCase" tabindex="0" /> <span data-i18n="viewer_011">大文字と小文字を区別</span></label>
+            <label><input type="checkbox" id="findMatchDiacritics" tabindex="0" /> <span data-i18n="viewer_012">発音区別符号を区別</span></label>
+            <label><input type="checkbox" id="findEntireWord" tabindex="0" /> <span data-i18n="viewer_013">単語単位で検索</span></label>
           </div>
         </div>
 
@@ -869,11 +869,11 @@
           <div class="sh-home-shell">
             <header class="sh-home-open">
               <span class="sh-home-logo" data-icon="book-large"></span>
-              <div><h1>製本ビューア</h1><p>ファイルをドロップしても開けます</p></div>
-              <button id="shEmptyOpen" class="sh-btn sh-btn-primary" type="button" title="Ctrl+O">ファイルを開く</button>
+              <div><h1 data-i18n="extShortName">製本ビューア</h1><p data-i18n="viewer_014">ファイルをドロップしても開けます</p></div>
+              <button data-i18n="viewer_015" id="shEmptyOpen" class="sh-btn sh-btn-primary" type="button" title="Ctrl+O">ファイルを開く</button>
             </header>
             <p id="shEmptyNote" class="sh-panel-note" hidden></p>
-            <section id="shHomeCatalog" aria-label="PDFツール"></section>
+            <section data-i18n-attr="aria-label:viewer_016" id="shHomeCatalog" aria-label="PDFツール"></section>
           </div>
         </div>
 
@@ -881,11 +881,11 @@
         <div id="shError" class="sh-panel-host" hidden>
           <div class="sh-panel">
             <div class="sh-panel-icon sh-panel-icon-error" data-icon="error"></div>
-            <h1 id="shErrorTitle">PDFを表示できませんでした</h1>
+            <h1 data-i18n="viewer_017" id="shErrorTitle">PDFを表示できませんでした</h1>
             <p id="shErrorMessage"></p>
             <ol id="shErrorSteps" class="sh-steps" hidden></ol>
             <p class="sh-panel-buttons" id="shErrorButtons"></p>
-            <details class="sh-error-details"><summary>詳しい情報</summary><pre id="shErrorDetails"></pre></details>
+            <details class="sh-error-details"><summary data-i18n="viewer_018">詳しい情報</summary><pre id="shErrorDetails"></pre></details>
           </div>
         </div>
       </div>
@@ -1320,8 +1320,8 @@
       <!-- 注釈ツールのパネル(注釈モードの間だけ右側に表示。Chrome の注釈パネルと同じ配置) -->
       <aside id="shAnnotPanel" aria-labelledby="shAnnotPanelTitle" hidden>
         <div class="sh-annot-head">
-          <h2 id="shAnnotPanelTitle">描画</h2>
-          <button id="shAnnotPanelClose" class="sh-icon-btn" type="button" title="注釈モードを終了 (Esc)" aria-label="注釈モードを終了" data-icon="close"></button>
+          <h2 data-i18n="hDraw" id="shAnnotPanelTitle">描画</h2>
+          <button data-i18n-attr="title:viewer_019;aria-label:viewer_020" id="shAnnotPanelClose" class="sh-icon-btn" type="button" title="注釈モードを終了 (Esc)" aria-label="注釈モードを終了" data-icon="close"></button>
         </div>
         <div id="shAnnotPanelBody"></div>
       </aside>
@@ -1329,40 +1329,40 @@
       <!-- ページ収集のパネル(右側) -->
       <aside id="shCollectPanel" aria-labelledby="shCollectTitle" hidden>
         <div class="sh-annot-head">
-          <h2 id="shCollectTitle">ページ収集 <span id="shCollectCount" class="sh-collect-count"></span></h2>
-          <button id="shCollectClose" class="sh-icon-btn" type="button" title="閉じる" aria-label="ページ収集を閉じる" data-icon="close"></button>
+          <h2 id="shCollectTitle"><span data-i18n="hCollection">ページ収集</span> <span id="shCollectCount" class="sh-collect-count"></span></h2>
+          <button data-i18n-attr="title:ceClose;aria-label:viewer_021" id="shCollectClose" class="sh-icon-btn" type="button" title="閉じる" aria-label="ページ収集を閉じる" data-icon="close"></button>
         </div>
         <section class="sh-collect-add" aria-labelledby="shCollectAddTitle">
-          <h3 id="shCollectAddTitle">この PDF から追加</h3>
+          <h3 data-i18n="viewer_022" id="shCollectAddTitle">この PDF から追加</h3>
           <div class="sh-collect-range">
-            <input id="shCollectRange" type="text" autocomplete="off" spellcheck="false" placeholder="例: 3-7, 10" aria-label="追加するページ(例: 3-7, 10)" />
-            <button id="shCollectAddRange" class="sh-btn sh-btn-small" type="button">追加</button>
+            <input data-i18n-attr="aria-label:viewer_023;placeholder:viewer_024" id="shCollectRange" type="text" autocomplete="off" spellcheck="false" placeholder="例: 3-7, 10" aria-label="追加するページ(例: 3-7, 10)" />
+            <button data-i18n="viewer_025" id="shCollectAddRange" class="sh-btn sh-btn-small" type="button">追加</button>
           </div>
           <p id="shCollectRangeError" class="sh-collect-error" role="alert" hidden></p>
-          <button id="shCollectAddAll" class="sh-btn sh-btn-small sh-btn-text" type="button">この PDF を全部追加</button>
-          <button id="shCollectRegion" class="sh-btn sh-btn-small" type="button">ページの一部分を選択…</button>
-          <p class="sh-collect-help">ページやサムネイルを右クリック →「収集に追加」でも追加できます。サムネイルは Ctrl+クリック・Shift+クリックで複数選べます。</p>
+          <button data-i18n="viewer_026" id="shCollectAddAll" class="sh-btn sh-btn-small sh-btn-text" type="button">この PDF を全部追加</button>
+          <button data-i18n="cmSelectRegion" id="shCollectRegion" class="sh-btn sh-btn-small" type="button">ページの一部分を選択…</button>
+          <p data-i18n="viewer_027" class="sh-collect-help">ページやサムネイルを右クリック →「収集に追加」でも追加できます。サムネイルは Ctrl+クリック・Shift+クリックで複数選べます。</p>
         </section>
         <div class="sh-collect-list-head">
-          <h3 class="sh-collect-list-title">収集したページ</h3>
-          <button id="shCollectClear" class="sh-btn sh-btn-small sh-btn-text sh-btn-danger-text" type="button">すべて消す</button>
+          <h3 data-i18n="viewer_028" class="sh-collect-list-title">収集したページ</h3>
+          <button data-i18n="cpClearAll" id="shCollectClear" class="sh-btn sh-btn-small sh-btn-text sh-btn-danger-text" type="button">すべて消す</button>
         </div>
-        <p id="shCollectEmpty" class="sh-collect-empty">まだありません。複数の PDF のページを集められ、ブラウザを閉じても残ります。</p>
-        <ol id="shCollectList" class="sh-collect-list" aria-label="収集したページ(ドラッグで並べ替え)"></ol>
+        <p data-i18n="viewer_029" id="shCollectEmpty" class="sh-collect-empty">まだありません。複数の PDF のページを集められ、ブラウザを閉じても残ります。</p>
+        <ol data-i18n-attr="aria-label:viewer_030" id="shCollectList" class="sh-collect-list" aria-label="収集したページ(ドラッグで並べ替え)"></ol>
         <div class="sh-collect-foot">
           <p id="shCollectUsage" class="sh-collect-usage"></p>
           <div class="sh-collect-actions-row">
-            <span class="sh-collect-actions-title">コピー</span>
+            <span data-i18n="cmCopy" class="sh-collect-actions-title">コピー</span>
             <div class="sh-collect-actions">
-              <button id="shCollectCopyPdf" class="sh-btn sh-btn-primary sh-btn-small" type="button" title="1つの PDF にまとめて、ファイルとしてクリップボードに入れます(元の文字・画像のまま。フォルダやチャット欄などに貼り付けられます)">PDF としてコピー</button>
-              <button id="shCollectCopyImages" class="sh-btn sh-btn-small" type="button" title="1ページずつ画像にして、クリップボードに入れます(1ページなら画像そのもの、複数ページなら画像のファイル)">画像としてコピー</button>
+              <button data-i18n-attr="title:viewer_031" data-i18n="viewer_032" id="shCollectCopyPdf" class="sh-btn sh-btn-primary sh-btn-small" type="button" title="1つの PDF にまとめて、ファイルとしてクリップボードに入れます(元の文字・画像のまま。フォルダやチャット欄などに貼り付けられます)">PDF としてコピー</button>
+              <button data-i18n-attr="title:viewer_033" data-i18n="ceCopyImages" id="shCollectCopyImages" class="sh-btn sh-btn-small" type="button" title="1ページずつ画像にして、クリップボードに入れます(1ページなら画像そのもの、複数ページなら画像のファイル)">画像としてコピー</button>
             </div>
           </div>
           <div class="sh-collect-actions-row">
-            <span class="sh-collect-actions-title">保存</span>
+            <span data-i18n="hSave" class="sh-collect-actions-title">保存</span>
             <div class="sh-collect-actions">
-              <button id="shCollectExportPdf" class="sh-btn sh-btn-small" type="button" title="1つの PDF にまとめて保存(元の文字・画像のまま。OCR の文字も残ります)">PDFを保存…</button>
-              <button id="shCollectExportZip" class="sh-btn sh-btn-small" type="button" title="1ページずつ画像にして ZIP で保存">画像ZIPを保存…</button>
+              <button data-i18n-attr="title:viewer_034" data-i18n="cmSavePdf" id="shCollectExportPdf" class="sh-btn sh-btn-small" type="button" title="1つの PDF にまとめて保存(元の文字・画像のまま。OCR の文字も残ります)">PDFを保存…</button>
+              <button data-i18n-attr="title:viewer_035" data-i18n="ceSaveZip" id="shCollectExportZip" class="sh-btn sh-btn-small" type="button" title="1ページずつ画像にして ZIP で保存">画像ZIPを保存…</button>
             </div>
           </div>
         </div>
@@ -1371,305 +1371,339 @@
       <!-- ページ役割のパネル(右側) -->
       <aside id="shRolesPanel" aria-labelledby="shRolesTitle" hidden>
         <div class="sh-annot-head">
-          <h2 id="shRolesTitle">ページ役割</h2>
-          <button id="shRolesClose" class="sh-icon-btn" type="button" title="閉じる" aria-label="ページ役割を閉じる" data-icon="close"></button>
+          <h2 data-i18n="options_219" id="shRolesTitle">ページ役割</h2>
+          <button data-i18n-attr="title:ceClose;aria-label:viewer_036" id="shRolesClose" class="sh-icon-btn" type="button" title="閉じる" aria-label="ページ役割を閉じる" data-icon="close"></button>
         </div>
-        <p class="sh-collect-help">
+        <p data-i18n="viewer_037" class="sh-collect-help">
           ページやサムネイルを右クリック →「ページ役割」でも設定できます。1ページに1つ。同じ役割を複数のページに付けられます
           (カバーの表紙の候補が2枚ある場合や、帯が何枚かある場合など。表紙などの候補のどれを使うかは製本用PDF出力で選べます)。
         </p>
         <p id="shRolesStatus" class="sh-roles-status"></p>
         <div id="shRolesBody" class="sh-roles-body"></div>
         <div class="sh-collect-foot">
-          <button id="shRolesOutput" class="sh-btn sh-btn-primary sh-btn-small" type="button">製本用PDF出力…</button>
+          <button data-i18n="mmBookletExport" id="shRolesOutput" class="sh-btn sh-btn-primary sh-btn-small" type="button">製本用PDF出力…</button>
         </div>
       </aside>
 
       <!-- スキャンを整えるダイアログ(0.3) -->
       <dialog id="shScanDialog" class="sh-dialog sh-bind-dialog sh-scan-dialog" aria-labelledby="shScanTitle">
         <div class="sh-bind-head">
-          <h2 id="shScanTitle">スキャンを整える</h2>
-          <button id="shScanClose" class="sh-icon-btn" type="button" title="閉じる" aria-label="閉じる" data-icon="close"></button>
+          <h2 data-i18n="viewer_038" id="shScanTitle">スキャンを整える</h2>
+          <button data-i18n-attr="title:ceClose;aria-label:ceClose" id="shScanClose" class="sh-icon-btn" type="button" title="閉じる" aria-label="閉じる" data-icon="close"></button>
         </div>
         <div class="sh-bind-main">
           <div class="sh-bind-scroll">
             <fieldset class="sh-scan-modes">
-              <legend>ページの構成</legend>
+              <legend data-i18n="viewer_039">ページの構成</legend>
               <label class="sh-scan-mode"><input type="radio" name="shScanMode" value="spread" />
-                <span><b>見開きを1ページずつに分割する</b><span class="sh-scan-note">本・ノートを開いてスキャンしたもの。ノド(綴じ目)の位置で分けます</span></span></label>
+                <span data-i18n-html="viewer_040"><b>見開きを1ページずつに分割する</b><span class="sh-scan-note">本・ノートを開いてスキャンしたもの。ノド(綴じ目)の位置で分けます</span></span></label>
               <label class="sh-scan-mode"><input type="radio" name="shScanMode" value="booklet" />
-                <span><b>冊子のページを読む順に並べ替える</b><span class="sh-scan-note">中綴じの冊子をばらして、両面スキャンしたもの。真ん中で分けて、表紙から裏表紙の順に並べます</span></span></label>
+                <span data-i18n-html="viewer_041"><b>冊子のページを読む順に並べ替える</b><span class="sh-scan-note">中綴じの冊子をばらして、両面スキャンしたもの。真ん中で分けて、表紙から裏表紙の順に並べます</span></span></label>
               <label class="sh-scan-mode"><input type="radio" name="shScanMode" value="none" />
-                <span><b>ページの分割・並べ替えを行わない</b><span class="sh-scan-note">スキャンしたページをそのままの並びで表示します。下の「補正」と組み合わせると、傾きだけ直す・余白だけ除くこともできます</span></span></label>
+                <span data-i18n-html="viewer_042"><b>ページの分割・並べ替えを行わない</b><span class="sh-scan-note">スキャンしたページをそのままの並びで表示します。下の「補正」と組み合わせると、傾きだけ直す・余白だけ除くこともできます</span></span></label>
             </fieldset>
-            <p id="shScanPortraitNote" class="sh-bind-help" hidden>この PDF は縦長のページなので、見開きの分割・冊子の並べ替えは選べません(スキャンした見開きは横長のページになります。見開きを横に置いてスキャンしたものは、ノドが見つかれば分けられます)。下の「補正」は使えます。</p>
+            <p data-i18n="viewer_043" id="shScanPortraitNote" class="sh-bind-help" hidden>この PDF は縦長のページなので、見開きの分割・冊子の並べ替えは選べません(スキャンした見開きは横長のページになります。見開きを横に置いてスキャンしたものは、ノドが見つかれば分けられます)。下の「補正」は使えます。</p>
             <fieldset class="sh-scan-modes">
-              <legend>補正</legend>
-              <label class="sh-bind-check" id="shScanTrimRow"><input type="checkbox" id="shScanTrim" /> 余白を除く(スキャンで入った余分なふち・影・本の縁やごみを切り取り、全部のページを同じ大きさにそろえる)</label>
-              <label class="sh-bind-check" id="shScanDeskewRow"><input type="checkbox" id="shScanDeskew" /> 傾きをまっすぐにする(ページごとに、文字の行・罫線がまっすぐになるよう回す)</label>
+              <legend data-i18n="viewer_044">補正</legend>
+              <label class="sh-bind-check" id="shScanTrimRow"><input type="checkbox" id="shScanTrim" /> <span data-i18n="viewer_045">余白を除く(スキャンで入った余分なふち・影・本の縁やごみを切り取り、全部のページを同じ大きさにそろえる)</span></label>
+              <label class="sh-bind-check" id="shScanDeskewRow"><input type="checkbox" id="shScanDeskew" /> <span data-i18n="viewer_046">傾きをまっすぐにする(ページごとに、文字の行・罫線がまっすぐになるよう回す)</span></label>
               <div id="shScanStraightenOptions" class="sh-bind-field" hidden>
-                <label class="sh-bind-field-label" for="shScanAngle">傾きの角度</label>
+                <label data-i18n="viewer_047" class="sh-bind-field-label" for="shScanAngle">傾きの角度</label>
                 <div class="sh-bind-field-control">
-                  <input type="number" id="shScanAngle" class="sh-bind-input sh-short" min="-8" max="8" step="0.1" placeholder="自動" aria-label="傾きを直す角度(度)" /> 度
-                  <p class="sh-bind-help">空欄なら、ページごとに検出した傾きを直します。指定すると、全部のページをその角度だけ回します(プラスが時計回り。プレビューで確かめてください)。「ページの分割・並べ替えを行わない」で傾きをまっすぐにするときに使えます。</p>
+                  <input data-i18n-attr="aria-label:viewer_048;placeholder:viewer_049" type="number" id="shScanAngle" class="sh-bind-input sh-short" min="-8" max="8" step="0.1" placeholder="自動" aria-label="傾きを直す角度(度)" /> <span data-i18n="viewer_050">度</span>
+                  <p data-i18n="viewer_051" class="sh-bind-help">空欄なら、ページごとに検出した傾きを直します。指定すると、全部のページをその角度だけ回します(プラスが時計回り。プレビューで確かめてください)。「ページの分割・並べ替えを行わない」で傾きをまっすぐにするときに使えます。</p>
                 </div>
               </div>
             </fieldset>
             <p id="shScanSkewInfo" class="sh-bind-help" hidden></p>
             <fieldset class="sh-scan-modes">
-              <legend>条件</legend>
+              <legend data-i18n="viewer_052">条件</legend>
               <div id="shScanTurnRow" class="sh-bind-field" hidden>
-                <div class="sh-bind-field-label">ページの向き</div>
+                <div data-i18n="viewer_053" class="sh-bind-field-label">ページの向き</div>
                 <div class="sh-bind-field-control">
-                  <label><input type="radio" name="shScanTurn" value="auto" /> 自動(文字の向きから決める)</label>
-                  <label><input type="radio" name="shScanTurn" value="cw" /> 時計回りに回す(文字の上が、左を向いているとき)</label>
-                  <label><input type="radio" name="shScanTurn" value="ccw" /> 反時計回りに回す(文字の上が、右を向いているとき)</label>
-                  <p class="sh-bind-help">見開きを横に置いてスキャンした(縦長のページに、見開きが横向きに写っている)ときの、回す向きです。回したあとで1ページずつに分けます。プレビューが上下逆さまなら、もう一方を選んでください。</p>
+                  <label><input type="radio" name="shScanTurn" value="auto" /> <span data-i18n="viewer_054">自動(文字の向きから決める)</span></label>
+                  <label><input type="radio" name="shScanTurn" value="cw" /> <span data-i18n="viewer_055">時計回りに回す(文字の上が、左を向いているとき)</span></label>
+                  <label><input type="radio" name="shScanTurn" value="ccw" /> <span data-i18n="viewer_056">反時計回りに回す(文字の上が、右を向いているとき)</span></label>
+                  <p data-i18n="viewer_057" class="sh-bind-help">見開きを横に置いてスキャンした(縦長のページに、見開きが横向きに写っている)ときの、回す向きです。回したあとで1ページずつに分けます。プレビューが上下逆さまなら、もう一方を選んでください。</p>
                 </div>
               </div>
               <div class="sh-bind-field" id="shScanDirectionRow">
-                <div class="sh-bind-field-label">本を読む向き</div>
+                <div data-i18n="options_073" class="sh-bind-field-label">本を読む向き</div>
                 <div class="sh-bind-field-control">
-                  <label><input type="radio" name="shScanDirection" value="rtl" /> 右から左に読む(縦書きの本・漫画。見開きの右のページが先)</label>
-                  <label><input type="radio" name="shScanDirection" value="ltr" /> 左から右に読む(横書きの本。見開きの左のページが先)</label>
-                  <p class="sh-bind-help">選んだ向きで、見開きのどちらのページを先にするかと、ビューアでの見開きの並び(右綴じ・左綴じ)を決めます。</p>
+                  <label><input type="radio" name="shScanDirection" value="rtl" /> <span data-i18n="viewer_058">右から左に読む(縦書きの本・漫画。見開きの右のページが先)</span></label>
+                  <label><input type="radio" name="shScanDirection" value="ltr" /> <span data-i18n="options_076">左から右に読む(横書きの本。見開きの左のページが先)</span></label>
+                  <p data-i18n="viewer_059" class="sh-bind-help">選んだ向きで、見開きのどちらのページを先にするかと、ビューアでの見開きの並び(右綴じ・左綴じ)を決めます。</p>
                 </div>
               </div>
               <div id="shScanSpreadOptions" class="sh-bind-field">
-                <div class="sh-bind-field-label">PDF の1ページ目</div>
+                <div data-i18n="options_078" class="sh-bind-field-label">PDF の1ページ目</div>
                 <div class="sh-bind-field-control">
-                  <label><input type="radio" name="shScanFirstPage" value="first" /> 本の最初のほうの見開き(最初の見開きから順にスキャンした)</label>
-                  <label><input type="radio" name="shScanFirstPage" value="last" /> 本の最後のほうの見開き(最後の見開きから順にスキャンした)</label>
-                  <p class="sh-bind-help">1ページ目が最後のほうの見開きなら、見開きの順を逆にして、本の最初のページから表示します(見開きの中の順は、上の「本を読む向き」のまま)。右から左に読む本を、横書きの本と同じ向きにめくってスキャンすると、最後の見開きが先になります。</p>
+                  <label><input type="radio" name="shScanFirstPage" value="first" /> <span data-i18n="viewer_060">本の最初のほうの見開き(最初の見開きから順にスキャンした)</span></label>
+                  <label><input type="radio" name="shScanFirstPage" value="last" /> <span data-i18n="viewer_061">本の最後のほうの見開き(最後の見開きから順にスキャンした)</span></label>
+                  <p data-i18n="viewer_062" class="sh-bind-help">1ページ目が最後のほうの見開きなら、見開きの順を逆にして、本の最初のページから表示します(見開きの中の順は、上の「本を読む向き」のまま)。右から左に読む本を、横書きの本と同じ向きにめくってスキャンすると、最後の見開きが先になります。</p>
                 </div>
               </div>
               <div id="shScanBookletOptions" class="sh-bind-field" hidden>
-                <div class="sh-bind-field-label">スキャンした順</div>
+                <div data-i18n="viewer_063" class="sh-bind-field-label">スキャンした順</div>
                 <div class="sh-bind-field-control">
-                  <label><input type="radio" name="shScanSheetOrder" value="outer" /> 外側の紙(表紙が載った紙)から</label>
-                  <label><input type="radio" name="shScanSheetOrder" value="inner" /> 内側の紙(真ん中の紙)から</label>
-                  <label><input type="checkbox" id="shScanFirstInner" /> 1枚ごとに、内側の面(表紙の無い側)を先にスキャンした</label>
-                  <label><input type="checkbox" id="shScanFlipBacks" /> 後からスキャンした面が上下逆さまになっている</label>
-                  <p class="sh-bind-help">プレビューで、1ページ目が表紙になっているか確かめてください。並びがおかしいときは、上の「本を読む向き」とここを変えてみてください。</p>
+                  <label><input type="radio" name="shScanSheetOrder" value="outer" /> <span data-i18n="viewer_064">外側の紙(表紙が載った紙)から</span></label>
+                  <label><input type="radio" name="shScanSheetOrder" value="inner" /> <span data-i18n="viewer_065">内側の紙(真ん中の紙)から</span></label>
+                  <label><input type="checkbox" id="shScanFirstInner" /> <span data-i18n="viewer_066">1枚ごとに、内側の面(表紙の無い側)を先にスキャンした</span></label>
+                  <label><input type="checkbox" id="shScanFlipBacks" /> <span data-i18n="viewer_067">後からスキャンした面が上下逆さまになっている</span></label>
+                  <p data-i18n="viewer_068" class="sh-bind-help">プレビューで、1ページ目が表紙になっているか確かめてください。並びがおかしいときは、上の「本を読む向き」とここを変えてみてください。</p>
                 </div>
               </div>
             </fieldset>
             <p id="shScanSummary" class="sh-bind-summary"></p>
             <p id="shScanMessage" class="sh-bind-warn" role="status" hidden></p>
-            <h3>プレビュー(読む順)</h3>
-            <div id="shScanPreview" class="sh-scan-preview" aria-label="整えたページの並び"></div>
-            <p class="sh-bind-help">画像は作り直さないので、画質は元のままです。元の PDF のファイルは変えません(整えた PDF は、ツールバーのボタンの「整えた PDF を保存」で別のファイルとして保存できます)。</p>
+            <h3 data-i18n="viewer_069">プレビュー(読む順)</h3>
+            <div data-i18n-attr="aria-label:viewer_070" id="shScanPreview" class="sh-scan-preview" aria-label="整えたページの並び"></div>
+            <p data-i18n="viewer_071" class="sh-bind-help">画像は作り直さないので、画質は元のままです。元の PDF のファイルは変えません(整えた PDF は、ツールバーのボタンの「整えた PDF を保存」で別のファイルとして保存できます)。</p>
           </div>
           <div class="sh-bind-foot">
             <p id="shScanProgress" class="sh-bind-progress" role="status"></p>
             <div class="sh-dialog-buttons">
-              <button id="shScanCancel" class="sh-btn" type="button">キャンセル</button>
-              <button id="shScanApply" class="sh-btn sh-btn-primary" type="button">この方法で表示</button>
+              <button data-i18n="viewer_072" id="shScanCancel" class="sh-btn" type="button">キャンセル</button>
+              <button data-i18n="viewer_073" id="shScanApply" class="sh-btn sh-btn-primary" type="button">この方法で表示</button>
             </div>
           </div>
         </div>
       </dialog>
 
-      <!-- 製本用PDF出力のダイアログ -->
-      <dialog id="shBindDialog" class="sh-dialog sh-bind-dialog" aria-labelledby="shBindTitle">
+      <!-- 製本用PDF出力のダイアログ(0.18: 初めての人向けの画面と、詳細設定) -->
+      <dialog id="shBindDialog" class="sh-dialog sh-bind-dialog sh-bind2" aria-labelledby="shBindTitle">
         <div class="sh-bind-head">
-          <h2 id="shBindTitle">製本用PDF出力</h2>
-          <button id="shBindClose" class="sh-icon-btn" type="button" title="閉じる" aria-label="閉じる" data-icon="close"></button>
+          <h2 data-i18n="hBookletExport" id="shBindTitle">製本用PDF出力</h2>
+          <button data-i18n-attr="title:ceClose;aria-label:ceClose" id="shBindClose" class="sh-icon-btn" type="button" title="閉じる" aria-label="閉じる" data-icon="close"></button>
         </div>
         <div id="shBindMain" class="sh-bind-main">
           <div class="sh-bind-scroll">
-            <p id="shBindSummary" class="sh-bind-summary"></p>
-            <!-- 0.9: 3つのサイズ。元PDF は自動取得、印刷用紙は選択、完成する本はとりまとめの導出表示 -->
-            <div class="sh-bind-sizes">
-              <span>元PDFのページ: <output id="shBindSrcSize">調べています…</output></span>
-              <span>印刷用紙: <output id="shBindPaperSize">—</output></span>
-              <span>完成する本のページ: <output id="shBindFinSize">—</output></span>
-              <span id="shBindScaleNote" class="sh-bind-scale-note" hidden></span>
+            <div class="sh-bind2-questions">
+              <div class="sh-bind2-q" role="radiogroup" aria-labelledby="shBindDirLabel">
+                <span data-i18n="bind2_dir" id="shBindDirLabel" class="sh-bind2-qlabel">ページのめくり方</span>
+                <div class="sh-bind2-seg">
+                  <label><input type="radio" name="shBindDirection" value="ltr" /><span><b data-i18n="bind2_dir_ltr">左へめくる</b><small data-i18n="bind2_dir_ltr_sub">横書きの本</small></span></label>
+                  <label><input type="radio" name="shBindDirection" value="rtl" /><span><b data-i18n="bind2_dir_rtl">右へめくる</b><small data-i18n="bind2_dir_rtl_sub">縦書きの本・マンガ</small></span></label>
+                </div>
+              </div>
+              <div class="sh-bind2-q">
+                <label data-i18n="bind2_paper" for="shBindPaper" class="sh-bind2-qlabel">印刷する紙</label>
+                <select id="shBindPaper" class="sh-select"></select>
+              </div>
+              <div class="sh-bind2-q" role="radiogroup" aria-labelledby="shBindPrinterLabel" id="shBindPrinterRow">
+                <span data-i18n="bind2_printer" id="shBindPrinterLabel" class="sh-bind2-qlabel">プリンターの両面印刷</span>
+                <div class="sh-bind2-seg">
+                  <label><input type="radio" name="shBindPrinter" value="auto" /><span><b data-i18n="bind2_printer_auto">できる</b></span></label>
+                  <label><input type="radio" name="shBindPrinter" value="manual" /><span><b data-i18n="bind2_printer_manual">できない</b><small data-i18n="bind2_printer_manual_sub">手で裏返す</small></span></label>
+                </div>
+              </div>
             </div>
-            <div class="sh-bind-fields">
+            <div id="shBindCoverPick" class="sh-bind2-covers" hidden></div>
+            <p id="shBindSummary" class="sh-bind-summary" role="status"></p>
+            <p id="shBindWarnings" class="sh-bind-warn" role="status" hidden></p>
+            <!-- 0.19: 紙への収め方(余白が出るときだけ出す) -->
+            <div id="shBindFitRow" class="sh-bind2-fit" hidden>
+              <span id="shBindFitNote"></span>
+              <label><span data-i18n="bind2_fit_label">紙への収め方</span> <select id="shBindFit" class="sh-select sh-select-small"><option data-i18n="bind2_fit_fit" value="fit">収める(余白ができる)</option><option data-i18n="bind2_fit_fill" value="fill">紙いっぱいに広げる(端を少し切る)</option><option data-i18n="bind2_fit_actual" value="actual">元の大きさのまま</option></select></label>
+            </div>
+            <div id="shBindSequenceWrap" class="sh-bind2-bookwrap">
+              <div class="sh-bind2-bookhead">
+                <h3 data-i18n="bind2_preview">できあがり(見開き)</h3>
+                <span class="sh-bind2-blanktools">
+                  <button data-i18n="bind2_sheet_open" id="shBindSheetOpen" class="sh-btn sh-btn-small sh-btn-text" type="button">紙で見る</button>
+                  <button data-i18n="bind2_blank_add" id="shBindBlankAdd" class="sh-btn sh-btn-small sh-btn-text" type="button">白紙を4枚ふやす</button>
+                  <button data-i18n="bind2_blank_remove" id="shBindBlankRemove" class="sh-btn sh-btn-small sh-btn-text" type="button" hidden>4枚へらす</button>
+                  <button data-i18n="bind2_blank_reset" id="shBindBlankReset" class="sh-btn sh-btn-small sh-btn-text" type="button" hidden>白紙を元の位置に</button>
+                </span>
+              </div>
+              <div data-i18n-attr="aria-label:viewer_103" id="shBindPreview" class="sh-bind2-book" aria-label="本体のページの並び"></div>
+              <p data-i18n="bind2_drag_help2" id="shBindDragHelp" class="sh-bind-help">白紙はドラッグで好きな場所へ動かせます。見開きをクリックすると、印刷する紙の形で見られます。</p>
+              <!-- 0.19: 印刷する紙の形で、大きく見る -->
+              <div id="shBindSheetView" class="sh-bind2-sheetview" hidden>
+                <div class="sh-bind2-sheetbar">
+                  <button data-i18n-attr="aria-label:bind2_sheet_prev" id="shBindSheetPrev" class="sh-btn sh-btn-small" type="button" aria-label="前の紙">‹</button>
+                  <span id="shBindSheetTitle" class="sh-bind2-sheettitle"></span>
+                  <button data-i18n-attr="aria-label:bind2_sheet_next" id="shBindSheetNext" class="sh-btn sh-btn-small" type="button" aria-label="次の紙">›</button>
+                  <div class="sh-bind2-seg sh-bind2-seg-small" role="radiogroup">
+                    <label><input type="radio" name="shBindSheetSide" value="front" /><span><b data-i18n="bookbindin_059">表</b></span></label>
+                    <label><input type="radio" name="shBindSheetSide" value="back" /><span><b data-i18n="bookbindin_060">裏</b></span></label>
+                  </div>
+                  <button data-i18n="ceClose" id="shBindSheetClose" class="sh-btn sh-btn-small sh-btn-text" type="button">閉じる</button>
+                </div>
+                <div id="shBindSheetStage" class="sh-bind2-sheetstage"></div>
+                <p id="shBindSheetNote" class="sh-bind-help"></p>
+              </div>
+            </div>
+            <details id="shBindDetails" class="sh-bind-details">
+              <summary data-i18n="mmOptions">詳細設定</summary>
               <div class="sh-bind-field" id="shBindImposeRow">
-                <div class="sh-bind-field-label">製本方式</div>
+                <div data-i18n="bind2_impose_label" class="sh-bind-field-label">並べ方</div>
                 <div class="sh-bind-field-control">
-                  <label><input type="checkbox" id="shBindImpose" /> 中綴じ(面付け)</label>
-                  <p class="sh-bind-help" id="shBindImposeHelp">面付けすると、用紙1枚の表に2ページ・裏に2ページを中綴じの順に並べます。チェックを外すと、読む順に並べた本体の PDF を出力します(プリンターの「小冊子印刷」で印刷するとき)。ほかの製本方式(無線綴じなど)には対応していません。</p>
+                  <label><input type="checkbox" id="shBindImpose" /> <span data-i18n="bind2_impose">折って本にできるように並べる(面付け)</span></label>
+                  <p data-i18n="bind2_impose_help" class="sh-bind-help">外すと読む順のまま出力します。プリンターの「小冊子印刷」を使うときに。</p>
                 </div>
               </div>
-              <div class="sh-bind-field">
-                <div class="sh-bind-field-label">綴じ方向</div>
+              <div class="sh-bind-field" id="shBindDuplexRow">
+                <div data-i18n="bind2_flip_label" class="sh-bind-field-label">裏面の向き</div>
                 <div class="sh-bind-field-control">
-                  <label><input type="radio" name="shBindDirection" value="ltr" /> 左綴じ(横書きの本)</label>
-                  <label><input type="radio" name="shBindDirection" value="rtl" /> 右綴じ(縦書きの本・漫画)</label>
+                  <label><input type="radio" name="shBindDuplex" value="short" /> <span data-i18n="bind2_flip_short">短い辺でとじる(ふつうはこちら)</span></label>
+                  <label><input type="radio" name="shBindDuplex" value="long" /> <span data-i18n="bind2_flip_long">長い辺でとじる</span></label>
+                  <p data-i18n="bind2_flip_help" class="sh-bind-help">裏面が逆さまに印刷されたら、もう一方にします。</p>
+                  <label id="shBindReverseRow"><input type="checkbox" id="shBindReverseBacks" /> <span data-i18n="bind2_reverse">裏面を逆の順で出す</span></label>
                 </div>
               </div>
-              <div class="sh-bind-field" id="shBindPaperRow">
-                <label class="sh-bind-field-label" for="shBindPaper">用紙(横向き)</label>
+              <div class="sh-bind-field" id="shBindSigRow">
+                <label data-i18n="bind2_sig" class="sh-bind-field-label" for="shBindSignature">分冊</label>
                 <div class="sh-bind-field-control">
-                  <select id="shBindPaper" class="sh-select">
-                    <option id="shBindPaperAuto" value="auto">自動</option>
-                    <option value="A3">A3 横</option>
-                    <option value="A4">A4 横</option>
-                    <option value="A5">A5 横</option>
-                    <option value="B4">B4 横(JIS)</option>
-                    <option value="B5">B5 横(JIS)</option>
-                    <option value="Letter">レター 横</option>
-                    <option value="Tabloid">タブロイド 横</option>
-                    <option value="double">元のページ2枚分</option>
-                  </select>
-                  <p class="sh-bind-help" id="shBindPaperHelp">面付けして印刷する用紙です。自動では、元のページ2枚を並べて収まる用紙を選びます(A5 の本なら A4 横、B5 の本なら B4 横)。</p>
+                  <span class="sh-bind2-inline"><input type="number" id="shBindSignature" class="sh-bind-input sh-short" min="0" max="50" step="1" /> <span data-i18n="bind2_sig_unit">枚ずつ折る(0 = 分けない)</span></span>
+                  <p data-i18n="bind2_sig_help" class="sh-bind-help">厚くて一度に折れないときに。折った束を順に重ねて、背をのりやテープでとめます。</p>
+                </div>
+              </div>
+              <div class="sh-bind-field" id="shBindFinishRow">
+                <div data-i18n="bind2_finish" class="sh-bind-field-label">仕上げ</div>
+                <div class="sh-bind-field-control">
+                  <label><input type="checkbox" id="shBindFoldMarks" /> <span data-i18n="bind2_fold">折る位置に目印を付ける</span></label>
+                  <span class="sh-bind2-inline"><label data-i18n="bind2_gutter" for="shBindGutter">折り目側の余白</label> <input type="number" id="shBindGutter" class="sh-bind-input sh-short" min="0" max="30" step="1" /> mm</span>
                 </div>
               </div>
               <!-- 0.9: 出力品質。印刷互換性重視を選んだときだけ dpi を出す -->
               <div class="sh-bind-field" id="shBindQualityRow">
-                <label class="sh-bind-field-label" for="shBindQuality">出力品質</label>
+                <label data-i18n="viewer_085" class="sh-bind-field-label" for="shBindQuality">出力品質</label>
                 <div class="sh-bind-field-control">
                   <select id="shBindQuality" class="sh-select">
-                    <option value="normal">通常(文字・ベクターを残す)</option>
-                    <option value="print">印刷互換性重視(面を画像にする)</option>
+                    <option data-i18n="viewer_086" value="normal">通常(文字・ベクターを残す)</option>
+                    <option data-i18n="viewer_087" value="print">印刷互換性重視(面を画像にする)</option>
                   </select>
-                  <p class="sh-bind-help" id="shBindQualityHelp">「印刷互換性重視」は、面付けした1面(印刷用紙まるごと)を画像にするため、面付けするときだけ選べます。</p>
+                  <p data-i18n="bind2_quality_help" class="sh-bind-help">うまく印刷できないときだけ「印刷互換性重視」にします。</p>
                   <div id="shBindDpiRow" hidden class="sh-bind-dpi">
                     <label for="shBindDpi">dpi:</label>
-                    <select id="shBindDpi" class="sh-select sh-select-small" aria-label="画像の細かさ(dpi)">
+                    <select data-i18n-attr="aria-label:viewer_089" id="shBindDpi" class="sh-select sh-select-small" aria-label="画像の細かさ(dpi)">
                       <option value="150">150</option>
-                      <option value="300">300(推奨)</option>
+                      <option data-i18n="viewer_090" value="300">300(推奨)</option>
                       <option value="600">600</option>
-                      <option value="custom">指定する</option>
+                      <option data-i18n="viewer_091" value="custom">指定する</option>
                     </select>
-                    <input type="number" id="shBindDpiCustom" class="sh-bind-input sh-short" min="50" max="1200" step="10" value="300" aria-label="dpi を指定する" hidden />
-                    <p class="sh-bind-help" id="shBindDpiHelp">面付けした1面(印刷用紙まるごと)を、この細かさの画像にします。大きいほどきれいに、ファイルも大きくなります。文字の検索・選択はできなくなります(通常は文字をそのまま残します)。</p>
-                    <!-- 0.13.0: 画像化するときの文字の濃度補正 -->
-                    <label for="shBindTone">文字の濃さ:</label>
-                    <select id="shBindTone" class="sh-select sh-select-small" aria-label="画像化するときの文字の濃さ">
-                      <option value="none">補正なし</option>
-                      <option value="standard" selected>標準(推奨)</option>
-                      <option value="strong">濃い</option>
+                    <input data-i18n-attr="aria-label:viewer_092" type="number" id="shBindDpiCustom" class="sh-bind-input sh-short" min="50" max="1200" step="10" value="300" aria-label="dpi を指定する" hidden />
+                    <label data-i18n="viewer_094" for="shBindTone">文字の濃さ:</label>
+                    <select data-i18n-attr="aria-label:viewer_095" id="shBindTone" class="sh-select sh-select-small" aria-label="画像化するときの文字の濃さ">
+                      <option data-i18n="viewer_096" value="none">補正なし</option>
+                      <option data-i18n="viewer_097" value="standard" selected>標準(推奨)</option>
+                      <option data-i18n="viewer_098" value="strong">濃い</option>
                     </select>
-                    <p class="sh-bind-help" id="shBindToneHelp">文字の輪郭に出る薄い灰色を濃くして、印刷でかすれにくくします。紙の白と文字の黒は変えず、写真だけの面には掛けません。画面上では差が分かりにくいので、試し印刷で確認してください。</p>
                   </div>
                 </div>
               </div>
-            </div>
-            <details id="shBindRolesDetails" class="sh-bind-roles sh-bind-details">
-              <summary id="shBindRolesTitle">カバー・表紙・帯などのページ</summary>
-              <div class="sh-bind-roles-head">
-                <button id="shBindOpenRoles" type="button" class="sh-link-btn">ページ役割の一覧を開く</button>
-              </div>
-              <!-- 0.5: 項目は詳細設定の「カバー・表紙・帯などの項目」に合わせて作る(bookbinding-dialog.js) -->
-              <div id="shBindRoleGrid" class="sh-bind-grid"></div>
-              <p class="sh-bind-help">「カバーの表紙」「カバーの裏表紙」は、本の最初と最後のページになります。そのほかの項目のページは「付属」として、本体とは別の PDF に出力します(使い道は下の「詳細設定」で変えられます)。ページを選ぶと、そのページに役割を付けて保存します。同じ PDF を開き直しても残ります。項目の追加・削除と、複数のページを選べるかどうかは、下の「詳細設定」の「カバー・表紙・帯などの項目」で決められます。</p>
-            </details>
-            <p id="shBindWarnings" class="sh-bind-warn" role="status" hidden></p>
-            <!-- 0.9: プレビューは2種類を独立して表示・非表示にする -->
-            <label class="sh-bind-check"><input type="checkbox" id="shBindShowSequence" /> 読む順番のプレビューを表示</label>
-            <label class="sh-bind-check"><input type="checkbox" id="shBindShowSheets" /> 製本の配置(面付け)のプレビューを表示</label>
-            <div id="shBindSequenceWrap">
-              <h3>読む順のプレビュー(役割・白紙を含む本体の組み立て順)</h3>
-              <div id="shBindPreview" class="sh-bind-preview" aria-label="本体のページの並び"></div>
-            </div>
-            <div id="shBindSheetsWrap">
-              <h3>製本の配置(用紙ごとの表・裏。左 | 右)</h3>
-              <div id="shBindSheets" class="sh-bind-sheets"></div>
-            </div>
-            <details id="shBindDetails" class="sh-bind-details">
-              <summary>詳細設定</summary>
-              <div class="sh-bind-field" id="shBindDuplexRow">
-                <div class="sh-bind-field-label">両面の綴じ方向</div>
-                <div class="sh-bind-field-control">
-                  <label><input type="radio" name="shBindDuplex" value="short" /> 短辺とじ(横向きの用紙に合う設定)</label>
-                  <label><input type="radio" name="shBindDuplex" value="long" /> 長辺とじ(プリンターが長辺とじしかできない場合。裏面を上下逆に作ります)</label>
-                </div>
-              </div>
-              <div class="sh-bind-field">
-                <div class="sh-bind-field-label">白紙を入れる位置</div>
-                <div class="sh-bind-field-control">
-                  <label><input type="radio" name="shBindBlankMode" value="beforeBack" /> 最後のページ(カバーの裏表紙)の直前</label>
-                  <label><input type="radio" name="shBindBlankMode" value="afterCover" /> 最初のページ(カバーの表紙)の直後</label>
-                  <label><input type="radio" name="shBindBlankMode" value="custom" /> 指定する:
-                    <input type="text" id="shBindBlankAfter" class="sh-bind-input" placeholder="例: 5, 12(5ページ目と12ページ目の後ろ)" autocomplete="off" spellcheck="false" /></label>
-                  <p class="sh-bind-help">0を指定すると、元の1ページ目の前に白紙を入れ、1ページ目が白紙になります。1以上は何ページ目の後ろに入れるかを、元のページ番号(サイドバーのサムネイルの番号)で書きます。複数の場所に分けられます(「5x2」で5ページ目の後ろに2枚)。0指定はほかの位置より先に確保し、全体を4の倍数にそろえるため追加の白紙が入ることがあります。足りない分は最後のページの直前に入れます。</p>
-                </div>
-              </div>
               <div class="sh-bind-field" id="shBindSizeRefRow">
-                <div class="sh-bind-field-label">大きさの基準</div>
+                <div data-i18n="bind2_size" class="sh-bind-field-label">大きさ</div>
                 <div class="sh-bind-field-control">
-                  <label><input type="radio" name="shBindSizeRef" value="mode" /> 最も多い大きさ</label>
-                  <label><input type="radio" name="shBindSizeRef" value="first" /> 本の最初のページ(カバーの表紙)</label>
-                  <label><input type="radio" name="shBindSizeRef" value="page" /> ページ指定:
-                    <select id="shBindSizeRefPage" class="sh-select sh-select-small" aria-label="大きさの基準にするページ"></select></label>
-                  <p class="sh-bind-help" id="shBindSizeRefHelp">ページの大きさがそろっていないとき、どのページの大きさに合わせて用紙を選び、ほかのページを拡大縮小するかを決めます。大きさの基準は、本に使うページ(付属・出力しないページを除く)で数えます。</p>
+                  <div class="sh-bind-sizes">
+                    <span><span data-i18n="viewer_074">元PDFのページ:</span> <output data-i18n="viewer_075" id="shBindSrcSize">調べています…</output></span>
+                    <span><span data-i18n="viewer_076">印刷用紙:</span> <output id="shBindPaperSize">—</output></span>
+                    <span><span data-i18n="viewer_077">完成する本のページ:</span> <output id="shBindFinSize">—</output></span>
+                    <span id="shBindScaleNote" class="sh-bind-scale-note" hidden></span>
+                  </div>
+                  <label class="sh-bind2-inline"><span data-i18n="bind2_fit_label">紙への収め方</span> <select id="shBindFitAdv" class="sh-select sh-select-small"><option data-i18n="bind2_fit_fit" value="fit">収める(余白ができる)</option><option data-i18n="bind2_fit_fill" value="fill">紙いっぱいに広げる(端を少し切る)</option><option data-i18n="bind2_fit_actual" value="actual">元の大きさのまま</option></select></label>
+                  <span data-i18n="options_176" class="sh-bind2-sub">大きさの基準</span>
+                  <label><input type="radio" name="shBindSizeRef" value="mode" /> <span data-i18n="viewer_108">最も多い大きさ</span></label>
+                  <label><input type="radio" name="shBindSizeRef" value="first" /> <span data-i18n="viewer_109">本の最初のページ(カバーの表紙)</span></label>
+                  <label><input type="radio" name="shBindSizeRef" value="page" /> <span data-i18n="viewer_110">ページ指定:</span>
+                    <select data-i18n-attr="aria-label:viewer_111" id="shBindSizeRefPage" class="sh-select sh-select-small" aria-label="大きさの基準にするページ"></select></label>
+                  <p class="sh-bind-help" id="shBindSizeRefHelp"></p>
+                </div>
+              </div>
+              <div class="sh-bind-field" id="shBindRolesRow">
+                <div data-i18n="viewer_100" class="sh-bind-field-label">カバー・表紙・帯などのページ</div>
+                <div class="sh-bind-field-control sh-bind-roles">
+                  <div id="shBindRoleGrid" class="sh-bind-grid"></div>
+                  <button data-i18n="cmOpenRoleList" id="shBindOpenRoles" type="button" class="sh-link-btn">ページ役割の一覧を開く</button>
                 </div>
               </div>
               <div class="sh-bind-field" id="shBindObiRow">
-                <div class="sh-bind-field-label">付属の出力</div>
+                <div data-i18n="options_186" class="sh-bind-field-label">付属の出力</div>
                 <div class="sh-bind-field-control">
-                  <label><input type="radio" name="shBindObiOutput" value="separate" /> 別の PDF にする</label>
-                  <label><input type="radio" name="shBindObiOutput" value="append" /> 本体の PDF の後ろに入れる(面付けはしない)</label>
-                  <label><input type="radio" name="shBindObiOutput" value="none" /> 出力しない</label>
-                  <div id="shBindUses" class="sh-bind-uses" role="group" aria-label="付属の役割のページの使い道"></div>
-                  <p class="sh-bind-help">付属(表紙・裏表紙・帯・折り返し・しおりなど)のページは本体に入れず、付属として出力します。「最初のページの候補」「最後のページの候補」にすると、そのページを本の最初・最後のページとして使います(上の「カバーの表紙」「カバーの裏表紙」の欄で、候補のどれを使うか選べます)。使い道の初期値は、拡張機能の「詳細設定」で変えられます。</p>
+                  <label><input type="radio" name="shBindObiOutput" value="separate" /> <span data-i18n="options_187">別の PDF にする</span></label>
+                  <label><input type="radio" name="shBindObiOutput" value="append" /> <span data-i18n="options_188">本体の PDF の後ろに入れる(面付けはしない)</span></label>
+                  <label><input type="radio" name="shBindObiOutput" value="none" /> <span data-i18n="options_189">出力しない</span></label>
+                  <div data-i18n-attr="aria-label:viewer_113" id="shBindUses" class="sh-bind-uses" role="group" aria-label="付属の役割のページの使い道"></div>
+                  <label id="shBindPrintTargetRow"><span data-i18n="viewer_123">印刷対象</span> <select id="shBindPrintTarget" class="sh-select sh-select-small"><option data-i18n="viewer_124" value="body">本体</option><option data-i18n="viewer_125" value="accessory">付属</option></select></label>
                 </div>
               </div>
               <div class="sh-bind-field">
-                <div class="sh-bind-field-label">ファイル名</div>
+                <div data-i18n="viewer_115" class="sh-bind-field-label">ファイル名</div>
                 <div class="sh-bind-field-control sh-bind-names">
-                  <label>元の名前 <input type="text" id="shBindBase" class="sh-bind-input" autocomplete="off" spellcheck="false" /></label>
+                  <label><span data-i18n="viewer_116">元の名前</span> <input type="text" id="shBindBase" class="sh-bind-input" autocomplete="off" spellcheck="false" /></label>
                   <div class="sh-bind-name-row">
-                    <label for="shBindSuffix">本体の PDF:</label>
-                    <span class="sh-bind-name-base">元の名前 +</span>
+                    <label data-i18n="viewer_117" for="shBindSuffix">本体の PDF:</label>
+                    <span data-i18n="viewer_118" class="sh-bind-name-base">元の名前 +</span>
                     <input type="text" id="shBindSuffix" class="sh-bind-input sh-short" autocomplete="off" spellcheck="false" />
                     <span class="sh-bind-name-result">→ <output id="shBindNameBook"></output></span>
                   </div>
                   <div class="sh-bind-name-row" id="shBindNameObiRow">
-                    <label for="shBindObiSuffix">付属の PDF:</label>
-                    <span class="sh-bind-name-base">元の名前 +</span>
+                    <label data-i18n="viewer_119" for="shBindObiSuffix">付属の PDF:</label>
+                    <span data-i18n="viewer_118" class="sh-bind-name-base">元の名前 +</span>
                     <input type="text" id="shBindObiSuffix" class="sh-bind-input sh-short" autocomplete="off" spellcheck="false" />
                     <span class="sh-bind-name-result">→ <output id="shBindNameObi"></output></span>
                   </div>
-                  <p class="sh-bind-help">出力される PDF は、<b>本体</b>(本のページを並べたもの。面付けすると名前の後ろに「_面付け」が付きます)と、<b>付属</b>(表紙・帯などの付属のページだけを集めたもの)の2種類です。付属の PDF は、付属のページがあって「付属の出力」が「別の PDF にする」のときだけ作ります。同じ名前のファイルがあるときは「名前 (1).pdf」のように別の名前で保存します(上書きしません)。</p>
                 </div>
               </div>
               <div class="sh-bind-field">
-                <div class="sh-bind-field-label">カバー・表紙・帯などの項目</div>
+                <div data-i18n="options_201" class="sh-bind-field-label">カバー・表紙・帯などの項目</div>
                 <div class="sh-bind-field-control">
                   <div id="shBindRoleItems"></div>
                 </div>
+              </div>
+              <div class="sh-bind-field">
+                <div data-i18n="bind2_sheets" class="sh-bind-field-label">紙ごとの配置</div>
+                <div class="sh-bind-field-control">
+                  <label><input type="checkbox" id="shBindShowSheets" /> <span data-i18n="bind2_sheets_show">表示する</span></label>
+                  <div id="shBindSheetsWrap"><div id="shBindSheets" class="sh-bind-sheets"></div></div>
+                </div>
+              </div>
+              <div class="sh-bind2-normal">
+                <button data-i18n="viewer_122" id="shBindNormal" class="sh-btn sh-btn-small" type="button">通常の印刷・PDF保存へ</button>
               </div>
             </details>
           </div>
           <div class="sh-bind-foot">
             <p id="shBindFiles" class="sh-bind-files"></p>
             <p id="shBindProgress" class="sh-bind-progress" role="status"></p>
-            <!-- 0.9.3: PDF を作るのに時間がかかって、保存先を選ぶ画面を出せない(クリックから時間がたちすぎ)ときに、
-                 ここで「保存する」を押してもらう(押した直後なら画面を出せる。ダイアログの上に出るので見える) -->
+            <!-- 0.9.3: PDF を作るのに時間がかかって保存先の画面を出せないときに、ここで「保存する」を押してもらう -->
             <div id="shBindSaveAsk" class="sh-bind-save-ask" hidden>
               <p id="shBindSaveAskText" class="sh-bind-progress"></p>
               <div class="sh-dialog-buttons">
-                <button id="shBindSaveAskNo" class="sh-btn" type="button">やめる</button>
-                <button id="shBindSaveAskOk" class="sh-btn sh-btn-primary" type="button">保存する</button>
+                <button data-i18n="cpCancel" id="shBindSaveAskNo" class="sh-btn" type="button">やめる</button>
+                <button data-i18n="viewer_121" id="shBindSaveAskOk" class="sh-btn sh-btn-primary" type="button">保存する</button>
+              </div>
+            </div>
+            <!-- 0.18: 手で裏返して印刷するときの2回目(裏面) -->
+            <div id="shBindBackStep" class="sh-bind-save-ask" hidden>
+              <p data-i18n="bind2_back_step" class="sh-bind-progress">表面の印刷が終わったら、出てきた紙の束を裏返してプリンターに戻し、「裏面を印刷」を押してください。</p>
+              <div class="sh-dialog-buttons">
+                <button data-i18n="cpCancel" id="shBindBackCancel" class="sh-btn" type="button">やめる</button>
+                <button data-i18n="bind2_back_print" id="shBindBackPrint" class="sh-btn sh-btn-primary" type="button">裏面を印刷…</button>
               </div>
             </div>
             <div class="sh-dialog-buttons">
-              <button id="shBindCancel" class="sh-btn" type="button">キャンセル</button>
-              <button id="shBindNormal" class="sh-btn" type="button">通常の印刷・PDF保存へ</button>
-              <label>印刷対象 <select id="shBindPrintTarget"><option value="body">本体</option><option value="accessory">付属</option></select></label>
-              <button id="shBindPrint" class="sh-btn" type="button">印刷へ進む…</button>
-              <button id="shBindRun" class="sh-btn sh-btn-primary" type="button">PDFを保存…</button>
+              <button data-i18n="viewer_072" id="shBindCancel" class="sh-btn" type="button">キャンセル</button>
+              <button data-i18n-attr="title:bind2_test_title" data-i18n="bind2_test" id="shBindTest" class="sh-btn" type="button" title="1枚目の表と裏だけを印刷して、向きを確かめます">1枚だけ試す…</button>
+              <button data-i18n="cmSavePdf" id="shBindRun" class="sh-btn" type="button">PDFを保存…</button>
+              <button data-i18n="bind2_print" id="shBindPrint" class="sh-btn sh-btn-primary" type="button">印刷する…</button>
             </div>
           </div>
         </div>
         <div id="shBindResult" class="sh-bind-result" hidden>
-          <p class="sh-bind-done">保存しました</p>
+          <p data-i18n="options_278" class="sh-bind-done">保存しました</p>
           <ul id="shBindResultFiles" class="sh-bind-result-files"></ul>
           <h3 id="shBindGuideTitle"></h3>
           <ul id="shBindGuide" class="sh-bind-guide"></ul>
           <div class="sh-dialog-buttons">
-            <button id="shBindResultClose" class="sh-btn sh-btn-primary" type="button">閉じる</button>
+            <button data-i18n="ceClose" id="shBindResultClose" class="sh-btn sh-btn-primary" type="button">閉じる</button>
           </div>
         </div>
       </dialog>
 
       <!-- ドラッグ&ドロップ中の表示 -->
-      <div id="shDropOverlay" hidden><div class="sh-drop-box">ここにドロップしてPDFを開く</div></div>
+      <div id="shDropOverlay" hidden><div data-i18n="viewer_127" class="sh-drop-box">ここにドロップしてPDFを開く</div></div>
       <!-- メニュー・ポップアップの置き場所 -->
       <div id="shPopupLayer"></div>
       <!-- 小さな通知 -->

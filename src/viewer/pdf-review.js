@@ -1,5 +1,6 @@
 /** ページの見た目の比較・墨消し・手書きサイン。座標は表示後のページに対する比率。 */
 import { clampScale } from "./image-export.js";
+import { t } from "../common/i18n.js";
 
 const library = () => import("../lib/pdf-lib.esm.min.js");
 
@@ -39,7 +40,7 @@ export async function comparePage(first, second, number) {
   }
   const width = Math.max(...sizes.map(size => size?.width || 0));
   const height = Math.max(...sizes.map(size => size?.height || 0));
-  if (!width || !height) { throw new Error("比較するページがありません"); }
+  if (!width || !height) { throw new Error(t("pdfreview_001")); }
   const scale = Math.min(2, 1600 / Math.max(width, height));
   const bitmaps = [];
   let out;
@@ -90,7 +91,7 @@ export async function comparePage(first, second, number) {
 
 async function pngBytes(canvas) {
   const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
-  if (!blob) { throw new Error("ページの画像を作成できませんでした"); }
+  if (!blob) { throw new Error(t("pdfreview_002")); }
   return blob.arrayBuffer();
 }
 
@@ -98,7 +99,7 @@ function checkRect(rect) {
   if (!rect || ![rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) ||
       rect.x < 0 || rect.y < 0 || rect.w <= 0 || rect.h <= 0 ||
       rect.x + rect.w > 1.000001 || rect.y + rect.h > 1.000001) {
-    throw new Error("範囲をページ内に指定してください");
+    throw new Error(t("pdfreview_003"));
   }
 }
 
@@ -113,7 +114,7 @@ export async function comparisonPdf(first, second, progress, signal) {
   const count = Math.max(first.numPages, second.numPages);
   for (let n = 1; n <= count; n++) {
     signal?.throwIfAborted();
-    progress?.(`比較しています（${n}/${count}）`);
+    progress?.(t("pdfreview_004", n, count));
     const result = await comparePage(first, second, n);
     try { await addRasterPage(pdf, result.canvas, result.width, result.height); }
     finally { disposeCanvas(result.canvas); }
@@ -123,17 +124,26 @@ export async function comparisonPdf(first, second, progress, signal) {
 }
 
 export async function redactPdf(doc, regions, progress, signal) {
-  if (!regions.length) { throw new Error("墨消しする範囲を選択してください"); }
+  if (!regions.length) { throw new Error(t("pdfreview_005")); }
   for (const item of regions) {
-    if (!Number.isInteger(item.page) || item.page < 1 || item.page > doc.numPages) { throw new Error("対象ページがありません"); }
+    if (!Number.isInteger(item.page) || item.page < 1 || item.page > doc.numPages) { throw new Error(t("pdfreview_006")); }
     checkRect(item);
   }
   const { PDFDocument } = await library();
   const pdf = await PDFDocument.create();
-  // 元の文書をコピーせず、墨消し後の画素だけで新しいPDFを構成する。
+  // 墨消しするページだけを画素にし、ほかのページは元のページをそのまま写す。
+  // 文書全体の情報(題名・添付・JavaScript など)は新しい文書に引き継がない。
+  let source = null;
+  try { source = await PDFDocument.load(await doc.getData(), { updateMetadata: false }); } catch { source = null; }
+  const marked = new Set(regions.map(r => r.page));
   for (let n = 1; n <= doc.numPages; n++) {
     signal?.throwIfAborted();
-    progress?.(`墨消し済みのページを作成しています（${n}/${doc.numPages}）`);
+    progress?.(t("pdfreview_007", n, doc.numPages));
+    if (source && !marked.has(n)) {
+      const [copy] = await pdf.copyPages(source, [n - 1]);
+      pdf.addPage(copy);
+      continue;
+    }
     const { canvas, base } = await renderReviewPage(doc, n, { scale: 200 / 72, longest: 4800 });
     try {
       const ctx = canvas.getContext("2d");
@@ -157,14 +167,14 @@ export function fitSignature(rect, aspect, pageAspect) {
 }
 
 export async function signedPdf(doc, regions, signature, progress, signal) {
-  if (!regions.length || !signature) { throw new Error("サインを描き、ページ上の位置を指定してください"); }
+  if (!regions.length || !signature) { throw new Error(t("pdfreview_008")); }
   const { PDFDocument, degrees } = await library();
   const pdf = await PDFDocument.load(await doc.getData(), { updateMetadata: false });
   const ink = await pdf.embedPng(await signature.arrayBuffer());
   for (const rect of regions) {
     signal?.throwIfAborted();
     checkRect(rect);
-    progress?.(`サインを配置しています（${rect.page}ページ）`);
+    progress?.(t("pdfreview_009", rect.page));
     const sheet = await doc.getPage(rect.page);
     const view = sheet.getViewport({ scale: 1 });
     const box = fitSignature(rect, ink.width / ink.height, view.width / view.height);

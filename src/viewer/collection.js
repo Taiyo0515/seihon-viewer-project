@@ -17,6 +17,7 @@ import {
 } from "../common/db.js";
 import { baseName } from "../common/files.js";
 import { sourceIndex, viewPageCount } from "./page-map.js";
+import { t } from "../common/i18n.js";
 
 export class Collection {
   /**
@@ -99,7 +100,7 @@ export class Collection {
     // 大きな PDF は指紋の計算と保存に少し時間がかかるので、その間は表示を出す
     let busy = null;
     const timer = setTimeout(() => {
-      busy = this.toast.show("収集に追加しています…", { duration: 0 });
+      busy = this.toast.show(t("collection_001"), { duration: 0 });
     }, 300);
     const stopBusy = () => {
       clearTimeout(timer);
@@ -128,20 +129,20 @@ export class Collection {
       stopBusy();
       let message;
       if (!toAdd.length) {
-        message = unique.length === 1 ? `${unique[0]}ページ目はすでに収集にあります` : "選んだページはすべて収集済みです";
+        message = unique.length === 1 ? t("collection_002", unique[0]) : t("collection_003");
       } else {
-        const what = toAdd.length === 1 ? `${toAdd[0]}ページ目` : `${toAdd.length}ページ`;
-        message = `${what}を収集に追加しました(収集: 全${this.count}ページ)`;
+        const what = toAdd.length === 1 ? t("cePageN", toAdd[0]) : t("tsPageN", toAdd.length);
+        message = t("collection_004", what, this.count);
         if (skipped) {
-          message += `。${skipped}ページはすでに収集済みのため追加していません`;
+          message += t("collection_005", skipped);
         }
       }
-      this.toast.show(message, { action: { label: "収集を表示", onClick: () => this.onShowPanel() } });
+      this.toast.show(message, { action: { label: t("cmShowCollection"), onClick: () => this.onShowPanel() } });
       return toAdd.length > 0;
     } catch (e) {
       stopBusy();
       console.error(e);
-      this.toast.show(`収集に追加できませんでした: ${e.message || e}`, { kind: "error", duration: 8000 });
+      this.toast.show(t("collection_006", e.message || e), { kind: "error", duration: 8000 });
       return false;
     }
   }
@@ -153,7 +154,7 @@ export class Collection {
     const ids = this.items.filter(i => i.pdfKey === key && i.pageIndex === index).map(i => i.id);
     if (ids.length) {
       await removeCollectionItems(ids);
-      this.toast.show(`${pageNumber}ページ目を収集から外しました`);
+      this.toast.show(t("collection_007", pageNumber));
     }
   }
 
@@ -166,7 +167,7 @@ export class Collection {
     await this.refresh();
     const items = this.items;
     if (!items.length) {
-      this.toast.show("収集したページがありません");
+      this.toast.show(t("ceEmpty"));
       return null;
     }
     const bytesByKey = new Map();
@@ -193,7 +194,7 @@ export class Collection {
       pages.push({ source, pageIndex, name: baseName(item.name) });
     }
     if (missing.length) {
-      this.toast.show(`元の PDF のデータが見つからないページを除きます(${[...new Set(missing)].join("、")})`, {
+      this.toast.show(t("collection_008", [...new Set(missing)].join("、")), {
         kind: "error",
         duration: 8000,
       });
@@ -209,14 +210,14 @@ export class Collection {
     let pages;
     try { pages = await this.collectPages(); }
     catch (e) {
-      this.toast.show(`収集したページを保存できませんでした: ${e.message || e}`, { kind: "error", duration: 8000 });
+      this.toast.show(t("collection_009", e.message || e), { kind: "error", duration: 8000 });
       return false;
     }
     if (!pages) {
       return false;
     }
     const ok = await this.pageCopy.saveMultiple(pages, format);
-    await this.afterExport(ok, "保存");
+    await this.afterExport(ok, t("hSave"));
     return ok;
   }
 
@@ -229,21 +230,51 @@ export class Collection {
     let pages;
     try { pages = await this.collectPages(); }
     catch (e) {
-      this.toast.show(`収集したページをコピーできませんでした: ${e.message || e}`, { kind: "error", duration: 8000 });
+      this.toast.show(t("collection_010", e.message || e), { kind: "error", duration: 8000 });
       return false;
     }
     if (!pages) {
       return false;
     }
     const ok = format === "images" ? await this.pageCopy.copyImages(pages) : await this.pageCopy.copyPdf(pages);
-    await this.afterExport(ok, "コピー");
+    await this.afterExport(ok, t("cmCopy"));
     return ok;
+  }
+
+  /**
+   * 0.19: 収集したページを1つの PDF にして、ビューアで新しい文書として開く。
+   * 開いたあとは、ふつうの PDF と同じように印刷・製本・PDFツールに使える。収集の中身はそのまま残す。
+   */
+  async openInViewer() {
+    if (!this.openPdf) {
+      return false;
+    }
+    let pages;
+    try { pages = await this.collectPages(); }
+    catch (e) {
+      this.toast.show(t("collection_009", e.message || e), { kind: "error", duration: 8000 });
+      return false;
+    }
+    if (!pages) {
+      return false;
+    }
+    const busy = this.toast.show(t("coll2_opening", pages.length), { duration: 0 });
+    try {
+      const bytes = await this.pageCopy.buildPdf(pages);
+      busy();
+      return await this.openPdf(new Uint8Array(bytes), this.pageCopy.excerptFileName(pages, "pdf"));
+    } catch (e) {
+      busy();
+      console.error(e);
+      this.toast.show(t("coll2_open_failed", e.message || e), { kind: "error", duration: 8000 });
+      return false;
+    }
   }
 
   async afterExport(ok, action) {
     if (ok && this.getSettings().collectClearAfterExport) {
       await clearCollection();
-      this.toast.show(`${action}したので、収集を空にしました(詳細設定で変更できます)`);
+      this.toast.show(t("collection_011", action));
     }
   }
 }
@@ -261,7 +292,7 @@ export function parsePageRanges(text, numPages) {
     .replace(/\s*-\s*/g, "-")
     .trim();
   if (!s) {
-    return { pages: [], error: "ページを指定してください(例: 3-7, 10)" };
+    return { pages: [], error: t("collection_012") };
   }
   const pages = [];
   const seen = new Set();
@@ -275,10 +306,10 @@ export function parsePageRanges(text, numPages) {
       from = m[1] ? Number(m[1]) : 1;
       to = m[2] ? Number(m[2]) : numPages;
     } else {
-      return { pages: [], error: `「${token}」を読み取れません(例: 3-7, 10)` };
+      return { pages: [], error: t("collection_013", token) };
     }
     if (from < 1 || to < 1 || from > numPages || to > numPages) {
-      return { pages: [], error: `ページは 1〜${numPages} の範囲で指定してください(「${token}」)` };
+      return { pages: [], error: t("collection_014", numPages, token) };
     }
     const step = from <= to ? 1 : -1;
     for (let n = from; step > 0 ? n <= to : n >= to; n += step) {

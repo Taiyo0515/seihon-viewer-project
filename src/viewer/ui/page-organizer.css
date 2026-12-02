@@ -1,0 +1,75 @@
+/* ページ整理 (page-organizer.js) */
+.sh-kit-body.sh-org-body { display: flex; flex-direction: column; overflow: hidden; gap: 10px; }
+.sh-org-body > * { flex: none; }
+.sh-org-workspace { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.sh-org-workspace[hidden] { display: none; }
+
+/* 操作の並び: 小さめのボタンを区切り線でまとめる */
+.sh-org-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0;
+  padding-bottom: 8px; border-bottom: 1px solid var(--sh-menu-sep);
+}
+.sh-org-group { display: flex; align-items: center; gap: 2px; padding-inline: 8px; }
+.sh-org-group:first-child { padding-inline-start: 0; }
+.sh-org-group + .sh-org-group { border-inline-start: 1px solid var(--sh-menu-sep); }
+.sh-org-glabel { margin-inline-end: 4px; font-size: 12px; color: var(--sh-panel-fg2); }
+.sh-org-toolbar .sh-btn.sh-org-tb { height: 28px; min-width: 28px; padding: 0 8px; font-size: 13px; white-space: nowrap; }
+.sh-org-toolbar .sh-org-danger:not(:disabled) { color: var(--sh-danger, #c5221f); }
+.sh-org-count { margin-inline-start: auto; padding-inline-start: 10px; font-size: 13px; color: var(--sh-panel-fg2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* 原本の凡例(2つ以上のとき) */
+.sh-org-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--sh-panel-fg2); }
+.sh-org-legend[hidden] { display: none; }
+.sh-org-legend-item { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; }
+.sh-org-legend-item > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-org-tag {
+  display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 3px; box-sizing: border-box;
+  border-radius: 3px; background: var(--org-c); color: #fff; font-size: 11px; font-weight: 600; line-height: 1;
+}
+
+/* サムネイルの一覧 */
+.sh-org-scroller { position: relative; flex: 1 1 auto; min-height: 120px; overflow: auto; overscroll-behavior: contain; padding: 4px 2px 12px; }
+.sh-org-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, 148px); gap: 10px 8px; justify-content: start;
+  user-select: none; -webkit-user-select: none;
+}
+.sh-org-tile {
+  position: relative; box-sizing: border-box; width: 148px; padding: 6px 6px 4px; border-radius: 6px;
+  cursor: default; outline: none;
+  content-visibility: auto; contain-intrinsic-size: 148px 184px;
+}
+.sh-org-tile:hover { background: var(--sh-btn-hover, rgba(127, 127, 127, .08)); }
+.sh-org-tile[aria-selected="true"] { background: color-mix(in srgb, var(--sh-accent) 16%, transparent); }
+.sh-org-tile:focus-visible { box-shadow: 0 0 0 2px var(--sh-focus); }
+.sh-org-thumb { position: relative; width: 132px; height: 150px; }
+.sh-org-sheet {
+  position: absolute; left: 50%; top: 50%; width: 106px; height: 150px; box-sizing: border-box;
+  background: #fff; outline: 1px solid var(--sh-btn-border);
+  transform: translate(-50%, -50%); transition: transform .15s ease;
+}
+.sh-org-sheet canvas { display: block; width: 100%; height: 100%; }
+.sh-org-tile[aria-selected="true"] .sh-org-sheet { outline: 2px solid var(--sh-accent); }
+.sh-org-failed .sh-org-sheet { background: repeating-linear-gradient(45deg, #fff 0 6px, #f1f1f1 6px 12px); }
+.sh-org-is-blank .sh-org-sheet { outline-style: dashed; }
+.sh-org-cap { display: flex; align-items: baseline; justify-content: center; gap: 6px; height: 20px; margin-top: 4px; font-size: 12px; line-height: 20px; }
+.sh-org-num { font-weight: 600; color: var(--sh-panel-fg); font-variant-numeric: tabular-nums; }
+.sh-org-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sh-panel-fg2); }
+.sh-org-multi .sh-org-tile:not(.sh-org-is-blank) .sh-org-meta {
+  padding: 0 4px; border-radius: 3px; line-height: 16px; color: #fff; background: var(--org-c, var(--sh-panel-fg2));
+}
+
+/* ドラッグ */
+.sh-org-drag-active, .sh-org-drag-active .sh-org-tile { cursor: grabbing; }
+.sh-org-dragging { opacity: .35; }
+.sh-org-marker {
+  position: absolute; left: 0; top: 0; width: 3px; border-radius: 2px; background: var(--sh-accent); pointer-events: none;
+}
+.sh-org-marker[hidden] { display: none; }
+.sh-org-ghost {
+  position: fixed; left: 0; top: 0; z-index: 1; pointer-events: none;
+  padding: 2px 8px; border-radius: 4px; font-size: 12px; background: var(--sh-accent); color: var(--sh-btn-primary-fg, #fff);
+}
+.sh-org-empty { margin: 32px 0; text-align: center; color: var(--sh-panel-fg2); }
+.sh-org-empty[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .sh-org-sheet { transition: none; } }

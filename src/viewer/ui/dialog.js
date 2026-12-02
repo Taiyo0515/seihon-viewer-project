@@ -1,3 +1,4 @@
+import { t } from "../../common/i18n.js";
 /**
  * 確認ダイアログ(「はい / いいえ」を選んでもらう小さな画面)。
  */
@@ -11,7 +12,7 @@
  * @param {boolean} [o.danger] 取り消せない操作(赤いボタン)
  * @returns {Promise<boolean>}
  */
-export function confirmDialog({ title, message, okLabel = "OK", cancelLabel = "キャンセル", danger = false }) {
+export function confirmDialog({ title, message, okLabel = "OK", cancelLabel = t("viewer_072"), danger = false }) {
   return new Promise(resolve => {
     const dialog = document.createElement("dialog");
     dialog.className = "sh-dialog";

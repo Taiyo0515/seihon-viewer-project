@@ -44,6 +44,7 @@ import { Toolbar } from "./ui/toolbar.js";
 import { ToolHome } from "./ui/tool-home.js";
 import { RegionCapture } from "./ui/region-capture.js";
 
+import { t } from "../common/i18n.js";
 const boot = window.__seihon;
 const app = window.PDFViewerApplication;
 
@@ -81,11 +82,11 @@ setSaveGestureAsker(
           resolve(v);
         }
       };
-      toast.show(`保存の準備ができました(${fileName})`, {
+      toast.show(t("main_001", fileName), {
         duration: 0,
         actions: [
-          { label: "保存先を選ぶ", onClick: () => done(true) },
-          { label: "やめる", onClick: () => done(false) },
+          { label: t("main_002"), onClick: () => done(true) },
+          { label: t("cpCancel"), onClick: () => done(false) },
         ],
       });
     })
@@ -122,6 +123,9 @@ const collection = new Collection({
 const pageRoles = new PageRoles({ app, docSource, toast });
 // ---- 0.1: ページの削除と保存 ----
 const pageEditor = new PageEditor({ app, toast, docSource, roles: pageRoles });
+// 0.19.4: ツールバーの「元に戻す」・Ctrl+Z でページの削除も戻せるようにする
+annotations.pageEditor = pageEditor;
+pageEditor.onChange(() => annotations.updateUndoButton());
 // ---- 0.3: スキャンの整え(見開きの分割・余白の除去・冊子の並べ替え) ----
 const scanArranger = new ScanArranger({
   app,
@@ -156,6 +160,21 @@ const convertDialog = new PdfConvertDialog({ app, toast, docSource, getCurrent: 
 let rolesPanel = null;
 let bindDialog = null;
 
+/**
+ * 0.19: 作った PDF(収集・PDFツールの結果)を、ビューアで開く。
+ * 0.19.2: いま開いている PDF はそのまま残したいので、新しいタブで開く(電子書籍の画面と同じ受け渡しの仕組み)。
+ */
+const openPdfInViewer = async (bytes, fileName) => {
+  const id = await putHandoff(new Blob([bytes], { type: "application/pdf" }), { name: fileName });
+  const url = `${chrome.runtime.getURL("viewer/viewer.html")}?h=${id}`;
+  try {
+    await chrome.tabs.create({ url, active: true });
+  } catch {
+    window.open(url, "_blank");
+  }
+  return true;
+};
+collection.openPdf = openPdfInViewer;
 // 右側のパネル(注釈・収集・ページ役割)は1つずつ開く
 collectPanel = new CollectPanel({
   app,
@@ -212,7 +231,6 @@ function applyFeatureButtons() {
   document.getElementById("shPrint").hidden = !settings.printButtonVisible;
   document.getElementById("shBindOutput").hidden = !show;
   document.getElementById("shRolesOutput")?.toggleAttribute("hidden", !show);
-  document.getElementById("shThumbSelectRoles")?.toggleAttribute("hidden", !show);
   if (!show) { rolesPanel.close(); }
 }
 applyFeatureButtons();
@@ -221,7 +239,6 @@ const thumbSelection = new ThumbSelection(app, {
   onCopy: pages => pageCopy.copyPages(pages),
   onCollect: pages => collection.addCurrentPages(pages),
   onDelete: pages => pageEditor.deletePages(pages),
-  onRoles: (pages, anchor) => contextMenu?.openRoleMenuAt(pages, anchor),
   editor: pageEditor,
 });
 const regionCapture = new RegionCapture({ app, collection, docSource, pageCopy, getSettings });
@@ -254,8 +271,8 @@ const toolHome = new ToolHome({
       const doc = app.pdfDocument;
       const fields = await doc.getFieldObjects();
       if (app.pdfDocument !== doc) { return; }
-      if (!fields?.size) { toast.show("入力欄のないPDFです。テキスト入力で記入できます"); annotations.setTool("text"); }
-      else { toast.show("ページ上の入力欄を選んで記入できます。記入後はPDFを保存してください"); }
+      if (!fields?.size) { toast.show(t("main_003")); annotations.setTool("text"); }
+      else { toast.show(t("main_004")); }
     }
   },
 });
@@ -373,7 +390,7 @@ function sanitizeViewHistory() {
       shLoadRevealed = true;
       shLoadRoot.hidden = false;
       if (shLoadText) {
-        shLoadText.textContent = kind === "net" ? "インターネットから取得中…" : "ローカルのファイルを取り込み中…";
+        shLoadText.textContent = kind === "net" ? t("main_005") : t("main_006");
       }
     }, SH_LOAD_REVEAL_MS);
     return token;
@@ -435,9 +452,9 @@ function sanitizeViewHistory() {
         const speed =
           seconds > 0.5 && lastLoaded > 524288 ? ` ≈${(lastLoaded / seconds / 1048576).toFixed(1)}MB/s` : "";
         const stall = now - lastProgressAt > 2500;
-        let text = `ローカルのファイルを取り込み中 ${shFmtMB(lastLoaded)}${speed}`;
+        let text = t("main_007", shFmtMB(lastLoaded), speed);
         if (stall) {
-          text += " (取り込み待ち…)";
+          text += t("main_008");
         }
         if (stall !== stallShown || now - paintedAt > 180) {
           stallShown = stall;
@@ -466,18 +483,18 @@ function sanitizeViewHistory() {
       xhr.onload = () => {
         finish();
         if (token !== shLoadToken) {
-          reject(new Error("読み込んでいる間に別の文書が開かれました"));
+          reject(new Error(t("main_009")));
           return;
         }
         resolve(xhr.response);
       };
       xhr.onerror = () => {
         finish();
-        reject(new Error("読み込めませんでした"));
+        reject(new Error(t("main_010")));
       };
       xhr.onabort = () => {
         finish();
-        reject(new Error("読み込みを中止しました"));
+        reject(new Error(t("main_011")));
       };
       xhr.send();
     });
@@ -493,9 +510,9 @@ function sanitizeViewHistory() {
           netToken = shLoadBegin("net");
         }
         if (Number.isFinite(percent)) {
-          shLoadUpdate(netToken, { percent, text: `インターネットから取得中 ${Math.round(percent)}%` });
+          shLoadUpdate(netToken, { percent, text: t("main_012", Math.round(percent)) });
         } else {
-          shLoadUpdate(netToken, { indeterminate: true, text: "インターネットから取得中…" });
+          shLoadUpdate(netToken, { indeterminate: true, text: t("main_005") });
         }
       }
     };
@@ -516,7 +533,7 @@ function sanitizeViewHistory() {
     netAllowed = false;
     netToken = 0;
     localBlobUrl = null;    // 編集して保存していない PDF を閉じる前に確かめる(自分で開くときは、呼ぶ側で確かめている)
-    if (app.pdfDocument && !special && !(await pageEditor.guard("別の PDF を開く"))) {
+    if (app.pdfDocument && !special && !(await pageEditor.guard(t("main_013")))) {
       return false;
     }
     if (!special) {
@@ -532,7 +549,7 @@ function sanitizeViewHistory() {
           if (args.data) blob = new Blob([args.data]);
           else {
             const response = await fetch(args.url);
-            if (!response.ok) throw new Error("ファイルを読み込めませんでした");
+            if (!response.ok) throw new Error(t("main_014"));
             blob = await response.blob();
           }
           const id = await putHandoff(blob, { name: fileName });
@@ -671,9 +688,9 @@ async function saveConvertedPdf() {
   const data = await app.pdfDocument.getData();
   const res = await saveBlobAs(new Blob([data], { type: "application/pdf" }), current.converted.fileName);
   if (res.ok) {
-    toast.show("PDF を保存しました");
+    toast.show(t("main_015"));
   } else if (!res.canceled) {
-    toast.show(`保存できませんでした(${res.error || "不明なエラー"})`, { kind: "error" });
+    toast.show(t("files_003", res.error || t("options_351")), { kind: "error" });
   }
 }
 
@@ -694,7 +711,7 @@ async function openInitial() {
   if (!src) {
     toolbar.reset();
     toolbar.setLoading(false);
-    emptyState.show(boot.wantsFilePicker ? "「ファイルを選ぶ」を押して、開くファイルを選んでください。" : "");
+    emptyState.show(boot.wantsFilePicker ? t("main_016") : "");
     if (boot.wantsFilePicker) {
       document.getElementById("shEmptyOpen").focus();
     }
@@ -736,9 +753,9 @@ async function openInitial() {
 async function afterDownloadedFileOpened(downloadId) {
   const doc = app.pdfDocument;
   if (settings.guardOriginalFile !== "delete") {
-    toast.show("サイトが保存させた PDF を、保存されたファイルから製本ビューアで開きました", {
+    toast.show(t("main_017"), {
       duration: 6000,
-      action: { label: "フォルダを開く", onClick: () => chrome.downloads.show(downloadId) },
+      action: { label: t("main_018"), onClick: () => chrome.downloads.show(downloadId) },
     });
     return;
   }
@@ -750,7 +767,7 @@ async function afterDownloadedFileOpened(downloadId) {
     await chrome.downloads.removeFile(downloadId);
     await chrome.downloads.erase({ id: downloadId });
     toast.show(
-      "サイトが保存させた PDF を製本ビューアで開き、元のファイルは削除しました(詳細設定で「残す」に変えられます)。残したい場合はダウンロードボタンで保存してください",
+      t("main_019"),
       { duration: 8000 }
     );
   } catch (e) {
@@ -761,7 +778,7 @@ async function afterDownloadedFileOpened(downloadId) {
 // ---------------------------------------------------------------------------
 // エラー表示
 // ---------------------------------------------------------------------------
-function nativeButton(label = "Chrome標準で開く") {
+function nativeButton(label = t("hOpenNative")) {
   return { label, primary: true, onClick: () => openNative() };
 }
 
@@ -774,39 +791,39 @@ function showLoadError(reason) {
   if (isUrl) {
     buttons.push(nativeButton());
   }
-  buttons.push({ label: "再読み込み", onClick: () => location.reload() });
-  buttons.push({ label: "ファイルを選んで開く", onClick: () => openFilePicker() });
+  buttons.push({ label: t("main_020"), onClick: () => location.reload() });
+  buttons.push({ label: t("main_021"), onClick: () => openFilePicker() });
 
-  let message = "PDFの読み込み中にエラーが発生しました。";
+  let message = t("main_022");
   if (name === "ResponseException" || status) {
     if (isUrl && /^https?:/i.test(current.url) && (status === 404 || status === 410 || status === 403)) {
       // 使い捨て URL の可能性: そのサイトを自動切り替えの対象外にすれば、次からは Chrome が直接受け取る
       // (ダウンロードされた場合は第3層が製本ビューアで開く)
-      buttons.splice(1, 0, { label: "このサイトは自動で切り替えない", onClick: () => excludeSiteAndGoBack(current.url) });
+      buttons.splice(1, 0, { label: t("main_023"), onClick: () => excludeSiteAndGoBack(current.url) });
     }
     if (status === 401 || status === 403) {
-      message = `サーバーにアクセスを拒否されました(HTTP ${status})。ログインが必要なページか、アクセス期限が切れている可能性があります。「Chrome標準で開く」を押すと、サイト側のログイン画面などが表示されることがあります。`;
+      message = t("main_024", status);
     } else if (status === 404 || status === 410) {
-      message = `PDFが見つかりませんでした(HTTP ${status})。一度しか使えないURL(使い捨てURL)の場合、自動切り替えの際に使い切ってしまい、再取得できないことがあります。「このサイトは自動で切り替えない」を押すと、次からはこのサイトの PDF を Chrome が直接受け取ります(保存させるサイトなら、保存されたファイルを製本ビューアで開きます)。元のページからもう一度開いてください。`;
+      message = t("main_025", status);
     } else if (status) {
-      message = `サーバーからPDFを取得できませんでした(HTTP ${status})。`;
+      message = t("main_026", status);
     } else {
-      message = "サーバーからPDFを取得できませんでした。ネットワークの状態を確認してください。";
+      message = t("main_027");
     }
   } else if (name === "InvalidPDFException") {
-    message = "PDFとして読み込めませんでした。ファイルが壊れているか、PDFの代わりにログイン画面などが返された可能性があります。";
+    message = t("main_028");
   } else if (name === "PasswordException") {
-    message = "パスワードが入力されなかったため、PDFを開けませんでした。";
+    message = t("main_029");
   } else if (/Failed to fetch|NetworkError|network/i.test(reason?.message || "")) {
-    message = "ネットワークエラーのため、PDFを取得できませんでした。";
+    message = t("main_030");
   }
   errorPanel.show({
     message,
     buttons,
     details: [
-      current.url ? `URL: ${current.url}` : current.name ? `ファイル: ${current.name}` : "",
-      reason?.name ? `種類: ${reason.name}` : "",
-      reason?.message ? `内容: ${reason.message}` : "",
+      current.url ? `URL: ${current.url}` : current.name ? t("main_031", current.name) : "",
+      reason?.name ? t("main_032", reason.name) : "",
+      reason?.message ? t("main_033", reason.message) : "",
     ]
       .filter(Boolean)
       .join("\n"),
@@ -823,10 +840,10 @@ async function excludeSiteAndGoBack(url) {
   }
   const res = await chrome.runtime.sendMessage({ type: "auto-exclude-site", host }).catch(() => null);
   if (!res?.ok) {
-    toast.show("設定を変更できませんでした", { kind: "error" });
+    toast.show(t("main_034"), { kind: "error" });
     return;
   }
-  toast.show(`${host} を「自動切り替えしないサイト」に追加しました。元のページからもう一度開いてください`, { duration: 8000 });
+  toast.show(t("main_035", host), { duration: 8000 });
   setTimeout(() => {
     if (history.length > 1) {
       history.back();
@@ -838,27 +855,27 @@ function showFileAccessHelp(fileUrl) {
   toolbar.setLoading(false);
   const fromDownload = boot.downloadId !== null;
   errorPanel.show({
-    title: fromDownload ? "保存されたファイルを開くには許可が必要です" : "パソコン内のファイルを開くには許可が必要です",
+    title: fromDownload ? t("main_036") : t("main_037"),
     message: fromDownload
-      ? "サイトがファイルを表示せずに保存させたため、保存されたファイルを製本ビューアで開こうとしました。パソコン内のファイル(PDF や EPUB など・file://)を開くには、Chrome の拡張機能の設定で「ファイルの URL へのアクセスを許可する」をオンにする必要があります。今回は「このファイルを選んで開く」で開けます。"
-      : "製本ビューアでローカルファイル(PDF や EPUB など・file://)を開くには、Chrome の拡張機能の設定で「ファイルの URL へのアクセスを許可する」をオンにする必要があります。",
+      ? t("main_038")
+      : t("main_039"),
     steps: [
-      "下の「拡張機能の設定を開く」を押します。",
-      "「ファイルの URL へのアクセスを許可する」をオンにします。",
-      "設定を変えると拡張機能が再読み込みされ、このタブは閉じます。ファイルをもう一度開いてください。",
+      t("wStep1"),
+      t("wStep2"),
+      t("main_040"),
     ],
     buttons: [
       {
-        label: "拡張機能の設定を開く",
+        label: t("wOpenExtSettings"),
         primary: true,
         onClick: () => chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` }),
       },
-      { label: "このファイルを選んで開く", onClick: () => openFilePicker() },
+      { label: t("main_041"), onClick: () => openFilePicker() },
       fromDownload
-        ? { label: "保存されたフォルダを開く", onClick: () => chrome.downloads.show(boot.downloadId) }
-        : { label: "今回はChrome標準で開く", onClick: () => openNative() },
+        ? { label: t("main_042"), onClick: () => chrome.downloads.show(boot.downloadId) }
+        : { label: t("main_043"), onClick: () => openNative() },
     ],
-    details: `ファイル: ${decodeURI(fileUrl)}`,
+    details: t("main_031", decodeURI(fileUrl)),
   });
 }
 
@@ -876,12 +893,12 @@ async function openNative() {
     const url = URL.createObjectURL(new Blob([data], { type: "application/pdf" }));
     window.open(url, "_blank");
     setTimeout(() => URL.revokeObjectURL(url), 120000);
-    toast.show(current.converted ? "PDF にしたものを、新しいタブの Chrome 標準ビューアで開きました" : "整えた PDF を、新しいタブの Chrome 標準ビューアで開きました", { duration: 5000 });
+    toast.show(current.converted ? t("main_044") : t("main_045"), { duration: 5000 });
     return;
   }
   if (current.kind === "url" && /^(https?|file):/i.test(current.url || "")) {
     // このタブを Chrome 標準ビューアに切り替える(編集した内容は持っていけない)
-    if (!(await pageEditor.guard("Chrome標準ビューアに切り替える"))) {
+    if (!(await pageEditor.guard(t("main_046")))) {
       return;
     }
     const page = app.pdfDocument ? app.pdfViewer.currentPageNumber : 1;
@@ -893,7 +910,7 @@ async function openNative() {
         throw new Error(res?.error || "unknown");
       }
     } catch (e) {
-      toast.show("Chrome標準ビューアへの切り替えに失敗しました", { kind: "error" });
+      toast.show(t("main_047"), { kind: "error" });
       console.error(e);
     }
     return;
@@ -908,8 +925,8 @@ async function openNative() {
     window.open(blobUrl, "_blank");
     toast.show(
       pageEditor.dirty
-        ? "新しいタブで Chrome 標準ビューアを開きました(編集する前の PDF です。編集した内容は「保存」で保存できます)"
-        : "新しいタブで Chrome 標準ビューアを開きました",
+        ? t("main_048")
+        : t("main_049"),
       { duration: pageEditor.dirty ? 7000 : 4000 }
     );
   }
@@ -926,29 +943,29 @@ const downloadMenu = new PopupMenu({
   items: () => {
     const items = [];
     if (hasEdits()) {
-      items.push({ label: "編集した内容を含めて保存…", hint: "保存先を選んで、新しい PDF として保存します", onSelect: () => pageEditor.save() });
+      items.push({ label: t("main_050"), hint: t("main_051"), onSelect: () => pageEditor.save() });
     }
     if (current.arranged) {
       // 0.3: 整えたスキャンの PDF を表示しているとき
       items.push({
-        label: hasEdits() ? "整えた PDF を保存(編集は含めない)…" : "整えた PDF を保存…",
-        hint: "スキャンを分けた・並べ替えた PDF を、保存先を選んで保存します(画質は元のまま)",
+        label: hasEdits() ? t("main_052") : t("main_053"),
+        hint: t("main_054"),
         onSelect: () => scanArranger.saveArranged(),
       });
-      items.push({ label: "元の PDF を保存(整える前のスキャン)", onSelect: () => scanArranger.saveOriginal() });
+      items.push({ label: t("main_055"), onSelect: () => scanArranger.saveOriginal() });
     } else if (current.converted) {
       // 0.4: コミック・画像の EPUB を PDF にしたもの
       items.push({
-        label: hasEdits() ? "PDF として保存(編集は含めない)…" : "PDF として保存…",
-        hint: "画像を並べた PDF を、保存先を選んで保存します(画質は元のまま)",
+        label: hasEdits() ? t("main_056") : t("main_057"),
+        hint: t("main_058"),
         onSelect: () => saveConvertedPdf(),
       });
-      items.push({ label: `元のファイルを保存(${current.converted.sourceName})`, onSelect: () => ebookRouter.saveSource() });
+      items.push({ label: t("main_059", current.converted.sourceName), onSelect: () => ebookRouter.saveSource() });
     } else {
-      items.push({ label: "元のPDFを保存(編集は含めない)", onSelect: () => app.download() });
+      items.push({ label: t("main_060"), onSelect: () => app.download() });
     }
     if (app.pdfDocument) {
-      items.push({ label: "ほかの形式に変換して保存…", hint: "画像(ZIP)・CBZ・EPUB・テキストにして保存します", onSelect: () => convertDialog.open() });
+      items.push({ label: t("main_061"), hint: t("main_062"), onSelect: () => convertDialog.open() });
     }
     return items;
   },
@@ -969,8 +986,8 @@ toolbar.onRename = title => {
   }
   app.setTitle();
   toast.show(
-    pageEditor.title === null ? "名前を元に戻しました" : `名前を「${pageEditor.title}」にしました。保存すると、PDF の中の名前(題名)として書き込まれます`,
-    { duration: 5000, action: { label: "元に戻す", onClick: () => toolbar.onRename(before) } }
+    pageEditor.title === null ? t("main_063") : t("main_064", pageEditor.title),
+    { duration: 5000, action: { label: t("hUndo"), onClick: () => toolbar.onRename(before) } }
   );
 };
 downloadButton.addEventListener("click", () => {
@@ -1059,11 +1076,11 @@ app.eventBus.on("pagesedited", () => updatePrintResolution());
   const row = dialog.querySelector(".buttonRow");
   const note = document.createElement("p");
   note.className = "sh-print-note";
-  note.textContent = "時間がかかる・崩れる場合は、Chrome標準ビューアで印刷できます。";
+  note.textContent = t("main_065");
   const b = document.createElement("button");
   b.type = "button";
   b.className = "secondaryButton";
-  b.textContent = "Chrome標準ビューアで印刷";
+  b.textContent = t("main_066");
   b.addEventListener("click", () => {
     document.getElementById("printCancel").click();
     openNativeForPrint();
@@ -1080,22 +1097,22 @@ async function openNativeForPrint() {
       await openEditedInNative();
     } else {
       await openNative();
-      toast.show("開いたタブで Ctrl+P を押して印刷してください。", { duration: 6000 });
+      toast.show(t("main_067"), { duration: 6000 });
     }
     return;
   }
   if (current.kind === "url") {
-    toast.show("Chrome標準ビューアに切り替えます。表示されたら Ctrl+P で印刷してください。", { duration: 2500 });
+    toast.show(t("main_068"), { duration: 2500 });
     setTimeout(() => openNative(), 900);
   } else {
     openNative();
-    toast.show("開いたタブで Ctrl+P を押して印刷してください。", { duration: 6000 });
+    toast.show(t("main_067"), { duration: 6000 });
   }
 }
 
 /** 編集した内容を反映した PDF を、新しいタブの Chrome 標準ビューアで開く(このタブの編集はそのまま) */
 async function openEditedInNative() {
-  const busy = toast.show("編集した内容を反映した PDF を作っています…", { duration: 0 });
+  const busy = toast.show(t("main_069"), { duration: 0 });
   try {
     pageEditor.sweepDeletedEditors();
     const bytes = await pageEditor.buildEditedBytes(app.pdfDocument);
@@ -1104,13 +1121,13 @@ async function openEditedInNative() {
     window.open(url, "_blank");
     setTimeout(() => URL.revokeObjectURL(url), 120000);
     toast.show(
-      "編集した内容を反映した PDF を、新しいタブの Chrome 標準ビューアで開きました。そのタブで Ctrl+P を押して印刷してください(このタブの編集はそのまま残っています)",
+      t("vwPrintOpenedNative"),
       { duration: 9000 }
     );
   } catch (e) {
     busy();
     console.error(e);
-    toast.show(`PDF を作れませんでした: ${e.message || e}`, { kind: "error", duration: 8000 });
+    toast.show(t("vwPdfFailed", e.message || e), { kind: "error", duration: 8000 });
   }
 }
 
@@ -1134,7 +1151,7 @@ viewModeButton.addEventListener("click", () => viewModeMenu.toggle());
 bindDirButton.addEventListener("click", () => {
   const next = book.direction === "rtl" ? "ltr" : "rtl";
   changeDirection(next);
-  toast.show(next === "rtl" ? "右綴じにしました(← キーで次のページ)" : "左綴じにしました(→ キーで次のページ)", { duration: 2500 });
+  toast.show(next === "rtl" ? t("vwSetRtl") : t("vwSetLtr"), { duration: 2500 });
 });
 
 function changeDirection(direction) {
@@ -1149,15 +1166,15 @@ function changeDirection(direction) {
 function updateViewButtons() {
   const m = VIEW_MODES[book.mode] || VIEW_MODES.book;
   setIcon(viewModeButton, m.icon);
-  viewModeButton.title = `表示モード: ${m.label}(${m.detail})。クリックして選択`;
-  viewModeButton.setAttribute("aria-label", `表示モード: ${m.label}。一覧から選択`);
+  viewModeButton.title = t("tbViewModeTitle", m.label, m.detail);
+  viewModeButton.setAttribute("aria-label", t("tbViewModeAria", m.label));
   viewModeButton.dataset.mode = book.mode;
   const rtl = book.direction === "rtl";
   setIcon(bindDirButton, rtl ? "bind-rtl" : "bind-ltr");
   bindDirButton.title = rtl
-    ? "綴じ方向: 右綴じ(表紙が左・縦書きの本・漫画)。押すと左綴じに切り替えます"
-    : "綴じ方向: 左綴じ(表紙が右・横書きの本)。押すと右綴じに切り替えます";
-  bindDirButton.setAttribute("aria-label", rtl ? "綴じ方向: 右綴じ。押すと左綴じ" : "綴じ方向: 左綴じ。押すと右綴じ");
+    ? t("tbBindRtlTitle")
+    : t("tbBindLtrTitle");
+  bindDirButton.setAttribute("aria-label", rtl ? t("tbBindRtlAria") : t("tbBindLtrAria"));
   bindDirButton.dataset.direction = book.direction;
 }
 book.onChange(() => updateViewButtons());
@@ -1172,63 +1189,77 @@ const moreButton = document.getElementById("shMore");
 const compactScanMenu = new PopupMenu({ anchor: moreButton, items: () => scanChip.items() });
 const moreMenu = new PopupMenu({
   anchor: moreButton,
+  /**
+   * 0.20: 「その他の操作」。ツールバーに出ているボタンと同じものは出さない(画面が狭くてツールバーから
+   * はみ出したときだけ、ここに出す)。種類ごとに見出しを付け、空の見出しは出さない。
+   */
   items: () => {
     const hasDoc = !!app.pdfDocument;
     const handOn = app.pdfCursorTools?.activeTool === 1;
-    const compact = id => !document.getElementById(id).getClientRects().length;
-    const scanInMenu = compact("shScan") && !document.getElementById("shScan").hidden;
-    return [
-      { label: "PDFツール一覧…", icon: "layers", onSelect: () => toolHome.open() },
-      ...(hasDoc ? [{ label: "ページの一部分を選択…", icon: "present", onSelect: () => regionCapture.start() }] : []),
-      { header: "閲覧" },
-      ...(compact("shViewMode") ? viewModeItems() : []),
-      ...(compact("shBindDir") ? [{ label: book.direction === "rtl" ? "左綴じに切り替える" : "右綴じに切り替える", icon: "bind-ltr", disabled: !hasDoc, onSelect: () => changeDirection(book.direction === "rtl" ? "ltr" : "rtl") }] : []),
-      ...(compact("shFit") ? [{ label: "ページに合わせる", icon: "fit-page-height", disabled: !hasDoc, onSelect: () => book.fitPageCentered() }, { label: "幅に合わせる", icon: "fit-page-width", disabled: !hasDoc, onSelect: () => (app.pdfViewer.currentScaleValue = "page-width") }] : []),
-      ...(compact("shZoomIn") ? [{ label: "拡大", icon: "add", disabled: !hasDoc, onSelect: () => app.zoomIn() }, { label: "縮小", icon: "remove", disabled: !hasDoc, onSelect: () => app.zoomOut() }] : []),
-      ...(compact("shRotate") ? [{ label: "回転の向きと角度…", icon: "rotate-ccw", disabled: !hasDoc, onSelect: () => rotateButton.open(moreButton) }] : []),
-      { label: "最初のページ", icon: "first-page", shortcut: "Home", disabled: !hasDoc, onSelect: () => (app.page = 1) },
-      { label: "最後のページ", icon: "last-page", shortcut: "End", disabled: !hasDoc, onSelect: () => (app.page = app.pagesCount) },
-      {
-        label: handOn ? "テキスト選択ツールに戻す" : "手のひらツール(ドラッグで移動)",
-        icon: handOn ? "text-cursor" : "hand",
-        disabled: !hasDoc,
-        onSelect: () => app.eventBus.dispatch("switchcursortool", { source: window, tool: handOn ? 0 : 1 }),
-      },
-      { label: "プレゼンテーション(全画面)", icon: "present", shortcut: "Ctrl+Alt+P", disabled: !hasDoc || !app.supportsFullscreen, onSelect: () => app.requestPresentationMode() },
-      { separator: true },
-      { header: "ページの整理・収集" },
-      ...(settings.bindingEnabled ? [{ label: "ページ役割(カバー・表紙・帯など)の一覧", icon: "label", disabled: !hasDoc, onSelect: () => rolesPanel.open() }] : []),
-      { label: "表示中のページを収集に追加", icon: "collect", disabled: !hasDoc, onSelect: () => collection.addCurrentPages([app.page]) },
-      { label: `ページ収集を表示(${collection.count}ページ)`, icon: "collect", onSelect: () => collectPanel.open() },
-      { separator: true },
-      { header: "補正・変換・出力" },
-      ...(compact("shOpenNative") ? [{ label: "Chrome標準で開く", icon: "open-native", disabled: !hasDoc && current.kind !== "url", onSelect: () => openNative() }] : []),
-      ...(!document.getElementById("shPrint").getClientRects().length ? [{ label: "印刷・PDF保存…", icon: "print", disabled: !hasDoc, onSelect: () => app.triggerPrinting() }] : []),
-      { label: "Chrome標準ビューアで開いて印刷", icon: "print", disabled: !hasDoc && current.kind !== "url", hint: "巨大なPDFで印刷が遅い・崩れる場合に", onSelect: () => openNativeForPrint() },
-      ...(settings.bindingEnabled
-        ? [{ label: "製本用PDF出力…", icon: "bind-output", disabled: !hasDoc, onSelect: () => bindDialog.open() }]
-        : []),
-      {
-        label: scanInMenu ? "スキャンの操作…" : "スキャンを整える…",
-        icon: "scan-split",
-        disabled: !hasDoc || !scanArranger.base || scanArranger.state === "busy",
-        hint: "スキャンした見開きを1ページずつに分けたり、紙の周りの余白(写真など)を除いたり、ばらした冊子を表紙から順に並べ替えたりします(画質は元のまま)",
-        onSelect: () => scanInMenu ? compactScanMenu.open() : scanDialog.open(),
-      },
-      {
-        label: "ほかの形式に変換して保存…",
-        icon: "file-zip",
-        disabled: !hasDoc,
-        hint: "画像(ZIP)・コミック(CBZ)・EPUB・テキストにして保存します",
-        onSelect: () => convertDialog.open(),
-      },
-      { separator: true },
-      { header: "設定・文書情報" },
-      ...(compact("shSource") && !document.getElementById("shSource").disabled ? [{ label: "元のリンク・ファイルの場所をコピー…", icon: "link", onSelect: () => sourceMenu.open(moreButton) }] : []),
-      { label: "ドキュメントのプロパティ", icon: "info", disabled: !hasDoc, onSelect: () => app.pdfDocumentProperties?.open() },
-      ...(settings.perfLog ? [{ label: "速度ログを表示", icon: "speed", disabled: !perf.done, onSelect: () => perf.render() }] : []),
-      { label: "詳細設定", icon: "settings", onSelect: () => chrome.runtime.openOptionsPage() },
+    const compact = id => {
+      const el = document.getElementById(id);
+      return !!el && !el.hidden && !el.getClientRects().length;
+    };
+    const scanInMenu = compact("shScan");
+    const sections = [
+      [t("mm2_sec_tools"), [
+        { label: t("mm2_tools"), icon: "layers", hint: t("mm2_tools_hint"), onSelect: () => toolHome.open() },
+        hasDoc && { label: t("mm2_region"), icon: "present", onSelect: () => regionCapture.start() },
+        {
+          label: scanInMenu ? t("mmScanActions") : t("mmScanCleanup"),
+          icon: "scan-split",
+          disabled: !hasDoc || !scanArranger.base || scanArranger.state === "busy",
+          hint: t("mm2_scan_hint"),
+          onSelect: () => (scanInMenu ? compactScanMenu.open() : scanDialog.open()),
+        },
+        { label: t("mm2_convert"), icon: "file-zip", disabled: !hasDoc, hint: t("mm2_convert_hint"), onSelect: () => convertDialog.open() },
+      ]],
+      [t("mm2_sec_view"), [
+        ...(compact("shViewMode") ? viewModeItems() : []),
+        compact("shBindDir") && { label: book.direction === "rtl" ? t("mmSwitchLtr") : t("mmSwitchRtl"), icon: "bind-ltr", disabled: !hasDoc, onSelect: () => changeDirection(book.direction === "rtl" ? "ltr" : "rtl") },
+        ...(compact("shFit") ? [{ label: t("tbFitPage"), icon: "fit-page-height", disabled: !hasDoc, onSelect: () => book.fitPageCentered() }, { label: t("tbFitWidth"), icon: "fit-page-width", disabled: !hasDoc, onSelect: () => (app.pdfViewer.currentScaleValue = "page-width") }] : []),
+        ...(compact("shZoomIn") ? [{ label: t("mmZoomIn"), icon: "add", disabled: !hasDoc, onSelect: () => app.zoomIn() }, { label: t("mmZoomOut"), icon: "remove", disabled: !hasDoc, onSelect: () => app.zoomOut() }] : []),
+        compact("shRotate") && { label: t("mmRotate"), icon: "rotate-ccw", disabled: !hasDoc, onSelect: () => rotateButton.open(moreButton) },
+        { label: t("mmFirstPage"), icon: "first-page", shortcut: "Home", disabled: !hasDoc, onSelect: () => (app.page = 1) },
+        { label: t("mmLastPage"), icon: "last-page", shortcut: "End", disabled: !hasDoc, onSelect: () => (app.page = app.pagesCount) },
+        {
+          label: handOn ? t("mm2_text_tool") : t("mm2_hand_tool"),
+          icon: handOn ? "text-cursor" : "hand",
+          disabled: !hasDoc,
+          onSelect: () => app.eventBus.dispatch("switchcursortool", { source: window, tool: handOn ? 0 : 1 }),
+        },
+        { label: t("mm2_present"), icon: "present", shortcut: "Ctrl+Alt+P", disabled: !hasDoc || !app.supportsFullscreen, onSelect: () => app.requestPresentationMode() },
+      ]],
+      [t("mm2_sec_pages"), [
+        { label: t("mm2_add_visible"), icon: "collect", disabled: !hasDoc, onSelect: () => collection.addCurrentPages([app.page]) },
+        compact("shCollect") && { label: t("mm2_collection", collection.count), icon: "collect", onSelect: () => collectPanel.open() },
+        settings.bindingEnabled && { label: t("mm2_roles"), icon: "label", disabled: !hasDoc, onSelect: () => rolesPanel.open() },
+      ]],
+      [t("mm2_sec_output"), [
+        compact("shPrint") && { label: t("mmPrint"), icon: "print", disabled: !hasDoc, onSelect: () => app.triggerPrinting() },
+        settings.bindingEnabled && compact("shBindOutput") && { label: t("mmBookletExport"), icon: "bind-output", disabled: !hasDoc, onSelect: () => bindDialog.open() },
+        compact("shOpenNative") && { label: t("hOpenNative"), icon: "open-native", disabled: !hasDoc && current.kind !== "url", onSelect: () => openNative() },
+        compact("shOpenNative") && { label: t("mmPrintNative"), icon: "print", disabled: !hasDoc && current.kind !== "url", hint: t("mmPrintNativeHint"), onSelect: () => openNativeForPrint() },
+      ]],
+      [t("mm2_sec_info"), [
+        compact("shSource") && !document.getElementById("shSource").disabled && { label: t("mmCopySource"), icon: "link", onSelect: () => sourceMenu.open(moreButton) },
+        { label: t("mm2_docprops"), icon: "info", disabled: !hasDoc, onSelect: () => app.pdfDocumentProperties?.open() },
+        settings.perfLog && { label: t("mmSpeedLog"), icon: "speed", disabled: !perf.done, onSelect: () => perf.render() },
+        { label: t("mm2_options"), icon: "settings", onSelect: () => chrome.runtime.openOptionsPage() },
+      ]],
     ];
+    const items = [];
+    for (const [header, list] of sections) {
+      const shown = list.filter(Boolean);
+      if (!shown.length) {
+        continue;
+      }
+      if (items.length) {
+        items.push({ separator: true });
+      }
+      items.push({ header }, ...shown);
+    }
+    return items;
   },
 });
 moreButton.addEventListener("click", () => moreMenu.toggle());
@@ -1246,6 +1277,37 @@ moreButton.addEventListener("click", () => moreMenu.toggle());
     toggle.classList.toggle("sh-pressed", !options.hidden);
   });
 }
+
+// ---------------------------------------------------------------------------
+// 0.19.3: 製本ビューアのダイアログ(ページ収集の編集画面・製本・PDFツールなど)の中のキー操作とホイールは、
+// 後ろのビューアに届けない。PDF.js はキー操作・ホイールを window で受け取るため、ダイアログの中で
+// 拡大縮小・スクロールすると、後ろの PDF まで拡大縮小・スクロールしてしまっていた。
+// (ダイアログ自身の処理は、この手前の要素で済んでいる)
+// ---------------------------------------------------------------------------
+const insideDialog = e => !!e.target?.closest?.("dialog[open]");
+document.addEventListener("keydown", e => {
+  if (!insideDialog(e)) {
+    return;
+  }
+  e.stopPropagation();
+  // PDF.js がふだん止めている Chrome 自体の拡大縮小・保存・開くも止める(コピー・貼り付けなどはそのまま)
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && ["+", "=", "-", "_", "0", ";", "s", "S", "o", "O"].includes(e.key)) {
+    e.preventDefault();
+  }
+});
+document.addEventListener(
+  "wheel",
+  e => {
+    if (!insideDialog(e)) {
+      return;
+    }
+    e.stopPropagation();
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault(); // Chrome 自体の拡大縮小をしない(拡大できる所は、その場所が自分で処理する)
+    }
+  },
+  { passive: false }
+);
 
 // ---------------------------------------------------------------------------
 // キーボードショートカット(Chrome 標準ビューアに合わせて追加するもの)
@@ -1379,14 +1441,14 @@ app.eventBus.on("documentloaded", () => {
 setupDropZone({
   onFile: file => {
     if (!file) {
-      toast.show("開けない種類のファイルです(PDF・EPUB・MOBI・AZW・AZW3・CBZ・CBR を開けます)", { kind: "error" });
+      toast.show(t("main_070"), { kind: "error" });
       return;
     }
     app.open({ url: URL.createObjectURL(file), originalUrl: encodeURIComponent(file.name) });
   },
   onUrl: async url => {
     if (/^(https?|file):/i.test(url)) {
-      if (!(await pageEditor.guard("別の PDF を開く"))) {
+      if (!(await pageEditor.guard(t("main_013")))) {
         return;
       }
       location.href = viewerUrlFor(url);
@@ -1433,6 +1495,13 @@ onSettingsChanged(next => {
 
 // サイドバーの開閉・ページの読み込み状態に応じた体裁
 app.eventBus.on("documentloaded", () => document.body.classList.add("sh-document-loaded"));
+// 0.19.1: ページの間の隙間を倍率に合わせる(100% 以上は 8px、縮小すると最小 2px)
+const updatePageGap = scale => {
+  const gap = Math.max(2, Math.min(8, Math.round(8 * (Number(scale) || 1))));
+  app.pdfViewer?.viewer?.style.setProperty("--sh-page-gap", `${gap}px`);
+};
+app.eventBus.on("scalechanging", ({ scale }) => updatePageGap(scale));
+app.eventBus.on("pagesinit", () => updatePageGap(app.pdfViewer.currentScale));
 
 // ---------------------------------------------------------------------------
 // 起動
@@ -1442,6 +1511,8 @@ await openInitial();
 // 開発時の確認用(テストから参照する)
 window.__seihonViewer = {
   app,
+  /** 0.19: PDF ツールの結果をビューアで開く(tool-kit.js) */
+  openPdf: openPdfInViewer,
   book,
   toolbar,
   annotations,

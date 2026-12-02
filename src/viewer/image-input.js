@@ -1,10 +1,11 @@
+import { t } from "../common/i18n.js";
 /** JPEG などの画像と複数ページ TIFF を表示順に PDF ページにする。 */
 async function* tiffPages(file, signal) {
   const worker = new Worker(new URL("./tiff-worker.js", import.meta.url), { type: "module" });
   const read = message => new Promise((resolve, reject) => {
     signal?.throwIfAborted();
     const stop = () => done(reject, signal.reason);
-    const timer = setTimeout(() => done(reject, new Error("TIFF の読み込みに時間がかかりすぎています。")), 90000);
+    const timer = setTimeout(() => done(reject, new Error(t("imageinput_001"))), 90000);
     function done(finish, value) {
       clearTimeout(timer);
       signal?.removeEventListener("abort", stop);
@@ -13,7 +14,7 @@ async function* tiffPages(file, signal) {
     }
     signal?.addEventListener("abort", stop, { once: true });
     worker.onmessage = ({ data }) => data.error ? done(reject, new Error(data.error)) : done(resolve, data);
-    worker.onerror = () => done(reject, new Error("TIFF の読み込みに失敗しました。"));
+    worker.onerror = () => done(reject, new Error(t("imageinput_002")));
     worker.postMessage(message);
   });
   try {
@@ -63,7 +64,7 @@ export async function imagesToPdf(files, size, progress, signal) {
     try {
       for await (const { blob, index, count } of imagePages(file, signal)) {
         signal?.throwIfAborted();
-        progress(i + 1, files.length, count > 1 ? `（${index + 1} / ${count} ページ）` : "");
+        progress(i + 1, files.length, count > 1 ? t("imageinput_003", index + 1, count) : "");
         const image = await doc.embedPng(await blob.arrayBuffer());
         const imageScale = Math.min(0.75, 14400 / Math.max(image.width, image.height));
         const paper = size === "a4" ? [595.28, 841.89] : [image.width * imageScale, image.height * imageScale];
@@ -73,7 +74,7 @@ export async function imagesToPdf(files, size, progress, signal) {
       }
     } catch (e) {
       signal?.throwIfAborted();
-      throw new Error(`${file.name} を読み込めませんでした。${e.message || ""}`, { cause: e });
+      throw new Error(t("imageinput_004", file.name, e.message || ""), { cause: e });
     }
   }
   return new Blob([await doc.save()], { type: "application/pdf" });

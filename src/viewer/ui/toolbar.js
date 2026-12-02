@@ -8,6 +8,7 @@
 
 import { setIcon } from "../icons.js";
 
+import { t } from "../../common/i18n.js";
 const MIN_ZOOM = 10; // %
 const MAX_ZOOM = 1000; // %
 
@@ -226,7 +227,7 @@ export class Toolbar {
 
   setNextFit(fit) {
     this.nextFit = fit;
-    const label = fit === "page-fit" ? "ページに合わせる" : "幅に合わせる";
+    const label = fit === "page-fit" ? t("tbFitPage") : t("tbFitWidth");
     setIcon(this.fitButton, fit === "page-fit" ? "fit-page-height" : "fit-page-width");
     this.fitButton.title = `${label} (Ctrl+\\)`;
     this.fitButton.setAttribute("aria-label", label);
@@ -258,9 +259,9 @@ export class Toolbar {
     input.id = "shTitleInput";
     input.className = "sh-title-input";
     input.value = this.getTitleOverride() ?? original;
-    input.placeholder = original || "名前";
-    input.setAttribute("aria-label", "文書の名前(保存すると PDF の題名になります)");
-    input.title = "Enter で決定・Esc でやめる(空にすると元の名前に戻します)";
+    input.placeholder = original || t("tbName");
+    input.setAttribute("aria-label", t("tbDocNameLabel"));
+    input.title = t("tbRenameTip");
     input.spellcheck = false;
     input.autocomplete = "off";
     this.renameInput = input;
@@ -335,8 +336,8 @@ export class Toolbar {
     const override = this.getTitleOverride();
     const shown = override ?? (title || filename || app._title || "").trim();
     this.titleEl.textContent = shown;
-    const hint = app.pdfDocument && this.onRename ? "\nクリックで名前を変更" : "";
-    const detail = override ? `${shown}(名前を変更)\n${filename}` : filename && title ? `${title}\n${filename}` : shown;
+    const hint = app.pdfDocument && this.onRename ? t("tbClickToRename") : "";
+    const detail = override ? t("tbRenamedDetail", shown, filename) : filename && title ? `${title}\n${filename}` : shown;
     this.titleEl.title = `${detail}${hint}`;
   }
 }

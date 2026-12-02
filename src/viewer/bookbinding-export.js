@@ -10,8 +10,9 @@
  */
 
 import { blankPdfBytes, editedDocumentBytes, loadPdfFromBytes } from "./page-export.js";
-import { imposition, sheetSides } from "./bookbinding.js";
+import { imposition, placeInCell, sheetSides } from "./bookbinding.js";
 import { applyRasterTone, chooseRasterEncoding, inkStats, normalizeToneLevel } from "./raster-tone.js";
+import { t } from "../common/i18n.js";
 
 let libPromise = null;
 function pdfLib() {
@@ -54,7 +55,7 @@ async function encodeRaster(canvas, stats) {
   if (chooseRasterEncoding(stats) === "png") {
     const png = await canvasBlob(canvas, "image/png");
     if (!png) {
-      throw new Error("ページを画像にできませんでした");
+      throw new Error(t("bookbindin_097"));
     }
     if (png.size <= PNG_DIRECT_LIMIT) {
       return { kind: "png", bytes: new Uint8Array(await png.arrayBuffer()) };
@@ -68,7 +69,7 @@ async function encodeRaster(canvas, stats) {
   }
   const jpeg = await canvasBlob(canvas, "image/jpeg", JPEG_QUALITY);
   if (!jpeg) {
-    throw new Error("ページを画像にできませんでした");
+    throw new Error(t("bookbindin_097"));
   }
   return { kind: "jpeg", bytes: new Uint8Array(await jpeg.arrayBuffer()) };
 }
@@ -88,7 +89,7 @@ async function extractInOrder(doc, order, edited = null) {
     { document: blankPdfBytes(), pageIndices: [order.length] },
   ]);
   if (!bytes?.length) {
-    throw new Error("ページを抜き出せませんでした");
+    throw new Error(t("bookbindin_098"));
   }
   const { PDFDocument } = await pdfLib();
   const pdf = await PDFDocument.load(bytes, { updateMetadata: false });
@@ -96,7 +97,7 @@ async function extractInOrder(doc, order, edited = null) {
   // pdf-lib 1.17.1 は removePage の後にページの一覧を作り直さないため、ここで作り直させる
   pdf.pageCache?.invalidate?.();
   if (pdf.getPages().length !== order.length) {
-    throw new Error("ページの抜き出しに失敗しました");
+    throw new Error(t("bookbindin_099"));
   }
   return pdf;
 }
@@ -192,8 +193,8 @@ async function flattenAnnotations(pdf) {
 
 function setMetadata(pdf, title) {
   pdf.setTitle(title);
-  pdf.setCreator("製本ビューア");
-  pdf.setProducer("製本ビューア(pdf-lib)");
+  pdf.setCreator(t("extShortName"));
+  pdf.setProducer(t("bookbindin_100"));
   pdf.setCreationDate(new Date());
   pdf.setModificationDate(new Date());
 }
@@ -216,7 +217,7 @@ export async function rasterizePdf(bytes, { dpi, tone = "none", progress }) {
   const count = doc.numPages;
   try {
     for (let i = 1; i <= count; i++) {
-      progress?.(`ページを画像にしています…(${i}/${count})`);
+      progress?.(t("bookbindin_101", i, count));
       const page = await doc.getPage(i);
       const vp = page.getViewport({ scale: 1 });
       const pixels = rasterPixels(vp.width, vp.height, dpi);
@@ -265,7 +266,13 @@ export async function rasterizePdf(bytes, { dpi, tone = "none", progress }) {
  * @param {{width:number,height:number,label:string}} o.paper 用紙(横向き)
  * @param {"short"|"long"} o.duplex 両面の綴じ方向
  * @param {"separate"|"append"|"none"} o.obiOutput 付属の出力
- * @param {{book:string, imposed:string, obi:string}} o.fileNames
+ * @param {{book:string, imposed:string, obi:string, front?:string, back?:string}} o.fileNames
+ * @param {number} [o.signatureSheets] 分冊: 1冊あたりの用紙の枚数(0 = 1冊)
+ * @param {boolean} [o.manualDuplex] 手動両面: 表面だけ・裏面だけの2ファイル("imposed-front" / "imposed-back")に分ける
+ * @param {boolean} [o.reverseBacks] 手動両面で、裏面の並びを逆順にする
+ * @param {boolean} [o.foldMarks] 表面の折り目に短い印を入れる(分冊のときは冊の番号も)
+ * @param {boolean} [o.onlyFirstSheet] 試し刷り: 用紙1枚目(表+裏)だけ作る。付属は作らない
+ * @param {number} [o.gutterMm] 綴じ代(mm)。折り目側に余白を取り、ページをその分縮めて外へ寄せる
  * @param {(message:string) => void} [o.progress]
  * @param {boolean} [o.includeEdits] 書き込み・フォームの入力を反映する(初期値 true。パスワード付きの PDF では false)
  * @param {{dpi:number, tone?:"none"|"standard"|"strong"}|null} [o.rasterize] 0.9: 「印刷互換性重視」で出すとき、1面まるごとを dpi の画像にする
@@ -275,11 +282,11 @@ export async function buildBookbindingFiles(o) {
   const { doc, plan, refSize, impose, direction, paper, duplex, obiOutput, fileNames, includeEdits = true } = o;
   const progress = o.progress || (() => {});
   const lib = await pdfLib();
-  const { PDFDocument, degrees, Duplex, PrintScaling } = lib;
+  const { PDFDocument, degrees, Duplex, PrintScaling, rgb, StandardFonts, pushGraphicsState, popGraphicsState, rectangle, clip, endPath } = lib;
   const files = [];
 
   // ---- 1. 本体(最初のページ + 本文 + 最後のページ)を読む順に並べ、白紙を入れる ----
-  progress("ページを並べています…");
+  progress(t("bookbindin_102"));
   const edited = includeEdits ? await editedDocumentBytes(doc) : null;
   const order = plan.sequence.filter(s => s.kind === "page").map(s => s.pageIndex);
   const book = await extractInOrder(doc, order, edited);
@@ -289,125 +296,199 @@ export async function buildBookbindingFiles(o) {
     }
   });
   if (book.getPageCount() !== plan.N) {
-    throw new Error(`ページ数が合いません(${book.getPageCount()} / ${plan.N})`);
+    throw new Error(t("bookbindin_103", book.getPageCount(), plan.N));
   }
 
   // ---- 付属(表紙・裏表紙・帯・折り返し・しおり) ----
+  // 試し刷り(onlyFirstSheet)では付属を作らない。手動両面では「同梱」ができないので別ファイルにする
+  const testOnly = !!(impose && o.onlyFirstSheet);
+  const manualDuplex = !!(impose && o.manualDuplex);
+  const effObiOutput = manualDuplex && obiOutput === "append" ? "separate" : obiOutput;
   let obiPdf = null;
-  if (plan.obi.length && obiOutput !== "none") {
-    progress("付属のページを抜き出しています…");
+  if (plan.obi.length && effObiOutput !== "none" && !testOnly) {
+    progress(t("bookbindin_104"));
     obiPdf = await extractInOrder(doc, plan.obi, edited);
   }
 
-  let main;
-  let mainKind;
+  /** @type {Array<{pdf:any, kind:string, name:string, duplexMode?:string}>} */
+  const outputs = [];
   if (!impose) {
-    main = book;
-    mainKind = "book";
+    outputs.push({ pdf: book, kind: "book", name: fileNames.book });
   } else {
     // ---- 2. 面付け ----
-    progress("面付けしています…");
+    progress(t("bookbindin_105"));
     await flattenAnnotations(book);
-    main = await PDFDocument.create();
     const pages = book.getPages();
     const blank = new Set(plan.sequence.map((s, i) => (s.kind === "blank" ? i : -1)).filter(i => i >= 0));
-    const embedded = new Map();
-    for (let i = 0; i < pages.length; i++) {
-      if (blank.has(i)) {
-        continue;
-      }
-      const page = pages[i];
-      const box = page.getCropBox();
-      try {
-        const [emb] = await main.embedPages([page], [
-          { left: box.x, bottom: box.y, right: box.x + box.width, top: box.y + box.height },
-        ]);
-        embedded.set(i, { emb, box, rotate: ((page.getRotation().angle % 360) + 360) % 360 });
-      } catch (e) {
-        // 中身の無いページなどは白紙として扱う
-        console.warn("[製本ビューア] ページを配置できませんでした", i + 1, e);
-      }
-    }
     const W = paper.width;
     const H = paper.height;
-    const draw = (sheet, position, cellIndex, extraRotate) => {
-      const item = embedded.get(position - 1);
-      if (!item) {
-        return;
-      }
-      const { emb, box } = item;
-      const rot = (item.rotate + extraRotate) % 360;
-      const w = box.width;
-      const h = box.height;
-      const dw = rot % 180 ? h : w;
-      const dh = rot % 180 ? w : h;
-      const cellW = W / 2;
-      const s = Math.min(cellW / dw, H / dh);
-      const X = cellIndex * cellW + (cellW - dw * s) / 2;
-      const Y = (H - dh * s) / 2;
-      // pdf-lib の rotate は左下を中心に反時計回り。表示上の回転(時計回り)に合わせて位置を補正する
-      let x = X;
-      let y = Y;
-      let r = 0;
-      if (rot === 90) {
-        y = Y + w * s;
-        r = -90;
-      } else if (rot === 180) {
-        x = X + w * s;
-        y = Y + h * s;
-        r = 180;
-      } else if (rot === 270) {
-        x = X + h * s;
-        r = 90;
-      }
-      sheet.drawPage(emb, { x, y, xScale: s, yScale: s, rotate: degrees(r) });
-    };
-    const sheets = imposition(plan.N, direction);
-    for (const sheet of sheets) {
-      const sides = sheetSides(sheet, duplex);
-      const f = main.addPage([W, H]);
-      draw(f, sides.front[0], 0, 0);
-      draw(f, sides.front[1], 1, 0);
-      const b = main.addPage([W, H]);
-      // 長辺とじでは、裏面を左右入れ替えて180度回して作る(プレビューと同じ並び)
-      draw(b, sides.back[0], 0, sides.backRotate);
-      draw(b, sides.back[1], 1, sides.backRotate);
+    // 綴じ代(折り目側の余白)。0 なら従来どおり
+    const gutter = Math.max(0, Number(o.gutterMm) || 0) * 72 / 25.4;
+    const signatureSheets = Math.max(0, Math.floor(Number(o.signatureSheets) || 0));
+    let sheets = imposition(plan.N, direction, { signatureSheets });
+    if (testOnly) {
+      sheets = sheets.slice(0, 1);
     }
-    // 印刷の設定の目安(対応している印刷画面では、この設定が初期値になる)
-    const prefs = main.catalog.getOrCreateViewerPreferences();
-    prefs.setDuplex(duplex === "long" ? Duplex.DuplexFlipLongEdge : Duplex.DuplexFlipShortEdge);
-    prefs.setPrintScaling(PrintScaling.None);
-    mainKind = "imposed";
+    const sidesOf = sheets.map(sheet => sheetSides(sheet, duplex));
+    const gray = rgb(0.5, 0.5, 0.5);
+    const markLen = (6 * 72) / 25.4;
+
+    // 指定の面(front / back)だけを持つ(または表裏を交互に持つ "both")PDF を作る
+    const makeImposed = async which => {
+      const main = await PDFDocument.create();
+      // 使うページだけを部品として取り込む(部品は文書ごとに取り込む必要がある)
+      const needed = new Set();
+      for (const sd of sidesOf) {
+        if (which !== "back") {
+          sd.front.forEach(p => needed.add(p - 1));
+        }
+        if (which !== "front") {
+          sd.back.forEach(p => needed.add(p - 1));
+        }
+      }
+      const embedded = new Map();
+      for (const i of needed) {
+        if (blank.has(i) || !pages[i]) {
+          continue;
+        }
+        const page = pages[i];
+        const box = page.getCropBox();
+        try {
+          const [emb] = await main.embedPages([page], [
+            { left: box.x, bottom: box.y, right: box.x + box.width, top: box.y + box.height },
+          ]);
+          embedded.set(i, { emb, box, rotate: ((page.getRotation().angle % 360) + 360) % 360 });
+        } catch (e) {
+          // 中身の無いページなどは白紙として扱う
+          console.warn("[製本ビューア] ページを配置できませんでした", i + 1, e);
+        }
+      }
+      const draw = (sheet, position, cellIndex, extraRotate) => {
+        const item = embedded.get(position - 1);
+        if (!item) {
+          return;
+        }
+        const { emb, box } = item;
+        const rot = (item.rotate + extraRotate) % 360;
+        const w = box.width;
+        const h = box.height;
+        const dw = rot % 180 ? h : w;
+        const dh = rot % 180 ? w : h;
+        const halfW = W / 2;
+        // 折り目の側(左の枠は右端、右の枠は左端)に綴じ代を取る
+        const cellW = halfW - gutter;
+        const cellX = cellIndex * halfW + (cellIndex === 0 ? 0 : gutter);
+        const place = placeInCell(dw, dh, cellW, H, o.fit || "fit");
+        const s = place.s;
+        const X = cellX + place.x;
+        const Y = place.y;
+        // pdf-lib の rotate は左下を中心に反時計回り。表示上の回転(時計回り)に合わせて位置を補正する
+        let x = X;
+        let y = Y;
+        let r = 0;
+        if (rot === 90) {
+          y = Y + w * s;
+          r = -90;
+        } else if (rot === 180) {
+          x = X + w * s;
+          y = Y + h * s;
+          r = 180;
+        } else if (rot === 270) {
+          x = X + h * s;
+          r = 90;
+        }
+        if (place.clip) {
+          // 枠からはみ出す分は切る(隣のページや折り目にかからないように)
+          sheet.pushOperators(pushGraphicsState(), rectangle(cellX, 0, cellW, H), clip(), endPath());
+          sheet.drawPage(emb, { x, y, xScale: s, yScale: s, rotate: degrees(r) });
+          sheet.pushOperators(popGraphicsState());
+        } else {
+          sheet.drawPage(emb, { x, y, xScale: s, yScale: s, rotate: degrees(r) });
+        }
+      };
+      const font = o.foldMarks && signatureSheets > 0 ? await main.embedFont(StandardFonts.Helvetica) : null;
+      const drawFoldMarks = (page, sheet) => {
+        const line = (y1, y2) => page.drawLine({ start: { x: W / 2, y: y1 }, end: { x: W / 2, y: y2 }, thickness: 0.3, color: gray });
+        line(H, H - markLen);
+        line(0, markLen);
+        // 分冊: 各冊の最初の用紙の、下の折り目の印の脇に冊の番号を小さく入れる
+        if (font && sheet.sheetInSignature === 1) {
+          page.drawText(String(sheet.signature), { x: W / 2 + 2, y: markLen + 1.5, size: 6, font, color: gray });
+        }
+      };
+      let order = sheets.map((_, i) => i);
+      if (which === "back" && o.reverseBacks) {
+        order = order.reverse();
+      }
+      for (const i of order) {
+        const sheet = sheets[i];
+        const sides = sidesOf[i];
+        if (which !== "back") {
+          const f = main.addPage([W, H]);
+          draw(f, sides.front[0], 0, 0);
+          draw(f, sides.front[1], 1, 0);
+          if (o.foldMarks) {
+            drawFoldMarks(f, sheet);
+          }
+        }
+        if (which !== "front") {
+          const b = main.addPage([W, H]);
+          // 長辺とじでは、裏面を左右入れ替えて180度回して作る(プレビューと同じ並び)
+          draw(b, sides.back[0], 0, sides.backRotate);
+          draw(b, sides.back[1], 1, sides.backRotate);
+        }
+      }
+      // 印刷の設定の目安(対応している印刷画面では、この設定が初期値になる)
+      const prefs = main.catalog.getOrCreateViewerPreferences();
+      prefs.setDuplex(which === "both" ? (duplex === "long" ? Duplex.DuplexFlipLongEdge : Duplex.DuplexFlipShortEdge) : Duplex.Simplex);
+      prefs.setPrintScaling(PrintScaling.None);
+      return main;
+    };
+
+    if (manualDuplex) {
+      const base = fileNames.imposed || "imposed.pdf";
+      const frontName = fileNames.front || base.replace(/(\.pdf)?$/i, "_front.pdf");
+      const backName = fileNames.back || base.replace(/(\.pdf)?$/i, "_back.pdf");
+      outputs.push({ pdf: await makeImposed("front"), kind: "imposed-front", name: frontName, duplexMode: "simplex" });
+      outputs.push({ pdf: await makeImposed("back"), kind: "imposed-back", name: backName, duplexMode: "simplex" });
+    } else {
+      outputs.push({ pdf: await makeImposed("both"), kind: "imposed", name: fileNames.imposed, duplexMode: "duplex" });
+    }
   }
 
   // ---- 3. 付属を本体の後ろに同梱する場合 ----
-  if (obiPdf && obiOutput === "append") {
+  if (obiPdf && effObiOutput === "append") {
+    const main = outputs[0].pdf;
     const copied = await main.copyPages(obiPdf, obiPdf.getPageIndices());
     for (const p of copied) {
       main.addPage(p);
     }
   }
 
-  progress("保存しています…");
-  if (o.rasterize) {
-    // 0.9: 印刷互換性重視。でき上がった面(印刷用紙まるごと)を画像にして載せ直す
-    progress("印刷用にページを画像にしています…");
-    const bytes = await main.save({ useObjectStreams: false });
-    main = await rasterizePdf(bytes, { dpi: o.rasterize.dpi, tone: o.rasterize.tone, progress });
-    // 文書を作り直したので、印刷の設定(倍率100%・面付け版は両面の向き)を付け直す
-    const rasterPrefs = main.catalog.getOrCreateViewerPreferences();
-    rasterPrefs.setPrintScaling(PrintScaling.None);
-    if (mainKind === "imposed") {
-      rasterPrefs.setDuplex(duplex === "long" ? Duplex.DuplexFlipLongEdge : Duplex.DuplexFlipShortEdge);
+  for (const out of outputs) {
+    let main = out.pdf;
+    progress(t("bookbindin_073"));
+    if (o.rasterize) {
+      // 0.9: 印刷互換性重視。でき上がった面(印刷用紙まるごと)を画像にして載せ直す
+      progress(t("bookbindin_106"));
+      const bytes = await main.save({ useObjectStreams: false });
+      main = await rasterizePdf(bytes, { dpi: o.rasterize.dpi, tone: o.rasterize.tone, progress });
+      // 文書を作り直したので、印刷の設定(倍率100%・面付け版は両面の向き)を付け直す
+      const rasterPrefs = main.catalog.getOrCreateViewerPreferences();
+      rasterPrefs.setPrintScaling(PrintScaling.None);
+      if (out.duplexMode === "duplex") {
+        rasterPrefs.setDuplex(duplex === "long" ? Duplex.DuplexFlipLongEdge : Duplex.DuplexFlipShortEdge);
+      } else if (out.duplexMode === "simplex") {
+        rasterPrefs.setDuplex(Duplex.Simplex);
+      }
     }
+    setMetadata(main, out.name.replace(/\.pdf$/i, ""));
+    files.push({ kind: out.kind, fileName: out.name, bytes: await main.save({ useObjectStreams: true }), pages: main.getPageCount() });
   }
-  const mainName = mainKind === "imposed" ? fileNames.imposed : fileNames.book;
-  setMetadata(main, mainName.replace(/\.pdf$/i, ""));
-  files.push({ kind: mainKind, fileName: mainName, bytes: await main.save({ useObjectStreams: true }), pages: main.getPageCount() });
-  if (obiPdf && obiOutput === "separate") {
+  if (obiPdf && effObiOutput === "separate") {
     let obiOut = obiPdf;
     if (o.rasterize) {
-      progress("付属のページを画像にしています…");
+      progress(t("bookbindin_107"));
       obiOut = await rasterizePdf(await obiPdf.save({ useObjectStreams: false }), { dpi: o.rasterize.dpi, tone: o.rasterize.tone, progress });
       obiOut.catalog.getOrCreateViewerPreferences().setPrintScaling(PrintScaling.None);
     }

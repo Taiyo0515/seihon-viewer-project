@@ -22,6 +22,7 @@ import { sourceIndex, viewPageCount, viewPageNumber } from "./page-map.js";
 import { BUILTIN_ROLES, isBuiltinRole, normalizeRoleItems, roleItemLabel, roleItemShort } from "../common/role-items.js";
 import { setCustomAccessoryRoles } from "./bookbinding.js";
 
+import { t } from "../common/i18n.js";
 /**
  * 役割の一覧(0.5 から、詳細設定で項目を追加・削除・非表示にできるため、applyRoleItems で中身を入れ替える)。
  * ほかのファイルはこの配列・表をそのまま参照する(入れ替えても同じオブジェクト)。
@@ -234,7 +235,7 @@ export class PageRoles {
           await deleteRoles(this.key);
         }
       } catch (e) {
-        this.toast.show(`ページ役割を保存できませんでした: ${e.message || e}`, { kind: "error" });
+        this.toast.show(t("rlSaveFailed", e.message || e), { kind: "error" });
       }
     });
   }
@@ -333,7 +334,7 @@ export class PageRoles {
         return;
       }
     } catch (e) {
-      this.toast.show(`ページ役割を保存できませんでした: ${e.message || e}`, { kind: "error" });
+      this.toast.show(t("rlSaveFailed", e.message || e), { kind: "error" });
       return;
     }
     const key = this.key;
@@ -357,14 +358,14 @@ export class PageRoles {
         await deleteRoles(key);
       }
     } catch (e) {
-      this.toast.show(`ページ役割を保存できませんでした: ${e.message || e}`, { kind: "error" });
+      this.toast.show(t("rlSaveFailed", e.message || e), { kind: "error" });
       return;
     }
     if (quiet) {
       return;
     }
-    const what = items.length === 1 ? `${items[0].n}ページ目` : `${items.length}ページ`;
-    this.toast.show(roleId ? `${what}を「${ROLE_LABEL[roleId]}」にしました` : `${what}の役割を外しました`, { duration: 2500 });
+    const what = items.length === 1 ? t("rlPageN", items[0].n) : t("rlNPages", items.length);
+    this.toast.show(roleId ? t("rlSetTo", what, ROLE_LABEL[roleId]) : t("rlCleared", what), { duration: 2500 });
   }
 
   /**
@@ -418,7 +419,7 @@ export class PageRoles {
       }
       badge.dataset.role = role;
       badge.textContent = ROLE_SHORT[role];
-      badge.title = `ページ役割: ${ROLE_LABEL[role]}`;
+      badge.title = t("cmPageRole", ROLE_LABEL[role]);
     }
   }
 }

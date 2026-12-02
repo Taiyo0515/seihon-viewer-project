@@ -1,11 +1,12 @@
 import { baseName, sanitizeFileName, saveBlobAs } from "../../common/files.js";
 import { loadPdfFromBytes } from "../page-export.js";
 import { comparePage, comparisonPdf, disposeCanvas, fitSignature, redactPdf, renderReviewPage, signedPdf } from "../pdf-review.js";
+import { t } from "../../common/i18n.js";
 
 export const REVIEW_TOOLS = [
-  { id: "compare", title: "PDFを比較", description: "同じページ番号の見た目を比べて違いを色で表示", category: "編集" },
-  { id: "redact", title: "墨消し", description: "指定範囲を黒く塗り、元の情報を取り除いて保存", category: "編集" },
-  { id: "sign", title: "手書きサイン", description: "手書きしたサインをページに配置", category: "編集" },
+  { id: "compare", title: t("reviewtool_001"), description: t("reviewtool_002"), category: t("kitcat_review") },
+  { id: "redact", title: t("reviewtool_003"), description: t("reviewtool_004"), category: t("kitcat_security") },
+  { id: "sign", title: t("reviewtool_005"), description: t("reviewtool_006"), category: t("kitcat_edit") },
 ];
 const elements = (container, selector) => [...container.querySelectorAll(selector)];
 function point(event, canvas) {
@@ -59,48 +60,23 @@ function setupInk(pad, onInk) {
 
 export function runReviewTool(id) {
   const tool = REVIEW_TOOLS.find(item => item.id === id);
-  if (!tool) { throw new Error("未対応のツールです"); }
+  if (!tool) { throw new Error(t("pdftools_063")); }
   if (document.getElementById("shReviewTool")?.open) { return; }
   const comparing = id === "compare", signing = id === "sign";
   const dialog = document.createElement("dialog");
   dialog.id = "shReviewTool";
   dialog.className = "sh-dialog sh-review-dialog";
   dialog.setAttribute("aria-labelledby", "shReviewTitle");
-  dialog.innerHTML = `
-    <header><h2 id="shReviewTitle"></h2><button class="sh-btn" data-close>閉じる</button></header>
-    <div class="sh-review-layout">
-      <aside>
-        <div data-files></div>
-        <label data-mode-label>表示<select data-mode>
-          <option value="diff">差分を表示</option><option value="first">変更前</option><option value="second">変更後</option>
-        </select></label>
-        <p data-help></p>
-        <div data-ink-box><label>ここにサインを書く</label><canvas width="640" height="200" data-ink aria-label="手書きサイン用の入力面"></canvas>
-          <button class="sh-btn" data-clear>サインを書き直す</button></div>
-        <button class="sh-btn" data-undo>直前の範囲を取り消す</button>
-        <button class="sh-btn" data-next-diff>次の違いを探す</button>
-      </aside>
-      <section class="sh-review-work">
-        <div class="sh-review-nav">
-          <button class="sh-btn" data-step="-1" aria-label="前のページ">前へ</button>
-          <input type="number" min="1" step="1" value="1" data-page aria-label="ページ番号"><span data-count> / 0</span>
-          <button class="sh-btn" data-step="1" aria-label="次のページ">次へ</button>
-          <label>表示倍率 <select data-zoom><option value="fit">全体</option><option value="width">幅に合わせる</option><option value="2">幅の2倍</option></select></label>
-        </div>
-        <div class="sh-review-stage"><div class="sh-review-paper" hidden><canvas data-page-preview></canvas>
-          <canvas data-overlay aria-label="ページ上の対象範囲をドラッグで指定"></canvas></div></div>
-      </section>
-    </div>
-    <footer><p role="status"></p><button class="sh-btn sh-btn-primary" data-run></button></footer>`;
+  dialog.innerHTML = t("reviewtool_007");
   const q = selector => dialog.querySelector(selector);
   q("h2").textContent = tool.title;
   q("[data-mode-label]").hidden = !comparing;
   q("[data-ink-box]").hidden = !signing;
   q("[data-undo]").hidden = comparing;
   q("[data-next-diff]").hidden = !comparing;
-  q("[data-help]").textContent = comparing ? "変更後に濃くなった箇所は青、薄くなった箇所は赤で表示します。小さな色の差は除きます。"
-    : signing ? "サインを書いてから、ページ上で配置する範囲をドラッグしてください。手書きの画像を配置します。電子証明書による署名には対応していません。"
-    : "ページ上で墨消しする範囲をドラッグしてください。保存時に全ページを画像化し、隠した内容や元の文字・フォーム・添付ファイルを取り除きます。";
+  q("[data-help]").textContent = comparing ? t("reviewtool_008")
+    : signing ? t("reviewtool_009")
+    : t("reviewtool_010");
   const docs = [null, null], names = ["", ""], loadIds = [0, 0], loading = [false, false];
   const regions = [];
   const status = q('[role="status"]'), nav = q("[data-page]"), paper = q(".sh-review-paper");
@@ -126,7 +102,7 @@ export function runReviewTool(id) {
       button.disabled = busy || !ready() || dest < 1 || dest > count();
     }
     run.disabled = busy || !ready() || (!comparing && !regions.length) || (signing && !ink);
-    run.textContent = prepared ? "保存先を選ぶ…" : comparing ? "差分PDFを作成" : "PDFを作成";
+    run.textContent = prepared ? t("outputdial_011") : comparing ? t("reviewtool_011") : t("reviewtool_012");
   }
   function invalidate() { prepared = null; refresh(); }
   function layout() {
@@ -164,7 +140,7 @@ export function runReviewTool(id) {
     refresh();
     if (!ready()) { drawing = false; return; }
     const pair = [...docs], mode = q("[data-mode]").value;
-    status.textContent = "ページを表示しています…";
+    status.textContent = t("reviewtool_013");
     renderQueue = renderQueue.then(async () => {
       if (!live(seq)) { return; }
       let rendered;
@@ -173,7 +149,7 @@ export function runReviewTool(id) {
           rendered = await comparePage(pair[0], pair[1], n);
         } else {
           const doc = comparing && mode === "second" ? pair[1] : pair[0];
-          if (n > doc.numPages) { status.textContent = "この文書に対応するページはありません"; return; }
+          if (n > doc.numPages) { status.textContent = t("reviewtool_014"); return; }
           rendered = await renderReviewPage(doc, n, { scale: 3 });
         }
         if (!live(seq)) { return; }
@@ -184,9 +160,9 @@ export function runReviewTool(id) {
         rendered.canvas = null;
         paper.hidden = false; layout(); drawRegions();
         if (comparing && mode === "diff") {
-          status.textContent = rendered.added ? "追加されたページ" : rendered.removed ? "削除されたページ"
-            : rendered.changed ? `違いあり（ページ面積の${(100 * rendered.ratio).toFixed(2)}%）` : "見た目の違いはありません";
-        } else { status.textContent = comparing ? "" : `指定した範囲：全体で${regions.length}件`; }
+          status.textContent = rendered.added ? t("reviewtool_015") : rendered.removed ? t("reviewtool_016")
+            : rendered.changed ? t("reviewtool_017", (100 * rendered.ratio).toFixed(2)) : t("reviewtool_018");
+        } else { status.textContent = comparing ? "" : t("reviewtool_019", regions.length); }
       } catch (e) { if (live(seq)) { status.textContent = e.message; } }
       finally { disposeCanvas(rendered?.canvas); if (live(seq)) { drawing = false; refresh(); } }
     });
@@ -199,21 +175,21 @@ export function runReviewTool(id) {
     const oldJobs = renderQueue;
     if (previous) { oldJobs.finally(() => previous.loadingTask.destroy()).catch(() => {}); }
     regions.length = 0; page = 1; invalidate(); drawPage();
-    status.textContent = "PDFを読み込んでいます…";
+    status.textContent = t("formdesign_016");
     try {
       const doc = await loadPdfFromBytes(new Uint8Array(await file.arrayBuffer()));
       if (!dialog.open || seq !== loadIds[index]) { await doc.loadingTask.destroy(); return; }
       docs[index] = doc; names[index] = file.name;
-      status.textContent = comparing && !docs[1 - index] ? "比較するもう1つのPDFを選んでください" : "";
+      status.textContent = comparing && !docs[1 - index] ? t("reviewtool_020") : "";
     } catch (err) {
-      if (seq === loadIds[index] && dialog.open) { status.textContent = err.name === "PasswordException" ? "保護を解除したPDFを選んでください" : "PDFを読み込めませんでした"; }
+      if (seq === loadIds[index] && dialog.open) { status.textContent = err.name === "PasswordException" ? t("extractass_018") : t("reviewtool_021"); }
     } finally {
       if (dialog.open && seq === loadIds[index]) { loading[index] = false; drawPage(); }
     }
   }
   for (let i = 0; i < (comparing ? 2 : 1); i++) {
     const label = document.createElement("label");
-    label.textContent = comparing ? ["変更前のPDF", "変更後のPDF"][i] : "対象のPDF";
+    label.textContent = comparing ? [t("reviewtool_022"), t("reviewtool_023")][i] : t("reviewtool_024");
     const picker = document.createElement("input");
     picker.type = "file"; picker.accept = ".pdf,application/pdf";
     picker.onchange = () => replaceFile(i, picker.files[0]);
@@ -241,7 +217,7 @@ export function runReviewTool(id) {
   };
   overlay.onpointerdown = event => {
     if (busy || comparing || drawing || pointer !== null || event.button !== 0) { return; }
-    if (signing && !ink) { status.textContent = "先にサインを入力してください"; return; }
+    if (signing && !ink) { status.textContent = t("reviewtool_025"); return; }
     event.preventDefault();
     pointer = event.pointerId; overlay.setPointerCapture(pointer);
     anchor = point(event, overlay);
@@ -258,7 +234,7 @@ export function runReviewTool(id) {
     overlay.onpointermove(event);
     if (draft && draft.w * overlay.clientWidth >= 3 && draft.h * overlay.clientHeight >= 3) { regions.push(draft); }
     pointer = null; draft = anchor = null;
-    drawRegions(); invalidate(); status.textContent = `指定した範囲：全体で${regions.length}件`;
+    drawRegions(); invalidate(); status.textContent = t("reviewtool_019", regions.length);
   };
   overlay.onpointercancel = () => { pointer = null; draft = anchor = null; drawRegions(); };
   overlay.style.touchAction = comparing ? "pan-x pan-y" : "none";
@@ -269,7 +245,7 @@ export function runReviewTool(id) {
     const progress = msg => { if (!controller.signal.aborted) { status.textContent = msg; } };
     jobPromise = (async () => {
       try { await renderQueue; controller.signal.throwIfAborted(); await task(progress, controller.signal); }
-      catch (error) { if (!controller.signal.aborted) { status.textContent = error.message || "処理できませんでした"; } }
+      catch (error) { if (!controller.signal.aborted) { status.textContent = error.message || t("reviewtool_026"); } }
       finally { busy = saving = false; if (dialog.open) { refresh(); } }
     })();
   }
@@ -277,19 +253,19 @@ export function runReviewTool(id) {
     for (let offset = 1; offset < count(); offset++) {
       signal.throwIfAborted();
       const next = (page - 1 + offset) % count() + 1;
-      progress(`${next}ページの違いを確認しています…`);
+      progress(t("reviewtool_027", next));
       const result = await comparePage(docs[0], docs[1], next);
       disposeCanvas(result.canvas);
       signal.throwIfAborted();
       if (result.changed) { page = next; q("[data-mode]").value = "diff"; drawPage(); return; }
     }
-    progress("ほかのページには見た目の違いがありません");
+    progress(t("reviewtool_028"));
   });
   run.onclick = () => job(async (progress, signal) => {
     if (prepared) {
       saving = true; refresh();
       const saved = await saveBlobAs(prepared.blob, prepared.name);
-      progress(saved.ok ? "保存しました" : saved.canceled ? "保存をキャンセルしました" : (saved.error || "保存できませんでした"));
+      progress(saved.ok ? t("options_278") : saved.canceled ? t("regioncapt_020") : (saved.error || t("options_310")));
       return;
     }
     let bytes;
@@ -299,10 +275,10 @@ export function runReviewTool(id) {
       bytes = await signedPdf(docs[0], regions, signature, progress, signal);
     } else { bytes = await redactPdf(docs[0], regions, progress, signal); }
     signal.throwIfAborted();
-    const suffix = comparing ? "差分" : signing ? "サイン" : "墨消し済み";
+    const suffix = comparing ? t("reviewtool_029") : signing ? t("reviewtool_030") : t("reviewtool_031");
     const name = `${sanitizeFileName(baseName(names[0]))}_${suffix}.pdf`;
     prepared = { blob: new Blob([bytes], { type: "application/pdf" }), name };
-    progress(name + " を保存できます");
+    progress(name + t("reviewtool_032"));
   });
   q("[data-close]").onclick = () => { if (!saving) { abort?.abort(); dialog.close(); } };
   dialog.oncancel = e => { if (saving) { e.preventDefault(); } else { abort?.abort(); } };

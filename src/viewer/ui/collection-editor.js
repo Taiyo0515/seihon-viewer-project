@@ -3,6 +3,7 @@ import { addCollectionItems, duplicateCollectionItem, editCollectionItem, getPdf
 import { computePdfKey, loadPdfFromBytes } from "../page-export.js";
 import { cropFromSelection, editedCollectionPdf } from "../collection-edit.js";
 
+import { t } from "../../common/i18n.js";
 export class CollectionEditor {
   constructor(collection, toast) {
     this.collection = collection;
@@ -11,40 +12,41 @@ export class CollectionEditor {
     this.dialog = document.createElement("dialog");
     this.dialog.className = "sh-collection-editor";
     this.dialog.id = "shCollectionEditor";
-    this.dialog.setAttribute("aria-label", "収集したページを編集");
+    this.dialog.setAttribute("aria-label", t("ceTitle"));
     this.dialog.innerHTML = `
       <header>
-        <h2>収集したページを編集</h2>
-        <button class="sh-btn sh-btn-primary" type="button" data-action="pdf">PDFを保存…</button>
-        <details class="sh-edit-export-menu"><summary>その他の出力</summary><div class="sh-edit-popup sh-edit-exports" role="group" aria-label="収集した全ページの出力">
-          <button class="sh-btn" type="button" data-action="zip">画像ZIPを保存…</button>
-          <button class="sh-btn" type="button" data-action="copyPdf">PDFとしてコピー</button>
-          <button class="sh-btn" type="button" data-action="copyImages">画像としてコピー</button>
+        <h2>${t("ceTitle")}</h2>
+        <button class="sh-btn sh-btn-primary" type="button" data-action="pdf">${t("cmSavePdf")}</button>
+        <button class="sh-btn" type="button" data-action="viewer" title="${t("coll2_viewer_title")}">${t("coll2_viewer")}</button>
+        <details class="sh-edit-export-menu"><summary>${t("ceMoreExports")}</summary><div class="sh-edit-popup sh-edit-exports" role="group" aria-label="${t("ceExportAll")}">
+          <button class="sh-btn" type="button" data-action="zip">${t("ceSaveZip")}</button>
+          <button class="sh-btn" type="button" data-action="copyPdf">${t("ceCopyPdf")}</button>
+          <button class="sh-btn" type="button" data-action="copyImages">${t("ceCopyImages")}</button>
         </div></details>
-        <button class="sh-btn" type="button" data-action="close">閉じる</button>
+        <button class="sh-btn" type="button" data-action="close">${t("ceClose")}</button>
       </header>
-      <div class="sh-edit-tools" role="group" aria-label="選択したページの編集">
-        <div class="sh-edit-tool-group"><button class="sh-btn" type="button" data-action="left">左に回転</button><button class="sh-btn" type="button" data-action="right">右に回転</button><button class="sh-btn" type="button" data-action="crop">トリミング</button></div>
-        <div class="sh-edit-tool-group"><button class="sh-btn" type="button" data-action="duplicate">複製</button><button class="sh-btn sh-btn-text" type="button" data-action="reset" title="選択ページの回転とトリミングを元に戻します">回転・トリミングを戻す</button><button class="sh-btn sh-btn-danger-text" type="button" data-action="delete">削除</button></div>
-        <div class="sh-edit-tool-group"><button class="sh-btn" type="button" data-action="add" title="ドラッグや貼り付けでも追加できます">画像を追加</button>
-        <details class="sh-edit-add-settings"><summary>追加設定</summary><div class="sh-edit-popup sh-edit-add-fields">
-          <label>挿入位置 <select class="sh-select" data-field="position"><option value="after">選択ページの後</option><option value="before">選択ページの前</option><option value="end">末尾</option></select></label>
-          <label>ページサイズ <select class="sh-select" data-field="size"><option value="neighbor">周囲のページと同じ（ない場合はA4）</option><option value="image">画像に合わせる</option><option value="a4">A4</option><option value="letter">レター</option></select></label>
+      <div class="sh-edit-tools" role="group" aria-label="${t("ceEditSelected")}">
+        <div class="sh-edit-tool-group"><button class="sh-btn" type="button" data-action="left">${t("hRotateLeft")}</button><button class="sh-btn" type="button" data-action="right">${t("ceRotateRight")}</button><button class="sh-btn" type="button" data-action="crop">${t("ceCrop")}</button></div>
+        <div class="sh-edit-tool-group"><button class="sh-btn" type="button" data-action="duplicate">${t("ceDuplicate")}</button><button class="sh-btn sh-btn-text" type="button" data-action="reset" title="${t("ceResetTitle")}">${t("ceReset")}</button><button class="sh-btn sh-btn-danger-text" type="button" data-action="delete">${t("ceDelete")}</button></div>
+        <div class="sh-edit-tool-group"><button class="sh-btn" type="button" data-action="add" title="${t("ceAddTitle")}">${t("ceAddImage")}</button>
+        <details class="sh-edit-add-settings"><summary>${t("ceAddSettings")}</summary><div class="sh-edit-popup sh-edit-add-fields">
+          <label>${t("ceInsertPos")} <select class="sh-select" data-field="position"><option value="after">${t("ceAfter")}</option><option value="before">${t("ceBefore")}</option><option value="end">${t("ceEnd")}</option></select></label>
+          <label>${t("cePageSize")} <select class="sh-select" data-field="size"><option value="neighbor">${t("ceSizeNeighbor")}</option><option value="image">${t("ceSizeImage")}</option><option value="a4">A4</option><option value="letter">${t("ceLetter")}</option></select></label>
         </div></details></div>
       </div>
-      <div class="sh-edit-crop-tools" hidden><span>残す範囲をドラッグ。枠の四隅・辺で調整できます。</span><button class="sh-btn" type="button" data-action="pan" aria-pressed="false" title="ドラッグやスワイプでページを移動">手のひら移動</button><button class="sh-btn sh-btn-primary" type="button" data-action="apply">適用</button><button class="sh-btn" type="button" data-action="cancel">キャンセル</button></div>
-      <div class="sh-edit-body"><ol id="shEditorPages" aria-label="ページ一覧"></ol><div class="sh-edit-preview">
-        <div class="sh-edit-stage" tabindex="0" aria-label="ページプレビュー。ドラッグで移動、Ctrlキーとホイールで拡大縮小"><div class="sh-edit-sheet"><canvas width="0" height="0"></canvas><div class="sh-edit-crop" hidden></div></div></div>
+      <div class="sh-edit-crop-tools" hidden><span>${t("ceCropHint")}</span><button class="sh-btn" type="button" data-action="pan" aria-pressed="false" title="${t("cePanTitle")}">${t("cePan")}</button><button class="sh-btn sh-btn-primary" type="button" data-action="apply">${t("ceApply")}</button><button class="sh-btn" type="button" data-action="cancel">${t("cpCancel")}</button></div>
+      <div class="sh-edit-body"><ol id="shEditorPages" aria-label="${t("cePageList")}"></ol><div class="sh-edit-preview">
+        <div class="sh-edit-stage" tabindex="0" aria-label="${t("ceStageAria")}"><div class="sh-edit-sheet"><canvas width="0" height="0"></canvas><div class="sh-edit-crop" hidden></div></div></div>
       </div></div>
       <footer>
-        <button class="sh-btn" type="button" data-action="sidebar" aria-controls="shEditorPages" aria-expanded="true">ページ一覧</button>
-        <div class="sh-edit-navigation"><button class="sh-btn" type="button" data-action="prev" aria-label="前のページ">‹</button><span data-field="count"></span><button class="sh-btn" type="button" data-action="next" aria-label="次のページ">›</button></div>
+        <button class="sh-btn" type="button" data-action="sidebar" aria-controls="shEditorPages" aria-expanded="true">${t("cePageList")}</button>
+        <div class="sh-edit-navigation"><button class="sh-btn" type="button" data-action="prev" aria-label="${t("cePrev")}">‹</button><span data-field="count"></span><button class="sh-btn" type="button" data-action="next" aria-label="${t("ceNext")}">›</button></div>
         <p role="status" aria-live="polite"></p>
-        <div class="sh-edit-zoom-controls" role="group" aria-label="プレビュー倍率">
-          <button class="sh-btn" type="button" data-action="zoomOut" aria-label="縮小">−</button>
-          <output data-field="zoom" aria-label="表示倍率"></output>
-          <button class="sh-btn" type="button" data-action="zoomIn" aria-label="拡大">＋</button>
-          <select class="sh-select" data-field="zoomMode" aria-label="表示サイズ"><option value="width">幅に合わせる</option><option value="page">全体を表示</option><option value="actual">100%</option><option value="custom" hidden>指定倍率</option></select>
+        <div class="sh-edit-zoom-controls" role="group" aria-label="${t("ceZoomGroup")}">
+          <button class="sh-btn" type="button" data-action="zoomOut" aria-label="${t("mmZoomOut")}">−</button>
+          <output data-field="zoom" aria-label="${t("ceZoomLevel")}"></output>
+          <button class="sh-btn" type="button" data-action="zoomIn" aria-label="${t("mmZoomIn")}">＋</button>
+          <select class="sh-select" data-field="zoomMode" aria-label="${t("ceZoomMode")}"><option value="width">${t("tbFitWidth")}</option><option value="page">${t("ceFitAll")}</option><option value="actual">100%</option><option value="custom" hidden>${t("ceCustomZoom")}</option></select>
         </div>
       </footer>
       <input type="file" accept="image/png,image/jpeg,image/webp,image/bmp" multiple hidden>`;
@@ -116,6 +118,11 @@ export class CollectionEditor {
       if (e.code === "Space" && e.target === this.stage) {
         e.preventDefault(); this.stage.classList.add("sh-edit-pan-key"); return;
       }
+      // 0.19.3: Ctrl + / Ctrl - / Ctrl 0 で、この画面の表示だけを拡大縮小する(後ろのビューアは変えない)
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && this.viewport) {
+        const zoom = { "+": "in", "=": "in", ";": "in", "-": "out", "_": "out", "0": "page" }[e.key];
+        if (zoom) { e.preventDefault(); this.setZoom(zoom); return; }
+      }
       if (this.cropping) { return; }
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault(); this.run(() => this.action(e.key === "ArrowLeft" ? "prev" : "next"));
@@ -134,7 +141,7 @@ export class CollectionEditor {
     this.busy = true;
     this.dialog.setAttribute("aria-busy", "true");
     try { await fn(); }
-    catch (e) { this.toast.show(`収集の編集ができませんでした: ${e.message || e}`, { kind: "error", duration: 8000 }); }
+    catch (e) { this.toast.show(t("ceFailed", e.message || e), { kind: "error", duration: 8000 }); }
     finally { this.busy = false; this.dialog.removeAttribute("aria-busy"); }
   }
 
@@ -148,6 +155,17 @@ export class CollectionEditor {
     for (const menu of this.dialog.querySelectorAll("details[open]")) { menu.open = false; }
     this.dialog.showModal();
     await this.render();
+  }
+
+  /** 0.19: 指定のページを選んで開く(crop: そのまま切り取りを始める) */
+  async openItem(id, { crop = false } = {}) {
+    this.selected = id;
+    await this.open();
+    if (crop && this.item) {
+      this.cropping = true;
+      await this.render();
+      this.stage.focus({ preventScroll: true });
+    }
   }
 
   get item() { return this.collection.items.find(i => i.id === this.selected); }
@@ -177,7 +195,7 @@ export class CollectionEditor {
         const url = URL.createObjectURL(item.thumb); this.urls.push(url); img.src = url; img.alt = ""; button.append(img);
       }
       const text = document.createElement("span");
-      text.textContent = `${i + 1}. ${item.name || "名前なし"} / ${item.sourceType === "image" ? "画像" : `${item.pageIndex + 1}ページ目`}`;
+      text.textContent = `${i + 1}. ${item.name || t("ceNoName")} / ${item.sourceType === "image" ? t("ceImage") : t("cePageN", item.pageIndex + 1)}`;
       button.append(text); button.onclick = () => this.run(async () => { this.selected = item.id; this.cropping = false; await this.render(); });
       li.addEventListener("dragstart", e => e.dataTransfer.setData("text/x-seihon-item", String(item.id)));
       li.append(button); this.list.append(li);
@@ -185,7 +203,7 @@ export class CollectionEditor {
     });
     const i = items.findIndex(item => item.id === this.selected);
     this.list.querySelector("[aria-current=true]")?.closest("li")?.scrollIntoView({ block: "nearest", inline: "nearest", container: "nearest" });
-    this.dialog.querySelector("[data-field=count]").textContent = items.length ? `${i + 1} / ${items.length}` : "収集したページがありません";
+    this.dialog.querySelector("[data-field=count]").textContent = items.length ? `${i + 1} / ${items.length}` : t("ceEmpty");
     for (const b of this.dialog.querySelectorAll("[data-action]")) {
       const a = b.dataset.action;
       b.disabled = !items.length && !["add", "close", "sidebar"].includes(a);
@@ -229,11 +247,11 @@ export class CollectionEditor {
     const gen = ++this.generation;
     this.clearPreview();
     if (!item) {
-      this.status.textContent = "画像を追加するか、PDFからページを収集してください";
+      this.status.textContent = t("ceEmptyHint");
       return;
     }
     this.previewKey = key;
-    this.status.textContent = "プレビューを準備しています…";
+    this.status.textContent = t("cePreparing");
     this.previewPromise = this.loadPreview(item, gen);
     return this.previewPromise;
   }
@@ -243,7 +261,7 @@ export class CollectionEditor {
     try {
       const bytes = await getPdfBytes(item.pdfKey);
       if (gen !== this.generation) { return; }
-      if (!bytes) { throw new Error("元のPDFがありません"); }
+      if (!bytes) { throw new Error(t("cpNoSource")); }
       const edited = await editedCollectionPdf(bytes, item, { uncropped: this.cropping });
       if (gen !== this.generation) { return; }
       doc = await loadPdfFromBytes(edited);
@@ -252,7 +270,7 @@ export class CollectionEditor {
       this.previewDoc = doc; doc = null;
       this.page = page;
       const vp = this.viewport = page.getViewport({ scale: 1 });
-      this.status.textContent = `${item.name || "名前なし"} — ${Math.round(vp.width * 25.4 / 72)} × ${Math.round(vp.height * 25.4 / 72)} mm`;
+      this.status.textContent = t("ceSizeLabel", item.name || t("ceNoName"), Math.round(vp.width * 25.4 / 72), Math.round(vp.height * 25.4 / 72));
       this.status.title = this.status.textContent;
       if (this.cropping) {
         this.box = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 };
@@ -270,7 +288,7 @@ export class CollectionEditor {
     } catch (e) {
       if (gen === this.generation) {
         this.clearPreview();
-        this.status.textContent = `プレビューを表示できません: ${e.message || e}`;
+        this.status.textContent = t("cePreviewFailed", e.message || e);
       }
     } finally { await doc?.loadingTask.destroy(); }
   }
@@ -313,7 +331,7 @@ export class CollectionEditor {
     } catch (e) {
       if (this.paintTask === task && e.name !== "RenderingCancelledException") {
         this.renderScale = 0;
-        this.status.textContent = `プレビューを表示できません: ${e.message || e}`;
+        this.status.textContent = t("cePreviewFailed", e.message || e);
       }
     } finally {
       if (this.paintTask === task) { this.paintTask = null; }
@@ -440,6 +458,7 @@ export class CollectionEditor {
     if (action === "zoomIn" || action === "zoomOut") { this.setZoom(action === "zoomIn" ? "in" : "out"); return; }
     if (action === "add") { this.fileInput.click(); return; }
     if (action === "pdf" || action === "zip") { await this.collection.exportAll(action); return; }
+    if (action === "viewer") { this.dialog.close(); await this.collection.openInViewer(); return; }
     if (action === "copyPdf" || action === "copyImages") { await this.collection.copyAll(action === "copyPdf" ? "pdf" : "images"); return; }
     if (!item) { return; }
     if (action === "prev" || action === "next") {
@@ -448,7 +467,7 @@ export class CollectionEditor {
     } else if (action === "crop") { this.cropping = true; this.stage.focus({ preventScroll: true }); }
     else if (action === "cancel") { this.cropping = false; }
     else if (action === "apply") {
-      if (!this.viewport || !this.box || this.box.w < 0.005 || this.box.h < 0.005) { throw new Error("切り取り範囲を広げてください"); }
+      if (!this.viewport || !this.box || this.box.w < 0.005 || this.box.h < 0.005) { throw new Error(t("ceCropTooSmall")); }
       const crop = cropFromSelection(this.viewport, this.box);
       this.cropping = false; await editCollectionItem(item.id, { ...item.edits, crop });
     } else if (action === "left" || action === "right") {
@@ -456,7 +475,7 @@ export class CollectionEditor {
     } else if (action === "reset") { await editCollectionItem(item.id, {}); }
     else if (action === "duplicate") { this.selected = await duplicateCollectionItem(item.id); }
     else if (action === "delete") {
-      if (!window.confirm("選択したページを収集から削除しますか？ 元のPDF・画像は残ります。")) { return; }
+      if (!window.confirm(t("ceDeleteConfirm"))) { return; }
       await removeCollectionItems([item.id]);
     }
     await this.collection.refresh(); await this.render();
@@ -464,7 +483,7 @@ export class CollectionEditor {
 
   /** 画像は元データを保つPDFとして既存の保存領域へ追加する。 */
   async addImages(files) {
-    if (this.cropping) { throw new Error("トリミングを適用するかキャンセルしてください"); }
+    if (this.cropping) { throw new Error(t("ceApplyOrCancelCrop")); }
     const { PDFDocument } = await import("../../lib/pdf-lib.esm.min.js");
     const size = this.dialog.querySelector("[data-field=size]").value;
     const position = this.dialog.querySelector("[data-field=position]").value;
@@ -482,7 +501,7 @@ export class CollectionEditor {
     const failures = [];
     for (const file of files) {
       try {
-        if (!["image/png", "image/jpeg", "image/webp", "image/bmp"].includes(file.type)) { throw new Error("PNG・JPEG・WebP・BMPの画像を選んでください"); }
+        if (!["image/png", "image/jpeg", "image/webp", "image/bmp"].includes(file.type)) { throw new Error(t("ceChooseImage")); }
         const doc = await PDFDocument.create();
         let bytes = new Uint8Array(await file.arrayBuffer());
         if (file.type !== "image/jpeg" && file.type !== "image/png") {
@@ -503,10 +522,10 @@ export class CollectionEditor {
         const pdf = await doc.save(), key = `image:${await computePdfKey(pdf)}`;
         const usage = await storageUsage();
         if (usage.total + pdf.length > this.collection.getSettings().collectLimitMB * 1024 * 1024) {
-          throw new Error("収集の保存容量の上限です。不要な収集を削除するか、詳細設定で上限を増やしてください");
+          throw new Error(t("ceStorageFull"));
         }
-        await putPdf({ key, name: file.name || "貼り付けた画像", bytes: pdf, size: pdf.length, pages: 1 });
-        added.push(...await addCollectionItems(key, file.name || "貼り付けた画像", [{ pageIndex: 0, sourceType: "image" }]));
+        await putPdf({ key, name: file.name || t("cePastedImage"), bytes: pdf, size: pdf.length, pages: 1 });
+        added.push(...await addCollectionItems(key, file.name || t("cePastedImage"), [{ pageIndex: 0, sourceType: "image" }]));
       } catch (e) { failures.push(`${file.name}: ${e.message || e}`); }
     }
     await this.collection.refresh();

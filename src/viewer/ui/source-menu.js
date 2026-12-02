@@ -9,6 +9,7 @@
  */
 
 import { PopupMenu } from "./popup.js";
+import { t } from "../../common/i18n.js";
 
 /**
  * file:// の URL を、パソコン上の場所の書き方にする。
@@ -90,12 +91,12 @@ export class SourceMenu {
     const kind = this.kindOf(current);
     const title =
       kind === "web"
-        ? "元のリンクをコピー"
+        ? t("sourcemenu_001")
         : kind === "local"
-          ? "ファイル・フォルダの場所をコピー"
+          ? t("sourcemenu_002")
           : kind === "picked"
-            ? "ファイル名をコピー(選んで開いたファイルは、場所が分かりません)"
-            : "元の場所をコピー";
+            ? t("sourcemenu_003")
+            : t("sourcemenu_004");
     this.button.title = title;
     this.button.setAttribute("aria-label", title);
     this.button.disabled = !kind;
@@ -139,54 +140,54 @@ export class SourceMenu {
     if (kind === "web") {
       const url = current.url;
       items.push({ header: shorten(stripHash(url)) });
-      items.push({ label: "リンクをコピー", icon: "link", hint: url, onSelect: () => this.copy(url, "リンク") });
+      items.push({ label: t("sourcemenu_005"), icon: "link", hint: url, onSelect: () => this.copy(url, t("sourcemenu_006")) });
       const page = this.app.pdfDocument ? this.app.page : 0;
       if (page > 1) {
         const pageUrl = `${stripHash(url)}#page=${page}`;
         items.push({
-          label: `このページ(${page}ページ目)へのリンクをコピー`,
+          label: t("sourcemenu_007", page),
           icon: "link",
           hint: pageUrl,
-          onSelect: () => this.copy(pageUrl, `${page}ページ目へのリンク`),
+          onSelect: () => this.copy(pageUrl, t("sourcemenu_008", page)),
         });
       }
     } else if (kind === "local") {
       const path = filePathFromUrl(current.url);
       const { folder, name } = splitPath(path);
       items.push({ header: shorten(path) });
-      items.push({ label: "ファイルの場所をコピー", icon: "file-pdf", hint: path, onSelect: () => this.copy(path, "ファイルの場所") });
-      items.push({ label: "フォルダの場所をコピー", icon: "folder-open", hint: folder, onSelect: () => this.copy(folder, "フォルダの場所") });
-      items.push({ label: "ファイル名をコピー", icon: "copy", hint: name, onSelect: () => this.copy(name, "ファイル名") });
+      items.push({ label: t("sourcemenu_009"), icon: "file-pdf", hint: path, onSelect: () => this.copy(path, t("pagecopy_032")) });
+      items.push({ label: t("sourcemenu_010"), icon: "folder-open", hint: folder, onSelect: () => this.copy(folder, t("pagecopy_031")) });
+      items.push({ label: t("sourcemenu_011"), icon: "copy", hint: name, onSelect: () => this.copy(name, t("viewer_115")) });
       items.push({ separator: true });
-      items.push({ label: "file:// のリンクをコピー", icon: "link", hint: current.url, onSelect: () => this.copy(stripHash(current.url), "リンク") });
+      items.push({ label: t("sourcemenu_012"), icon: "link", hint: current.url, onSelect: () => this.copy(stripHash(current.url), t("sourcemenu_006")) });
       const dl = this.download && this.download.id === this.getDownloadId() ? this.download : null;
       if (dl) {
         items.push({ separator: true });
         if (/^https?:/i.test(dl.url)) {
-          items.push({ label: "ダウンロード元のリンクをコピー", icon: "link", hint: dl.url, onSelect: () => this.copy(dl.url, "ダウンロード元のリンク") });
+          items.push({ label: t("sourcemenu_013"), icon: "link", hint: dl.url, onSelect: () => this.copy(dl.url, t("sourcemenu_014")) });
         }
         if (/^https?:/i.test(dl.referrer)) {
           items.push({
-            label: "ダウンロードしたページのリンクをコピー",
+            label: t("sourcemenu_015"),
             icon: "link",
             hint: dl.referrer,
-            onSelect: () => this.copy(dl.referrer, "ダウンロードしたページのリンク"),
+            onSelect: () => this.copy(dl.referrer, t("sourcemenu_016")),
           });
         }
-        items.push({ label: "保存されたフォルダを開く", icon: "folder-open", onSelect: () => chrome.downloads.show(dl.id) });
+        items.push({ label: t("sourcemenu_017"), icon: "folder-open", onSelect: () => chrome.downloads.show(dl.id) });
       }
     } else if (kind === "picked") {
       const name = current.name || this.app._docFilename || "";
       items.push({ header: shorten(name) });
-      items.push({ label: "ファイル名をコピー", icon: "copy", hint: name, onSelect: () => this.copy(name, "ファイル名") });
+      items.push({ label: t("sourcemenu_011"), icon: "copy", hint: name, onSelect: () => this.copy(name, t("viewer_115")) });
       items.push({
-        label: "場所は分かりません(ファイルを選んで開いたため)",
+        label: t("sourcemenu_018"),
         icon: "info",
         disabled: true,
-        hint: "「ファイルを開く」やドラッグ&ドロップで開いたファイルは、ブラウザの決まりで場所が分かりません。エクスプローラーなどでファイルをダブルクリックして開くと、場所をコピーできます。",
+        hint: t("sourcemenu_019"),
       });
     } else {
-      items.push({ label: "コピーできる元の場所がありません", icon: "info", disabled: true });
+      items.push({ label: t("sourcemenu_020"), icon: "info", disabled: true });
     }
     return items;
   }
@@ -194,9 +195,9 @@ export class SourceMenu {
   async copy(text, what) {
     try {
       await navigator.clipboard.writeText(text);
-      this.toast.show(`${what}をコピーしました: ${shorten(text, 80)}`, { duration: 4000 });
+      this.toast.show(t("sourcemenu_021", what, shorten(text, 80)), { duration: 4000 });
     } catch (e) {
-      this.toast.show(`コピーできませんでした: ${e?.message || e}`, { kind: "error" });
+      this.toast.show(t("pagecopy_007", e?.message || e), { kind: "error" });
     }
   }
 }

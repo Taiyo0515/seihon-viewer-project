@@ -18,6 +18,7 @@
  */
 
 import { COPY_FOLDER, parentFolderOf, saveBlobAndWait } from "../common/files.js";
+import { t } from "../common/i18n.js";
 
 export const HELPER_HOST = "com.seihon_viewer.clipboard";
 export const HELPER_PERMISSION = { permissions: ["nativeMessaging"] };
@@ -55,7 +56,7 @@ export async function helperStatus() {
     if (res?.ok) {
       return { available: true, os: res.os, version: res.version || 1 };
     }
-    return { available: false, reason: "error", error: res?.error || "応答がありません" };
+    return { available: false, reason: "error", error: res?.error || t("fileclipbo_001") };
   } catch (e) {
     const message = e?.message || String(e);
     return { available: false, reason: /not found|forbidden/i.test(message) ? "not-installed" : "error", error: message };
@@ -70,7 +71,7 @@ function base64Of(blob) {
       const s = String(reader.result || "");
       resolve(s.slice(s.indexOf(",") + 1));
     };
-    reader.onerror = () => reject(reader.error || new Error("読み込めませんでした"));
+    reader.onerror = () => reject(reader.error || new Error(t("main_010")));
     reader.readAsDataURL(blob);
   });
 }
@@ -85,7 +86,7 @@ async function saveAndCopyWithHelper(files, folder, onProgress, place = null) {
   let failure = null;
   port.onMessage.addListener(message => waiting.shift()?.resolve(message));
   port.onDisconnect.addListener(() => {
-    failure = new Error(chrome.runtime.lastError?.message || "補助プログラムとのやりとりが途中で切れました");
+    failure = new Error(chrome.runtime.lastError?.message || t("fileclipbo_002"));
     while (waiting.length) {
       waiting.shift().reject(failure);
     }
@@ -109,7 +110,7 @@ async function saveAndCopyWithHelper(files, folder, onProgress, place = null) {
       files: files.map(f => ({ name: f.name, size: f.blob.size })),
     });
     if (!begun?.ok) {
-      return { ok: false, error: begun?.error || "保存を始められませんでした" };
+      return { ok: false, error: begun?.error || t("fileclipbo_003") };
     }
     const total = files.reduce((sum, f) => sum + f.blob.size, 0);
     let done = 0;
@@ -119,7 +120,7 @@ async function saveAndCopyWithHelper(files, folder, onProgress, place = null) {
         const piece = blob.slice(offset, offset + CHUNK_BYTES);
         const res = await request({ type: "chunk", index: i, data: await base64Of(piece) });
         if (!res?.ok) {
-          return { ok: false, error: res?.error || "保存できませんでした", paths: begun.paths };
+          return { ok: false, error: res?.error || t("options_310"), paths: begun.paths };
         }
         done += piece.size;
         onProgress?.(done, total);
@@ -164,7 +165,7 @@ async function rememberCopies(ids) {
 async function copyPathsWithHelper(paths) {
   try {
     const res = await chrome.runtime.sendNativeMessage(HELPER_HOST, { type: "copy-files", paths });
-    return res?.ok ? { ok: true } : { ok: false, error: res?.error || "コピーできませんでした" };
+    return res?.ok ? { ok: true } : { ok: false, error: res?.error || t("fileclipbo_004") };
   } catch (e) {
     return { ok: false, error: e?.message || String(e) };
   }

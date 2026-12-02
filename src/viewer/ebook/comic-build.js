@@ -11,6 +11,7 @@
 
 import * as PDFLib from "../../lib/pdf-lib.esm.min.js";
 import { IMAGE_NAME, naturalCompare, pickImageNames } from "./comic-names.js";
+import { t } from "../../common/i18n.js";
 
 export { IMAGE_NAME, naturalCompare, pickImageNames };
 
@@ -177,7 +178,7 @@ export async function buildImagePdf(images, { title = "", direction = "ltr", spl
   }
   const real = embedded.filter(e => !e.blank);
   if (!real.length) {
-    throw new Error("ページにできる画像がありませんでした");
+    throw new Error(t("comicbuild_001"));
   }
   // 見かけの大きさ(回転を含めた縦・横)
   const shown = e => (e.rotate % 180 ? { w: e.height, h: e.width } : { w: e.width, h: e.height });
@@ -233,8 +234,8 @@ export async function buildImagePdf(images, { title = "", direction = "ltr", spl
   if (title) {
     pdf.setTitle(title, { showInWindowTitleBar: true });
   }
-  pdf.setCreator("製本ビューア");
-  pdf.setProducer("製本ビューア(pdf-lib)");
+  pdf.setCreator(t("extShortName"));
+  pdf.setProducer(t("bookbindin_100"));
   const catalog = pdf.catalog;
   const prefs = pdf.context.obj({});
   if (rtl) {
@@ -270,7 +271,7 @@ export function addOutline(pdf, toc, pageOfImage = null) {
     let count = 0;
     items.forEach((item, i) => {
       const dict = ctx.obj({});
-      dict.set(PDFName.of("Title"), PDFHexString.fromText(String(item.label || "").trim() || "(無題)"));
+      dict.set(PDFName.of("Title"), PDFHexString.fromText(String(item.label || "").trim() || t("reader_059")));
       dict.set(PDFName.of("Parent"), parentRef);
       if (i > 0) {
         dict.set(PDFName.of("Prev"), refs[i - 1]);

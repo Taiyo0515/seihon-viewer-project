@@ -1,5 +1,6 @@
 /** Office の内容から安全な印刷用ページを作る。外部画像やマクロは実行しない。 */
 import { attr, children, descendants, first, readOfficePackage } from "./office-package.js";
+import { t, uiLang } from "../common/i18n.js";
 
 const BASE_CSS = `
 @page { size:A4; margin:16mm }
@@ -149,7 +150,7 @@ function sheetParts(pkg, doc) {
       const section = doc.createElement("section");
       section.className = "sheet";
       const h = doc.createElement("h2");
-      h.textContent = (attr(sheet, "name") || "シート") + (cols.length > 8 ? `（${slice[0]}〜${slice.at(-1)} 列）` : "");
+      h.textContent = (attr(sheet, "name") || t("officeprin_001")) + (cols.length > 8 ? t("officeprin_002", slice[0], slice.at(-1)) : "");
       section.append(h);
       const table = doc.createElement("table");
       for (const cells of rows) {
@@ -166,7 +167,7 @@ function sheetParts(pkg, doc) {
 function slideParts(pkg, doc, urls) {
   const part = "ppt/presentation.xml", pres = pkg.xml(part), rels = pkg.rels(part);
   const size = first(pres, "sldSz"), width = finite(attr(size, "cx"), 12192000), height = finite(attr(size, "cy"), 6858000);
-  if (width <= 0 || height <= 0) { throw new Error("スライドの大きさを読み取れませんでした。"); }
+  if (width <= 0 || height <= 0) { throw new Error(t("officeprin_003")); }
   const transform = (shape, layout) => {
     const own = first(children(shape, "spPr")[0], "xfrm");
     if (own) { return own; }
@@ -243,7 +244,7 @@ function slideParts(pkg, doc, urls) {
 }
 
 export async function renderForPrint(file, format, doc, urls) {
-  doc.documentElement.lang = "ja";
+  doc.documentElement.lang = uiLang();
   doc.title = file.name.replace(/\.[^.]+$/, "");
   const style = doc.createElement("style");
   style.textContent = BASE_CSS;
@@ -282,7 +283,7 @@ export async function renderForPrint(file, format, doc, urls) {
     if (format === "xlsx") { style.textContent += sheetParts(pkg, doc); }
     if (format === "pptx") { style.textContent += slideParts(pkg, doc, urls); }
   }
-  if (!doc.body.textContent.trim() && !doc.body.querySelector("img, .slide, table")) { throw new Error("変換できる内容が見つかりませんでした。"); }
+  if (!doc.body.textContent.trim() && !doc.body.querySelector("img, .slide, table")) { throw new Error(t("officeprin_004")); }
   await Promise.all(Array.from(doc.images, image => image.decode()));
 }
 

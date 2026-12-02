@@ -49,7 +49,7 @@ const RADIO_SETTINGS = [
   "scanFirstPage",
   "scanDeskew",
 ];
-const CHECK_SETTINGS = ["bindingEnabled", "printButtonVisible", "openLocalFiles", "restorePosition", "guardEnabled", "perfLog", "collectClearAfterExport", "bindImpose", "scanTrim", "comicSplitSpreads", "openLocalEbooks", "bindPreviewSequence", "bindPreviewSheets", "scanDebugShow"];
+const CHECK_SETTINGS = ["bindingEnabled", "printButtonVisible", "openLocalFiles", "restorePosition", "guardEnabled", "perfLog", "collectClearAfterExport", "bindImpose", "scanTrim", "comicSplitSpreads", "openLocalEbooks", "bindPreviewSheets", "scanDebugShow"];
 const SELECT_SETTINGS = [
   "bindPaper",
   "bindUseObiFront",
@@ -104,8 +104,8 @@ function render(settings) {
       $(id).value = settings[id];
     }
   }
-  $("bindNameSuffixEcho").textContent = `→ 元の名前${settings.bindNameSuffix}.pdf(面付けすると 元の名前${settings.bindNameSuffix}_面付け.pdf)`;
-  $("bindObiSuffixEcho").textContent = `→ 元の名前${settings.bindObiSuffix}.pdf`;
+  $("bindNameSuffixEcho").textContent = t("options_270", settings.bindNameSuffix, settings.bindNameSuffix);
+  $("bindObiSuffixEcho").textContent = t("options_271", settings.bindObiSuffix);
   if (document.activeElement !== $("rotateStep")) {
     $("rotateStep").value = String(settings.rotateStep);
   }
@@ -139,7 +139,7 @@ function render(settings) {
   applyThemePreference(settings.theme);
 }
 
-async function save(patch, message = "設定を保存しました") {
+async function save(patch, message = t("options_272")) {
   await saveSettings(patch);
   toast(message);
 }
@@ -166,7 +166,7 @@ function bind() {
     $(id).addEventListener("change", async () => {
       const value = Number($(id).value);
       if (!Number.isFinite(value) || value < min || value > max) {
-        toast(`${min}〜${max} の数値を入れてください`);
+        toast(t("options_273", min, max));
         $(id).value = String((await loadSettings())[id]);
         return;
       }
@@ -192,7 +192,7 @@ function bind() {
     $(id).addEventListener("change", async () => {
       const value = $(id).value.trim();
       if (/[\\/:*?"<>|]/.test(value)) {
-        toast("ファイル名に使えない文字(\\ / : * ? \" < > |)が入っています");
+        toast(t("options_274"));
         $(id).value = (await loadSettings())[id];
         return;
       }
@@ -202,14 +202,14 @@ function bind() {
   $("collectClear").addEventListener("click", async () => {
     const count = await collectionCount();
     if (!count) {
-      toast("収集は空です");
+      toast(t("options_275"));
       return;
     }
-    if (!confirm(`収集した ${count} ページをすべて消しますか?(元に戻せません)`)) {
+    if (!confirm(t("options_276", count))) {
       return;
     }
     await clearCollection();
-    toast("収集を空にしました");
+    toast(t("cpCleared"));
     renderCollectUsage();
   });
   for (const id of ["autoExcludeSites", "guardExcludeSites"]) {
@@ -217,28 +217,28 @@ function bind() {
     el.addEventListener("change", async () => {
       const list = normalizeSiteList(el.value);
       el.value = list.join("\n");
-      await save({ [id]: list }, list.length ? `保存しました(${list.length}件)` : "保存しました");
+      await save({ [id]: list }, list.length ? t("options_277", list.length) : t("options_278"));
     });
   }
   $("resetAll").addEventListener("click", async () => {
-    if (!confirm("すべての設定を初期値に戻しますか?")) {
+    if (!confirm(t("options_279"))) {
       return;
     }
     await resetSettings();
     render({ ...DEFAULT_SETTINGS });
-    toast("初期値に戻しました");
+    toast(t("options_280"));
   });
   $("rolesClearAll").addEventListener("click", async () => {
     const list = await listRoles();
     if (!list.length) {
-      toast("保存しているページ役割はありません");
+      toast(t("options_281"));
       return;
     }
-    if (!confirm(`${list.length} 件の PDF のページ役割をすべて消しますか?(元に戻せません)`)) {
+    if (!confirm(t("options_282", list.length))) {
       return;
     }
     await clearRoles();
-    toast("ページ役割をすべて消しました");
+    toast(t("options_283"));
   });
   bindBackup();
   bindHelper();
@@ -246,7 +246,7 @@ function bind() {
   $("perfClear").addEventListener("click", async () => {
     await chrome.storage.local.remove("perfLogs");
     renderPerfLogs([]);
-    toast("記録を消しました");
+    toast(t("options_284"));
   });
 }
 
@@ -258,7 +258,7 @@ function bindShortcut() {
   const stop = async () => {
     capturing = false;
     view.classList.remove("capturing");
-    change.textContent = "変更…";
+    change.textContent = t("options_112");
     window.removeEventListener("keydown", onKey, true);
     view.textContent = (await loadSettings()).aiCopyShortcut;
   };
@@ -274,16 +274,16 @@ function bindShortcut() {
     if (!spec) {
       status.hidden = false;
       status.className = "status warn";
-      status.textContent = "Ctrl または Alt を含む組み合わせ(例: Ctrl+Shift+C)、または F キーを押してください。Esc でやめます。";
+      status.textContent = t("options_285");
       return;
     }
     if (RESERVED_SHORTCUTS.has(spec)) {
       status.hidden = false;
       status.className = "status warn";
-      status.textContent = `${spec} は Chrome またはビューアが使っているため登録できません。別の組み合わせを押してください。`;
+      status.textContent = t("options_286", spec);
       return;
     }
-    await save({ aiCopyShortcut: spec }, `ショートカットを ${spec} にしました`);
+    await save({ aiCopyShortcut: spec }, t("options_287", spec));
     status.hidden = true;
     await stop();
   };
@@ -294,13 +294,13 @@ function bindShortcut() {
     }
     capturing = true;
     view.classList.add("capturing");
-    view.textContent = "キーを押してください…";
-    change.textContent = "やめる";
+    view.textContent = t("options_288");
+    change.textContent = t("cpCancel");
     status.hidden = true;
     window.addEventListener("keydown", onKey, true);
   });
   $("aiCopyShortcutReset").addEventListener("click", async () => {
-    await save({ aiCopyShortcut: DEFAULT_SETTINGS.aiCopyShortcut }, `ショートカットを ${DEFAULT_SETTINGS.aiCopyShortcut} に戻しました`);
+    await save({ aiCopyShortcut: DEFAULT_SETTINGS.aiCopyShortcut }, t("options_289", DEFAULT_SETTINGS.aiCopyShortcut));
   });
 }
 
@@ -315,19 +315,19 @@ async function renderHelper() {
   $("helperCheck").hidden = status.reason === "permission";
   if (status.available) {
     el.className = "status ok";
-    el.textContent = `✓ 使えます(${OS_NAME[status.os] || status.os || "補助プログラム"}${status.version ? `、版 ${status.version}` : ""})。「PDF としてコピー」などで、ファイルそのものがクリップボードに入ります。`;
+    el.textContent = t("opt2_helperOk", OS_NAME[status.os] || status.os || t("options_349"), status.version ? t("options_350", status.version) : "");
   } else if (status.reason === "permission") {
     el.className = "status";
-    el.textContent = "使っていません(保存したファイルの場所をクリップボードに入れます)。";
+    el.textContent = t("opt2_helperOff");
   } else if (status.reason === "reload") {
     el.className = "status warn";
-    el.textContent = "許可しました。このページと、開いているビューアのタブを開き直すと使えるようになります。";
+    el.textContent = t("opt2_helperReload");
   } else if (status.reason === "not-installed") {
     el.className = "status warn";
-    el.textContent = "権限は許可されていますが、補助プログラムが見つかりません。下の手順 2 で入れてから「もう一度確かめる」を押してください。";
+    el.textContent = t("opt2_helperMissing");
   } else {
     el.className = "status warn";
-    el.textContent = `補助プログラムを使えませんでした: ${status.error || "不明なエラー"}`;
+    el.textContent = t("options_294", status.error || t("options_351"));
   }
 }
 
@@ -337,16 +337,16 @@ function bindHelper() {
     try {
       granted = await chrome.permissions.request(HELPER_PERMISSION);
     } catch (e) {
-      toast(`権限を求められませんでした: ${e?.message || e}`);
+      toast(t("options_295", e?.message || e));
     }
     if (granted) {
       await chrome.storage.local.set({ clipboardHelperEnabled: true });
-      toast("許可しました");
+      toast(t("options_296"));
     }
     renderHelper();
   });
   $("helperCheck").addEventListener("click", async () => {
-    $("helperStatus").textContent = "確認中…";
+    $("helperStatus").textContent = t("wChecking");
     await renderHelper();
   });
   $("helperDisable").addEventListener("click", async () => {
@@ -355,9 +355,9 @@ function bindHelper() {
       if (!(await chrome.storage.local.get("texLiveLinked")).texLiveLinked) {
         await chrome.permissions.remove(HELPER_PERMISSION);
       }
-      toast("補助プログラムを使うのをやめました");
+      toast(t("options_297"));
     } catch (e) {
-      toast(`やめられませんでした: ${e?.message || e}`);
+      toast(t("options_298", e?.message || e));
     }
     renderHelper();
   });
@@ -385,21 +385,21 @@ async function renderRoles() {
     list = await listRoles();
   } catch {
     summary.className = "status warn";
-    summary.textContent = "確認できませんでした";
+    summary.textContent = t("options_299");
     return;
   }
   list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   $("backupRolesCount").textContent = String(list.length);
   $("rolesClearAll").disabled = !list.length;
   summary.className = "status";
-  summary.textContent = list.length ? `${list.length} 件の PDF にページ役割を保存しています。` : "保存しているページ役割はありません。";
+  summary.textContent = list.length ? t("opt2_rolesSummary", list.length) : t("options_301");
   wrap.hidden = !list.length;
   body.textContent = "";
   for (const rec of list) {
     const tr = document.createElement("tr");
     const name = document.createElement("td");
     name.className = "name";
-    name.textContent = rec.name || "(名前なし)";
+    name.textContent = rec.name || t("cpNoName");
     name.title = rec.name || "";
     const pages = document.createElement("td");
     pages.className = "num";
@@ -409,7 +409,7 @@ async function renderRoles() {
     roles.textContent = roleSummary(rec.roles);
     roles.title = Object.entries(rec.roles || {})
       .sort((a, b) => Number(a[0]) - Number(b[0]))
-      .map(([i, r]) => `${Number(i) + 1}ページ目: ${ROLE_LABEL[r] || r}`)
+      .map(([i, r]) => t("options_302", Number(i) + 1, ROLE_LABEL[r] || r))
       .join("\n");
     const when = document.createElement("td");
     when.textContent = rec.updatedAt ? new Date(rec.updatedAt).toLocaleString("ja-JP") : "-";
@@ -418,14 +418,14 @@ async function renderRoles() {
     const del = document.createElement("button");
     del.type = "button";
     del.className = "btn small danger";
-    del.textContent = "消す";
-    del.setAttribute("aria-label", `「${rec.name || "名前なし"}」のページ役割を消す`);
+    del.textContent = t("options_303");
+    del.setAttribute("aria-label", t("options_304", rec.name || t("ceNoName")));
     del.addEventListener("click", async () => {
-      if (!confirm(`「${rec.name || "名前なし"}」のページ役割を消しますか?`)) {
+      if (!confirm(t("options_305", rec.name || t("ceNoName")))) {
         return;
       }
       await deleteRoles(rec.pdfKey);
-      toast("ページ役割を消しました");
+      toast(t("options_306"));
     });
     act.append(del);
     tr.append(name, pages, roles, when, act);
@@ -453,26 +453,26 @@ function bindBackup() {
     const settings = $("backupIncludeSettings").checked;
     const roles = $("backupIncludeRoles").checked;
     if (!settings && !roles) {
-      showBackupStatus("書き出すもの(詳細設定・ページ役割)を選んでください。", "warn");
+      showBackupStatus(t("options_307"), "warn");
       return;
     }
     try {
       const data = await createBackup({ settings, roles });
       const blob = new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: "application/json" });
-      const name = `製本ビューアの設定_${timestampForFileName()}.json`;
+      const name = t("options_308", timestampForFileName());
       const res = await saveFile(blob, name);
       if (res.canceled) {
-        showBackupStatus("書き出しをやめました。", "warn");
+        showBackupStatus(t("options_309"), "warn");
         return;
       }
       if (!res.ok) {
-        throw new Error(res.error || "保存できませんでした");
+        throw new Error(res.error || t("options_310"));
       }
-      const parts = [settings ? "詳細設定" : null, roles ? `ページ役割 ${data.roles.length} 件` : null].filter(Boolean);
-      const where = res.picked ? "選んだ場所に保存しました" : "Chrome のダウンロード先のフォルダに保存されます";
-      showBackupStatus(`書き出しました: ${res.fileName || name}(${parts.join("、")})。${where}。`, "ok");
+      const parts = [settings ? t("mmOptions") : null, roles ? t("options_311", data.roles.length) : null].filter(Boolean);
+      const where = res.picked ? t("options_312") : t("options_313");
+      showBackupStatus(t("options_314", res.fileName || name, parts.join("、"), where), "ok");
     } catch (e) {
-      showBackupStatus(`書き出せませんでした: ${e?.message || e}`, "error");
+      showBackupStatus(t("options_315", e?.message || e), "error");
     }
   });
 
@@ -486,14 +486,14 @@ function bindBackup() {
     }
     hideBackupPreview();
     if (file.size > BACKUP_MAX_BYTES) {
-      showBackupStatus("ファイルが大きすぎます。製本ビューアで書き出した設定のファイルを選んでください。", "error");
+      showBackupStatus(t("options_316"), "error");
       return;
     }
     let parsed;
     try {
       parsed = parseBackup(await file.text());
     } catch (e) {
-      parsed = { ok: false, error: `読み込めませんでした: ${e?.message || e}` };
+      parsed = { ok: false, error: t("options_317", e?.message || e) };
     }
     if (!parsed.ok) {
       showBackupStatus(parsed.error, "error");
@@ -504,7 +504,7 @@ function bindBackup() {
   });
   $("backupImportCancel").addEventListener("click", () => {
     hideBackupPreview();
-    showBackupStatus("読み込みをやめました。");
+    showBackupStatus(t("options_318"));
   });
   $("backupImportApply").addEventListener("click", async () => {
     const parsed = pendingBackup;
@@ -514,7 +514,7 @@ function bindBackup() {
     const settings = $("importSettings").checked;
     const roles = $("importRoles").checked;
     if (!settings && !roles) {
-      showBackupStatus("読み込むもの(詳細設定・ページ役割)を選んでください。", "warn");
+      showBackupStatus(t("options_319"), "warn");
       return;
     }
     try {
@@ -522,15 +522,15 @@ function bindBackup() {
       hideBackupPreview();
       const parts = [];
       if (settings && parsed.settings) {
-        parts.push(result.settings ? `詳細設定 ${result.settings} 項目を変更` : "詳細設定は今と同じでした");
+        parts.push(result.settings ? t("options_320", result.settings) : t("options_321"));
       }
       if (roles && parsed.roles.length) {
-        parts.push(`ページ役割 ${result.roles} 件(うち置き換え ${result.replacedRoles} 件)`);
+        parts.push(t("options_322", result.roles, result.replacedRoles));
       }
-      showBackupStatus(`読み込みました: ${parts.join("、")}。`, "ok");
-      toast("読み込みました");
+      showBackupStatus(t("options_323", parts.join("、")), "ok");
+      toast(t("options_324"));
     } catch (e) {
-      showBackupStatus(`読み込めませんでした: ${e?.message || e}`, "error");
+      showBackupStatus(t("options_317", e?.message || e), "error");
     }
   });
 }
@@ -538,7 +538,7 @@ function bindBackup() {
 async function showBackupPreview(fileName, parsed) {
   const desc = await describeBackup(parsed);
   pendingBackup = parsed;
-  $("backupPreviewTitle").textContent = `「${fileName}」の内容`;
+  $("backupPreviewTitle").textContent = t("options_325", fileName);
   const list = $("backupPreviewList");
   list.textContent = "";
   const add = text => {
@@ -548,28 +548,28 @@ async function showBackupPreview(fileName, parsed) {
   };
   if (parsed.exportedAt) {
     const when = new Date(parsed.exportedAt);
-    add(`書き出した日時: ${Number.isNaN(when.getTime()) ? parsed.exportedAt : when.toLocaleString("ja-JP")}${parsed.appVersion ? `(製本ビューア ${parsed.appVersion})` : ""}`);
+    add(t("options_326", Number.isNaN(when.getTime()) ? parsed.exportedAt : when.toLocaleString("ja-JP"), parsed.appVersion ? t("options_352", parsed.appVersion) : ""));
   }
   if (parsed.settings) {
     const names = desc.changedLabels;
     add(
       names.length
-        ? `詳細設定: ${parsed.settingKeys.length} 項目。今と違うのは ${names.length} 項目(${names.slice(0, 8).join("、")}${names.length > 8 ? " ほか" : ""})`
-        : `詳細設定: ${parsed.settingKeys.length} 項目(今の設定と同じです)`
+        ? t("options_327", parsed.settingKeys.length, names.length, names.slice(0, 8).join("、"), names.length > 8 ? t("options_353") : "")
+        : t("options_328", parsed.settingKeys.length)
     );
     if (parsed.invalidSettings.length) {
-      add(`使えない値だった ${parsed.invalidSettings.length} 項目は、初期値にします。`);
+      add(t("options_329", parsed.invalidSettings.length));
     }
   } else {
-    add("詳細設定: 含まれていません");
+    add(t("options_330"));
   }
   if (parsed.roles.length) {
-    add(`ページ役割: ${parsed.roles.length} 件の PDF(新しく加わる ${desc.newRoles} 件、置き換わる ${desc.replacedRoles} 件)`);
+    add(t("options_331", parsed.roles.length, desc.newRoles, desc.replacedRoles));
   } else {
-    add("ページ役割: 含まれていません");
+    add(t("options_332"));
   }
   if (parsed.skippedRoles) {
-    add(`読み取れなかったページ役割 ${parsed.skippedRoles} 件は読み込みません。`);
+    add(t("options_333", parsed.skippedRoles));
   }
   const settingsBox = $("importSettings");
   settingsBox.disabled = !parsed.settings;
@@ -588,9 +588,9 @@ async function renderCollectUsage() {
     const [usage, count, settings] = await Promise.all([storageUsage(), collectionCount(), loadSettings()]);
     const limit = settings.collectLimitMB * 1024 * 1024;
     el.className = usage.total > limit ? "status warn" : "status";
-    el.textContent = `現在: ${count} ページ(元の PDF ${usage.pdfCount} 件)、${formatBytes(usage.total)} / 上限 ${formatBytes(limit)}`;
+    el.textContent = t("opt2_collectUsage", count, usage.pdfCount, formatBytes(usage.total), formatBytes(limit));
   } catch {
-    el.textContent = "確認できませんでした";
+    el.textContent = t("options_299");
   }
 }
 
@@ -613,7 +613,7 @@ function renderPerfLogs(logs) {
     const td = document.createElement("td");
     td.colSpan = 5;
     td.className = "empty";
-    td.textContent = "まだ記録はありません";
+    td.textContent = t("options_254");
     tr.append(td);
     body.append(tr);
     return;
@@ -653,14 +653,14 @@ function renderPerfLogs(logs) {
 
 async function copyPerfLogs() {
   const { perfLogs = [] } = await chrome.storage.local.get("perfLogs");
-  const lines = ["日時\tPDF\tページ数\tバイト数\t最初のページまで(ms)\t内訳"];
+  const lines = [t("options_335")];
   for (const l of perfLogs) {
     lines.push(
       [l.date, l.label, l.pages, l.bytes, l.firstPageMs, (l.marks || []).map(([n, t]) => `${n}=${t}`).join(" / ")].join("\t")
     );
   }
   await navigator.clipboard.writeText(lines.join("\n"));
-  toast("記録をコピーしました(表計算ソフトに貼り付けられます)");
+  toast(t("options_336"));
 }
 
 // ---- 状態表示 ---------------------------------------------------------------
@@ -670,14 +670,14 @@ async function renderStatus() {
   el.textContent = "";
   if (fileAccess) {
     el.className = "status ok";
-    el.textContent = "✓ 「ファイルの URL へのアクセス」は許可されています。";
+    el.textContent = t("opt2_fileOk");
   } else {
     el.className = "status warn";
-    el.append("「ファイルの URL へのアクセス」が許可されていません。パソコン内のPDFを開くには許可が必要です。 ");
+    el.append(t("opt2_fileOff"));
     const b = document.createElement("button");
     b.type = "button";
     b.className = "btn small";
-    b.textContent = "拡張機能の設定を開く";
+    b.textContent = t("wOpenExtSettings");
     b.addEventListener("click", () => chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` }));
     el.append(b);
   }
@@ -685,10 +685,10 @@ async function renderStatus() {
   try {
     const status = await chrome.runtime.sendMessage({ type: "get-status" });
     $("aboutStatus").textContent = status?.headerConditionSupported
-      ? `正常(通信の書き換えルール ${status.ruleCount} 件が有効)`
-      : "このChromeは古いため自動切り替えが使えません(Chrome 128 以降が必要です)";
+      ? t("opt2_statusOk", status.ruleCount)
+      : t("opt2_statusOld");
   } catch {
-    $("aboutStatus").textContent = "確認できませんでした";
+    $("aboutStatus").textContent = t("options_299");
   }
 }
 
@@ -701,27 +701,28 @@ async function renderScanChoices() {
     const items = await chrome.storage.local.get(SCAN_CHOICES_KEY);
     count = Object.keys(items[SCAN_CHOICES_KEY] || {}).length;
   } catch {}
-  $("scanChoicesStatus").textContent = count ? `${count} 件の PDF の整え方を覚えています。` : "覚えている整え方はありません。";
+  $("scanChoicesStatus").textContent = count ? t("opt2_scanChoicesCount", count) : t("opt2_scanChoicesNone");
   $("clearScanChoices").disabled = !count;
 }
 
 function bindScanChoices() {
   $("clearScanChoices").addEventListener("click", async () => {
-    if (!confirm("PDF ごとに覚えている整え方を消しますか?(次に開いたときは、上の設定のとおりに表示します)")) {
+    if (!confirm(t("opt2_scanChoicesConfirm"))) {
       return;
     }
     await chrome.storage.local.remove(SCAN_CHOICES_KEY);
-    toast("覚えている整え方を消しました");
+    toast(t("opt2_scanChoicesCleared"));
   });
 }
 
 // ---- 起動 -------------------------------------------------------------------
 import { connectTexLive, disconnectTexLive, isTexLiveLinked } from "../viewer/tex-live.js";
+import { t } from "../common/i18n.js";
 let texLinked;
 async function showTexLink() {
   texLinked = await isTexLiveLinked();
-  $("texLink").textContent = texLinked ? "連携を解除" : "TeX Liveと接続";
-  $("texStatus").textContent = texLinked ? "接続済み" : "未連携";
+  $("texLink").textContent = texLinked ? t("options_345") : t("options_241");
+  $("texStatus").textContent = texLinked ? t("options_346") : t("options_347");
   $("texLink").disabled = false;
 }
 $("texLink").onclick = async () => {
@@ -767,9 +768,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
 });
 
-// ---- 0.5: 4つの分類を入口にした画面の切り替え ---------------------------------
+// ---- 0.5: 分類を入口にした画面の切り替え ---------------------------------
 // アドレスの # で表示する分類を決める(# なし = 入口、#read など = 分類、#sec-copy など = その項目のある分類を開いて、その項目へ)
-const CATEGORIES = ["read", "pages", "print", "manage"];
+const CATEGORIES = ["read", "copy", "scan", "print", "data", "advanced"];
 
 function route() {
   const hash = decodeURIComponent(location.hash.slice(1));
@@ -784,7 +785,7 @@ function route() {
     el.hidden = el.dataset.cat !== cat;
   }
   const title = cat ? document.querySelector(`#cat-${cat} h2`)?.textContent.replace(/^\d/, "") : "";
-  document.title = cat ? `製本ビューア - 詳細設定 - ${title}` : "製本ビューア - 詳細設定";
+  document.title = cat ? t("opt2_doctitle", title) : t("options_001");
   if (target) {
     target.scrollIntoView({ block: "start" });
     target.classList.add("flash");

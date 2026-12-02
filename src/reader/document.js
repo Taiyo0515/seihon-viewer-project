@@ -4,6 +4,7 @@ import { saveBlobAs } from "../common/files.js";
 import { decodeDocument, encodeDocument, renderText, renderSvg, renderTable } from "./document-formats.mjs";
 import { connectTexLive, isTexLiveLinked, compileTex, disconnectTexLive } from "../viewer/tex-live.js";
 import { showCompiledPdf } from "./tex-preview.js";
+import { t } from "../common/i18n.js";
 
 const $ = id => document.getElementById(id);
 const status = message => { $("status").textContent = message; };
@@ -16,20 +17,20 @@ function controls() {
   $("workspace").classList.toggle("editing",split);
   $("source").hidden = $("divider").hidden = !split;
   $("switch").hidden = !split || !narrow.matches;
-  $("switch").textContent = $("workspace").classList.contains("source-mode") ? "プレビューを表示" : "原文を表示";
-  $("edit").textContent = editing ? "閲覧に戻る" : "編集";
+  $("switch").textContent = $("workspace").classList.contains("source-mode") ? t("document_014") : t("document_008");
+  $("edit").textContent = editing ? t("document_015") : t("pageedit_032");
   $("save").hidden = !editing;
   $("autoLabel").hidden = !split;
   $("refresh").hidden = !split && !tex;
-  $("refresh").textContent = tex ? "コンパイラ" : "プレビュー更新";
+  $("refresh").textContent = tex ? t("document_016") : t("document_007");
 }
 function changed(value) {
   source = value;
   revision++;
   document.title = (source === saved ? "" : "＊") + name;
   if (tex) $("pdfSave").disabled = true;
-  if (table) { status(source === saved ? "" : "未保存の変更あり"); return; }
-  status("未反映の変更あり");
+  if (table) { status(source === saved ? "" : t("document_017")); return; }
+  status(t("document_018"));
   clearTimeout(timer);
   if ($("auto").checked && (!tex || trusted)) timer = setTimeout(update, tex ? 900 : 320);
 }
@@ -53,7 +54,7 @@ async function update() {
   host.append(stage);
   let compiled, nextView;
   try {
-    status(tex ? "組版中…" : "更新中…");
+    status(tex ? t("document_019") : t("document_020"));
     if (tex) {
       compiled = await compileTex(value);
       nextView = await showCompiledPdf(stage, compiled, pdfView?.page());
@@ -75,7 +76,7 @@ async function update() {
     }
     status("");
   } catch (error) {
-    if (id === revision) status("更新できませんでした。 " + (error.message || error));
+    if (id === revision) status(t("document_021") + (error.message || error));
   } finally {
     if (stage.classList.contains("rendering")) stage.remove();
     running = false;
@@ -84,8 +85,8 @@ async function update() {
 }
 async function save(blob, filename) {
   const result = await saveBlobAs(blob,filename);
-  if (result.ok) status("保存しました");
-  else if (!result.canceled) status(result.error || "保存できませんでした");
+  if (result.ok) status(t("options_278"));
+  else if (!result.canceled) status(result.error || t("options_310"));
   return result.ok;
 }
 async function saveSource() {
@@ -101,8 +102,8 @@ async function texControls() {
   $("unlink").hidden = !linked; $("edit").hidden = !linked;
   controls();
   $("refresh").hidden = !linked;
-  if (!linked) status("TeX Liveと連携すると日本語の原稿を組版できます。");
-  else if (!trusted) status("原稿の出所を確認して「コンパイラ」を押すと、この文書の組版を開始します。");
+  if (!linked) status(t("document_022"));
+  else if (!trusted) status(t("document_023"));
 }
 $("connect").onclick = run(async () => { await connectTexLive(); await texControls(); });
 $("unlink").onclick = run(disconnectTexLive);
@@ -125,7 +126,7 @@ $("edit").onclick = () => {
 };
 $("source").oninput = event => changed(event.target.value.replaceAll("\n",newline));
 $("refresh").onclick = () => {
-  if (tex && !trusted && !window.confirm("このTeX原稿をPC上で組版します。作成者と内容を信頼できる原稿ですか？")) return;
+  if (tex && !trusted && !window.confirm(t("document_024"))) return;
   trusted = true;
   void update();
 };
@@ -159,9 +160,9 @@ document.addEventListener("keydown",e => {
 });
 async function init() {
   const item = await getHandoff(new URLSearchParams(location.search).get("h"));
-  if (!item?.blob) throw new Error("ファイルをもう一度開いてください。");
+  if (!item?.blob) throw new Error(t("document_025"));
   name = item.name; format = documentFormat(name);
-  if (!format) throw new Error("この形式は表示できません。");
+  if (!format) throw new Error(t("document_026"));
   encoding = decodeDocument(new Uint8Array(await item.blob.arrayBuffer()));
   source = saved = encoding.text;
   newline = /\r\n|\r|\n/.exec(source)?.[0] || "\n";

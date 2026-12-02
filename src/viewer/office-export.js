@@ -1,6 +1,7 @@
 /** PDF から新しい Office 文書を組み立てる。 */
 import { pageImageFile } from "./image-export.js";
 import { A, P, R, W, X, columnName, escapeXml, readOfficePackage, relationships, writeOfficePackage } from "./office-package.js";
+import { t } from "../common/i18n.js";
 
 const EMU = 12700; // 1 pt
 
@@ -25,7 +26,7 @@ async function textLines(page) {
 }
 
 function wordPicture(id, cx, cy) {
-  return `<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="ページ${id}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="ページ${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="img${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>`;
+  return t("officeexpo_001", cx, cy, id, id, id, id, cx, cy);
 }
 
 async function wordDocument(doc, { mode, progress }) {
@@ -110,7 +111,7 @@ async function spreadsheet(doc, { progress }) {
     const widths = new Map();
     const lines = rows.map((row, i) => {
       const cells = Array.from(row, ([col, value]) => {
-        if (col >= 16384 || i >= 1048576 || value.length > 32767) { throw new Error("Excel の行・列・セルの文字数の上限を超えています。"); }
+        if (col >= 16384 || i >= 1048576 || value.length > 32767) { throw new Error(t("officeexpo_002")); }
         widths.set(col, Math.max(widths.get(col) || 8, Math.min(56, Array.from(value).length * 1.5 + 2)));
         const r = columnName(col) + (i + 1);
         // 先頭のゼロや数式らしい文字列を保ち、PDF の値を数式として実行させない。
@@ -126,20 +127,20 @@ async function spreadsheet(doc, { progress }) {
     parts["xl/" + name] = `<worksheet xmlns="${X}">${cols ? "<cols>" + cols + "</cols>" : ""}<sheetData>${lines}</sheetData></worksheet>`;
     types["xl/" + name] = "spreadsheetml.worksheet";
     rels.push(["s" + n, "worksheet", name]);
-    sheets.push(`<sheet name="ページ${n}" sheetId="${n}" r:id="s${n}"/>`);
+    sheets.push(t("officeexpo_003", n, n, n));
     page.cleanup();
   }
-  if (!textFound) { throw new Error("抽出できる文字がありません。文字情報を含む PDF を選んでください。"); }
+  if (!textFound) { throw new Error(t("conversion_046")); }
   parts["xl/workbook.xml"] = `<workbook xmlns="${X}" xmlns:r="${R}"><sheets>${sheets.join("")}</sheets></workbook>`;
   parts["xl/_rels/workbook.xml.rels"] = relationships(rels);
   const blob = await writeOfficePackage("spreadsheetml.sheet", "xl/workbook.xml", parts, types);
-  return { blob, note: empty.length ? `文字情報を持たない ${empty.length} ページは空のシートです。` : "" };
+  return { blob, note: empty.length ? t("officeexpo_004", empty.length) : "" };
 }
 
 async function presentation(doc, { progress }) {
   // PptxGenJS で生成した空のテンプレートのテーマ、マスター、レイアウトだけを再利用する。
   const response = await fetch(new URL("./office-slide-template.pptx", import.meta.url));
-  if (!response.ok) { throw new Error("スライドのテンプレートを読み込めませんでした。"); }
+  if (!response.ok) { throw new Error(t("officeexpo_005")); }
   const template = await readOfficePackage(await response.blob());
   const parts = {}, types = { "ppt/presentation.xml": "presentationml.presentation.main" };
   for (const [path, bytes] of Object.entries(template.files)) {
@@ -161,7 +162,7 @@ async function presentation(doc, { progress }) {
     const scale = Math.min(width / pic.width, height / pic.height);
     const cx = Math.round(pic.width * scale), cy = Math.round(pic.height * scale);
     const x = Math.round((width - cx) / 2), y = Math.round((height - cy) / 2);
-    const picture = `<p:pic><p:nvPicPr><p:cNvPr id="2" name="ページ${n}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="pageImage"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+    const picture = t("officeexpo_006", n, x, y, cx, cy);
     const path = `slides/slide${n}.xml`;
     parts["ppt/" + path] = `<p:sld xmlns:a="${A}" xmlns:r="${R}" xmlns:p="${P}"><p:cSld><p:spTree>${tree}${picture}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
     parts[`ppt/media/page${n}.png`] = pic.blob;
@@ -179,6 +180,6 @@ export async function pdfToOffice(doc, format, { mode = "text", progress = () =>
   if (format === "xlsx") { return spreadsheet(doc, { progress }); }
   if (format === "docx") { return { blob: await wordDocument(doc, { mode, progress }) }; }
   if (format === "pptx") { return { blob: await presentation(doc, { progress }) }; }
-  throw new Error("変換形式を選んでください。");
+  throw new Error(t("officeexpo_007"));
 }
 

@@ -5,6 +5,7 @@
 import { hydrateIcons } from "../icons.js";
 import { ROLES } from "../roles.js";
 
+import { t } from "../../common/i18n.js";
 export class RolesPanel {
   /**
    * @param {object} o
@@ -71,7 +72,7 @@ export class RolesPanel {
       return;
     }
     for (const b of this.body.querySelectorAll(".sh-role-add")) {
-      b.textContent = `${this.app.page}ページ目を追加`;
+      b.textContent = t("rpAddPageN", this.app.page);
     }
   }
 
@@ -81,10 +82,10 @@ export class RolesPanel {
     }
     const hasDoc = !!this.app.pdfDocument;
     this.status.textContent = !hasDoc
-      ? "PDF を開くと設定できます。"
+      ? t("rpOpenPdfFirst")
       : this.roles.key
-        ? "この PDF の内容で見分けて保存しています。同じ PDF を開くと復元されます。"
-        : "PDF の読み込みが終わると、保存されている役割を読み込みます…";
+        ? t("rpStoredByContent")
+        : t("rpLoading");
     this.body.textContent = "";
     for (const role of ROLES) {
       // 0.5: 詳細設定で隠した項目は、ページに付いているときだけ出す
@@ -103,9 +104,9 @@ export class RolesPanel {
       const add = document.createElement("button");
       add.type = "button";
       add.className = "sh-btn sh-btn-small sh-btn-text sh-role-add";
-      add.textContent = `${this.app.page || 1}ページ目を追加`;
+      add.textContent = t("rpAddPageN", this.app.page || 1);
       add.disabled = !hasDoc;
-      add.title = `表示中のページを「${role.label}」にします`;
+      add.title = t("rpSetVisible", role.label);
       add.addEventListener("click", () => this.roles.set([this.app.page], role.id));
       head.append(dot, title, add);
       const list = document.createElement("div");
@@ -114,7 +115,7 @@ export class RolesPanel {
       if (!pages.length) {
         const none = document.createElement("span");
         none.className = "sh-role-none";
-        none.textContent = "なし";
+        none.textContent = t("cmRoleNone");
         list.append(none);
       }
       for (const n of pages) {
@@ -123,8 +124,8 @@ export class RolesPanel {
         const go = document.createElement("button");
         go.type = "button";
         go.className = "sh-role-chip-go";
-        go.textContent = `${n}ページ目`;
-        go.title = "このページへ移動";
+        go.textContent = t("rlPageN", n);
+        go.title = t("rpGoToPage");
         go.addEventListener("click", () => {
           this.app.page = n;
         });
@@ -132,8 +133,8 @@ export class RolesPanel {
         del.type = "button";
         del.className = "sh-role-chip-del";
         del.dataset.icon = "close";
-        del.title = "役割を外す";
-        del.setAttribute("aria-label", `${n}ページ目の「${role.label}」を外す`);
+        del.title = t("cmClearRole");
+        del.setAttribute("aria-label", t("rpRemoveFromPage", n, role.label));
         del.addEventListener("click", () => this.roles.set([n], null));
         chip.append(go, del);
         list.append(chip);

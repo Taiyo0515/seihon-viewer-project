@@ -1,5 +1,6 @@
 /** 収集ページの非破壊編集。元PDFの文字・ベクターを保ったまま出力する。 */
 import { extractPagesToPdf } from "./page-export.js";
+import { t } from "../common/i18n.js";
 
 /** 収集した1ページに回転と切り取りを反映したPDFを作る。 */
 export async function editedCollectionPdf(bytes, item, { uncropped = false } = {}) {
@@ -12,7 +13,7 @@ export async function editedCollectionPdf(bytes, item, { uncropped = false } = {
   if (!uncropped && edits.crop) {
     const [x, y, width, height] = edits.crop;
     if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) {
-      throw new Error("切り取り範囲が正しくありません");
+      throw new Error(t("collection_015"));
     }
     page.setMediaBox(x, y, width, height);
     page.setCropBox(x, y, width, height);

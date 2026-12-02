@@ -9,6 +9,7 @@
 
 import { DEFAULT_ROLE_ITEMS, normalizeRoleItems } from "./role-items.js";
 import { parseShortcut } from "./shortcut.js";
+import { t } from "./i18n.js";
 
 export const SETTINGS_KEY = "settings";
 
@@ -115,9 +116,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
   bindUseFlapBack: "obi",
   bindUseBookmark: "obi",
   /** 出力ファイル名に付ける言葉(元名_製本.pdf / 元名_製本_面付け.pdf) */
-  bindNameSuffix: "_製本",
+  bindNameSuffix: t("settings_001"),
   /** 付属の出力ファイル名に付ける言葉(元名_付属.pdf) */
-  bindObiSuffix: "_付属",
+  bindObiSuffix: t("settings_002"),
   /**
    * 0.9: 製本用PDF出力の品質: "normal" PDF の中身(文字・ベクター・画像)をそのまま面付けする /
    * "print" 製本後の1面(印刷用紙まるごと)を画像にして載せる(うまく印刷できないときの選択肢)
@@ -135,6 +136,18 @@ export const DEFAULT_SETTINGS = Object.freeze({
   bindPreviewSequence: true,
   /** 0.9: 製本用PDF出力の画面で、面付けの配置(用紙ごとの表裏)のプレビューを出す */
   bindPreviewSheets: true,
+  /** 0.18: 両面印刷できないプリンター用に、表面と裏面を別の PDF にする(手で裏返して印刷する) */
+  bindManualDuplex: false,
+  /** 0.18: 手で裏返すとき、裏面を逆の順に並べる */
+  bindReverseBacks: false,
+  /** 0.18: 分冊(何枚ずつ折って重ねるか)。0 は分けない */
+  bindSignatureSheets: 0,
+  /** 0.18: 折る位置の目印を付ける */
+  bindFoldMarks: false,
+  /** 0.18: 折り目側に空ける余白(mm) */
+  bindGutterMm: 0,
+  /** 0.19: 紙の半分へのページの収め方: "fit" 収める / "fill" 紙いっぱい(端を切る) / "actual" 元の大きさ */
+  bindFit: "fit",
 
   // ---- スキャンの整え(0.3) ----
   /**
@@ -194,64 +207,70 @@ export const DEFAULT_SETTINGS = Object.freeze({
  * DEFAULT_SETTINGS のすべての項目について用意する。
  */
 export const SETTING_LABELS = Object.freeze({
-  launchMode: "起動方式",
-  autoExcludeSites: "自動切り替えしないサイト",
-  openLocalFiles: "パソコン内のPDF",
-  initialView: "開いたときの表示",
-  bindingDirection: "綴じ方向",
-  restorePosition: "表示位置",
-  rotateStep: "回転ボタンの動き",
-  uiTheme: "画面デザイン",
-  theme: "明るさ",
-  printQuality: "印刷の画質",
-  guardEnabled: "強制ダウンロード対策",
-  guardExcludeSites: "対策の対象外にするサイト",
-  guardOriginalFile: "強制ダウンロード時の元ファイル",
-  aiCopySingle: "コピー(1ページ)",
-  aiCopyMulti: "コピー(複数ページ)",
-  copyImagesAs: "画像としてコピー(複数ページ)",
-  imageQuality: "画像にする画質",
-  imageDpi: "指定するdpi",
-  pngMode: "画像の大きさの指定方法(廃止: 0.7.0 から dpi)",
-  pngLongSide: "画像の長辺(廃止: 0.7.0 から dpi)",
-  pngScale: "画像の倍率(廃止: 0.7.0 から dpi)",
-  aiCopyShortcut: "コピーのショートカット",
-  collectClearAfterExport: "保存・コピー後の収集",
-  collectLimitMB: "収集の保存上限",
-  bindBlankPosition: "白紙を入れる位置",
-  bindImpose: "面付け",
-  bindPaper: "出力用紙",
-  bindDuplex: "両面の綴じ方向",
-  bindSizeRef: "大きさの基準",
-  bindHidePreview: "出力ページのプレビュー",
-  bindRoleItems: "カバー・表紙・帯などの項目",
-  bindObiOutput: "付属の出力",
-  bindUseObiFront: "表紙の使い道",
-  bindUseObiBack: "裏表紙の使い道",
-  bindUseObi: "帯の使い道",
-  bindUseFlapFront: "表紙の折り返しの使い道",
-  bindUseFlapBack: "裏表紙の折り返しの使い道",
-  bindUseBookmark: "しおりの使い道",
-  bindNameSuffix: "出力ファイル名(本体)",
-  bindObiSuffix: "出力ファイル名(付属)",
-  bindPrintQuality: "製本用PDF出力の品質",
-  bindRasterDpi: "製本用PDF出力のdpi(画像化するとき)",
-  bindRasterTone: "製本用PDF出力の文字の濃さ(画像化するとき)",
-  bindPreviewSequence: "読む順のプレビュー(製本用PDF出力)",
-  bindPreviewSheets: "面付けの配置のプレビュー(製本用PDF出力)",
-  scanArrange: "補正の開始(手動のみ)",
-  scanTrim: "スキャンの余白を除く",
-  scanDirection: "スキャンした本を読む向き",
-  scanFirstPage: "スキャンの1ページ目",
-  scanDeskew: "スキャンの傾きを直す",
-  scanDebugShow: "スキャンの処理の表示",
-  comicDirection: "コミックの読む向き",
-  comicSplitSpreads: "コミックの見開きの画像を分ける",
-  openLocalEbooks: "パソコン内の電子書籍・コミックを開く",
-  perfLog: "速度ログ",
-  printBindVisible: "旧版の印刷・製本ボタン表示(製本機能・印刷ボタンへ引き継ぎ)",
-  bindingEnabled: "製本機能を使う",
-  printButtonVisible: "ツールバーに印刷ボタンを表示する",
+  launchMode: t("options_013"),
+  autoExcludeSites: t("options_018"),
+  openLocalFiles: t("options_021"),
+  initialView: t("options_025"),
+  bindingDirection: t("hBindDir"),
+  restorePosition: t("options_033"),
+  rotateStep: t("settings_003"),
+  uiTheme: t("options_035"),
+  theme: t("options_039"),
+  printQuality: t("options_139"),
+  guardEnabled: t("options_206"),
+  guardExcludeSites: t("options_210"),
+  guardOriginalFile: t("settings_004"),
+  aiCopySingle: t("settings_005"),
+  aiCopyMulti: t("settings_006"),
+  copyImagesAs: t("options_100"),
+  imageQuality: t("options_104"),
+  imageDpi: t("settings_007"),
+  pngMode: t("settings_008"),
+  pngLongSide: t("settings_009"),
+  pngScale: t("settings_010"),
+  aiCopyShortcut: t("settings_011"),
+  collectClearAfterExport: t("settings_012"),
+  collectLimitMB: t("settings_013"),
+  bindBlankPosition: t("options_171"),
+  bindImpose: t("options_153"),
+  bindPaper: t("settings_014"),
+  bindDuplex: t("options_168"),
+  bindSizeRef: t("options_176"),
+  bindHidePreview: t("options_181"),
+  bindRoleItems: t("options_201"),
+  bindObiOutput: t("options_186"),
+  bindUseObiFront: t("settings_015"),
+  bindUseObiBack: t("settings_016"),
+  bindUseObi: t("settings_017"),
+  bindUseFlapFront: t("settings_018"),
+  bindUseFlapBack: t("settings_019"),
+  bindUseBookmark: t("settings_020"),
+  bindNameSuffix: t("settings_021"),
+  bindObiSuffix: t("settings_022"),
+  bindPrintQuality: t("settings_023"),
+  bindRasterDpi: t("settings_024"),
+  bindRasterTone: t("settings_025"),
+  bindPreviewSequence: t("settings_026"),
+  bindPreviewSheets: t("settings_027"),
+  bindManualDuplex: t("bind2_manual"),
+  bindReverseBacks: t("bind2_reverse"),
+  bindSignatureSheets: t("bind2_sig"),
+  bindFoldMarks: t("bind2_fold"),
+  bindGutterMm: t("bind2_gutter"),
+  bindFit: t("bind2_fit_label"),
+  scanArrange: t("settings_028"),
+  scanTrim: t("settings_029"),
+  scanDirection: t("settings_030"),
+  scanFirstPage: t("settings_031"),
+  scanDeskew: t("settings_032"),
+  scanDebugShow: t("options_247"),
+  comicDirection: t("options_053"),
+  comicSplitSpreads: t("settings_033"),
+  openLocalEbooks: t("settings_034"),
+  perfLog: t("options_244"),
+  printBindVisible: t("settings_035"),
+  bindingEnabled: t("options_145"),
+  printButtonVisible: t("options_143"),
 });
 
 const ENUMS = {
@@ -259,7 +278,7 @@ const ENUMS = {
   initialView: ["book", "spread", "single"],
   rotateStep: [-90, -180, -270, 90, 180, 270],
   bindingDirection: ["ltr", "rtl"],
-  uiTheme: ["original", "classic"],
+  uiTheme: ["original", "classic", "claude"],
   theme: ["system", "light", "dark"],
   printQuality: ["max", "auto", "standard", "high"],
   guardOriginalFile: ["keep", "delete"],
@@ -274,6 +293,7 @@ const ENUMS = {
   bindObiOutput: ["separate", "append", "none"],
   bindPrintQuality: ["normal", "print"],
   bindRasterTone: ["none", "standard", "strong"],
+  bindFit: ["fit", "fill", "actual"],
   bindUseObiFront: ["obi", "cover", "back", "none"],
   bindUseObiBack: ["obi", "cover", "back", "none"],
   bindUseObi: ["obi", "cover", "back", "none"],
@@ -294,6 +314,8 @@ const NUMBER_RANGES = {
   pngScale: [1, 8],
   collectLimitMB: [50, 20000],
   bindRasterDpi: [50, 1200],
+  bindSignatureSheets: [0, 50],
+  bindGutterMm: [0, 30],
 };
 
 /**

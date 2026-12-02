@@ -4,6 +4,7 @@
 
 import { normalizeOptions, skewSummary } from "../scan/scan-arranger.js";
 import { PopupMenu } from "./popup.js";
+import { t } from "../../common/i18n.js";
 
 const $ = id => document.getElementById(id);
 
@@ -39,38 +40,38 @@ export class ScanChip {
     let title = "";
     switch (a.state) {
       case "suggest":
-        label = a.kind === "sheets" ? "冊子を並べ替える" : a.kind === "trim" ? "余白を除く" : a.kind === "skewed" ? "傾きを直す" : "見開きを分ける";
+        label = a.kind === "sheets" ? t("scanui_001") : a.kind === "trim" ? t("scanarrang_022") : a.kind === "skewed" ? t("scanui_002") : t("hSplitSpreads");
         title =
           a.kind === "turned"
-            ? "見開きを横に置いてスキャンしたものです。回して、1ページずつに分けて表示できます"
+            ? t("scanui_003")
             : a.kind === "sheets"
-            ? "2ページ分が並んだスキャンです。2つに分けて、表紙から順に並べ替えられます"
+            ? t("scanui_004")
             : a.kind === "trim"
-            ? "紙が背景の中に小さく写っています(写真など)。余白を除いて表示できます"
+            ? t("scanui_005")
             : a.kind === "skewed"
-              ? "傾いたスキャンです。まっすぐにして表示できます(画質は元のままです)"
-              : "スキャンした見開きです。1ページずつに分けて、余白を除いて表示できます";
+              ? t("scanui_006")
+              : t("scanui_007");
         break;
       case "busy":
-        label = "整えています…";
-        title = a.progress || "スキャンを整えています";
+        label = t("scanui_008");
+        title = a.progress || t("scanui_009");
         break;
       case "arranged": {
         const m = a.arranged?.options;
         label =
           m.mode === "booklet"
-            ? "並べ替え表示"
+            ? t("scanui_010")
             : m.mode === "spread"
-              ? "分割表示"
+              ? t("scanui_011")
               : m.deskew
-                ? "傾き補正表示"
+                ? t("scanui_012")
                 : m.trim
-                  ? "余白を除いた表示"
-                  : "分割表示";
+                  ? t("scanui_013")
+                  : t("scanui_011");
         title =
           m.mode === "none" && !m.deskew && !m.trim
-            ? "元のまま表示しています(選んだ整え方の保存があります)。押すと、整え方を変える・保存ができます"
-            : "スキャンを整えて表示しています(画質は元のまま)。押すと、元に戻す・整え方を変える・保存ができます";
+            ? t("scanui_014")
+            : t("scanui_015");
         break;
       }
       default:
@@ -91,49 +92,49 @@ export class ScanChip {
     const a = this.arranger;
     if (a.state === "arranged") {
       return [
-        { label: "元のスキャンに戻す", icon: "undo", onSelect: () => a.restore({ remember: true }) },
-        { label: "整え方を変える…", icon: "tune", onSelect: () => this.dialog.open() },
+        { label: t("scanarrang_039"), icon: "undo", onSelect: () => a.restore({ remember: true }) },
+        { label: t("scanui_016"), icon: "tune", onSelect: () => this.dialog.open() },
         ...(a.arranged?.options?.mode === "spread"
           ? [
               {
-                label: a.arranged.options.reverse ? "ページの順を元に戻す" : "ページの順を逆にする",
+                label: a.arranged.options.reverse ? t("scanui_017") : t("scanarrang_043"),
                 icon: "swap-vert",
-                hint: "最後のページから始まってしまうとき(最後の見開きからスキャンしたもの)",
+                hint: t("scanui_018"),
                 onSelect: () => a.arrange({ ...a.arranged.options, reverse: !a.arranged.options.reverse }, { remember: true, fromStart: true }),
               },
             ]
           : []),
         { separator: true },
         {
-          label: "整えた PDF を保存…",
+          label: t("main_053"),
           icon: "download",
-          hint: "画質は元のまま(画像を作り直しません)。元のファイルは変えません",
+          hint: t("scanui_019"),
           onSelect: () => a.saveArranged(),
         },
       ];
     }
     const straighten = {
-      label: "傾きをまっすぐにする",
+      label: t("scanui_020"),
       icon: "scan-split",
-      hint: "文字の行がまっすぐになるよう、ページごとに回します(分けたり並べ替えたりしません)",
+      hint: t("scanui_021"),
       onSelect: () => a.arrange(a.defaultOptions("skewed")),
     };
     const spread = {
-      label: "見開きを1ページずつに分ける",
+      label: t("scanui_022"),
       icon: "scan-split",
-      hint: a.kind === "turned" ? "見開きを横に置いてスキャンしたもの(回して、余白も除きます)" : "本・ノートを開いてスキャンしたもの(余白も除きます)",
+      hint: a.kind === "turned" ? t("scanui_023") : t("scanui_024"),
       onSelect: () => a.arrange(a.defaultOptions(a.kind === "turned" ? "turned" : "spread")),
     };
     const booklet = {
-      label: "冊子の順に並べ替える",
+      label: t("scanui_025"),
       icon: "scan-booklet",
-      hint: "ばらした中綴じの冊子を、両面スキャンしたもの",
+      hint: t("scanui_026"),
       onSelect: () => a.arrange(a.defaultOptions("sheets")),
     };
     const trim = {
-      label: "余白を除いて表示",
+      label: t("scanui_027"),
       icon: "scan-split",
-      hint: "写真など、紙の周りに余白(背景)があるもの。紙の外の余白を取り除いて表示します",
+      hint: t("scanui_028"),
       onSelect: () => a.arrange(a.defaultOptions("trim")),
     };
     return [
@@ -146,7 +147,7 @@ export class ScanChip {
           : a.kind === "sheets"
             ? [booklet, spread, straighten]
             : [spread, booklet, straighten]),
-      { label: "整え方を選ぶ…", icon: "tune", onSelect: () => this.dialog.open() },
+      { label: t("scanui_029"), icon: "tune", onSelect: () => this.dialog.open() },
     ];
   }
 }
@@ -272,7 +273,7 @@ export class ScanDialog {
         el.disabled = !ok;
       }
     }
-    this.applyButton.textContent = o.mode === "none" && !o.trim && !o.deskew ? "元のまま表示" : "この方法で表示";
+    this.applyButton.textContent = o.mode === "none" && !o.trim && !o.deskew ? t("scanui_030") : t("viewer_073");
   }
 
   async open() {
@@ -282,7 +283,7 @@ export class ScanDialog {
     }
     if (a.state === "busy" && !this.dialog.open) {
       // 整えて(作って)いる最中に開くと、結果が入れ違いになることがある。終わるまで待ってもらう
-      a.toast.show("スキャンを整えています。終わってから選んでください", { duration: 3000 });
+      a.toast.show(t("scanui_031"), { duration: 3000 });
       return;
     }
     let initial;
@@ -314,11 +315,11 @@ export class ScanDialog {
     if (!a.base.analyzed) {
       // 0.8: 全部そろうのを待たせない。いまのページのまわりから調べて、調べた分でプレビューを作る
       // (まだ調べていないページは、プレビューでは「元のまま」として出ます)
-      this.progress.textContent = "スキャンを調べています…(いまのページのまわりから)";
+      this.progress.textContent = t("scanui_032");
       a
         .ensureAnalyzed((done, total) => {
           if (this.dialog.open) {
-            this.progress.textContent = `スキャンを調べています(${done}/${total})…`;
+            this.progress.textContent = t("scanarrang_026", done, total);
           }
         })
         .then(ok => {
@@ -331,7 +332,7 @@ export class ScanDialog {
         .catch(e => {
           if (this.dialog.open) {
             this.progress.textContent = "";
-            this.showMessage(`スキャンを調べられませんでした(${e?.message || e})`);
+            this.showMessage(t("scanui_033", e?.message || e));
           }
         });
     }
@@ -349,7 +350,7 @@ export class ScanDialog {
       if (this.canSplit && base.scans.filter(s => s?.turned).length * 2 >= base.scans.length) {
         base.turnable = true;
         // ノドが見つからなかったページも、横に置いた見開きとして調べ直す(真ん中で分ける)
-        this.progress.textContent = "スキャンを調べています…";
+        this.progress.textContent = t("scanui_034");
         try {
           await a.forceTurned(base);
         } catch {
@@ -460,11 +461,11 @@ export class ScanDialog {
     const sum = skewSummary(base.scans);
     this.skewInfo.hidden = o.mode === "none" && !o.deskew;
     this.skewInfo.textContent = sum.skewed
-      ? `傾きを検出したページ: 調べた${sum.pages}ページ中 ${sum.skewed}ページ(中央値 約 ${Math.abs(sum.median)}°)`
-      : "傾きは見つかりませんでした(0.2° 未満、または文字・線が少なくて調べられないページです)";
+      ? t("scanui_035", sum.pages, sum.skewed, Math.abs(sum.median))
+      : t("scanui_036");
     // 冊子の並べ替えは、全部の紙の順が調そろってから決められる
     if (o.mode === "booklet" && !this.ready) {
-      this.summary.textContent = "冊子の並べ替えは、全部のページを調べてから決まります(いま見ているページから順に調べています)。";
+      this.summary.textContent = t("scanui_037");
       this.applyButton.disabled = true;
       return;
     }
@@ -473,12 +474,12 @@ export class ScanDialog {
     if (plan.error) {
       this.showMessage(
         {
-          odd: "スキャンの枚数が奇数のため、冊子の順に並べ替えられません(両面スキャンした冊子なら偶数になります)。",
-          unsplit: "縦長のページなど、2つに分けられないページがあるため、冊子の順に並べ替えられません。",
-          empty: "分けられるページが見つかりませんでした(横長のスキャンではないようです)。",
-          noskew: "傾いているページが見つかりませんでした。上の「傾きの角度」を指定すると、全部のページをその角度だけ回せます。",
-          notrim: "余白を除けるページが見つかりませんでした(紙がページいっぱいに写っているものなど)。",
-        }[plan.error] || "この方法では整えられません。"
+          odd: t("scanarrang_006"),
+          unsplit: t("scanarrang_007"),
+          empty: t("scanui_038"),
+          noskew: t("scanui_039"),
+          notrim: t("scanui_040"),
+        }[plan.error] || t("scanui_041")
       );
       this.applyButton.disabled = true;
       this.summary.textContent = "";
@@ -489,35 +490,35 @@ export class ScanDialog {
     if (!real.length) {
       // まだ、まわりのページが調べ終わっていない
       this.summary.textContent = "";
-      this.showMessage("いまのページのまわりをまだ調べていません(調べ終わると、まもなくプレビューが出ます)。");
+      this.showMessage(t("scanui_042"));
       this.applyButton.disabled = true;
       return;
     }
     const pendingCount = pages.length - real.length;
     if (o.mode === "none" && !o.trim && !o.deskew) {
-      this.summary.textContent = `元のスキャン ${base.pageCount}ページをそのまま表示します。`;
+      this.summary.textContent = t("scanui_043", base.pageCount);
     } else {
       const sized = pages.filter(p => !p.pending && p.rectPx);
       const s0 = sized[0] && base.scans[sized[0].scan];
       const size = s0
-        ? `(1ページの大きさ 約 ${Math.round((sized[0].rectPx[2] - sized[0].rectPx[0]) / s0.pxPerMm)} × ${Math.round(
+        ? t("scanui_044", Math.round((sized[0].rectPx[2] - sized[0].rectPx[0]) / s0.pxPerMm), Math.round(
             (sized[0].rectPx[3] - sized[0].rectPx[1]) / s0.pxPerMm
-          )} mm)`
+          ))
         : "";
       if (o.mode === "none") {
         // 補正だけ(0.8: 傾きを直す・余白を除く。ページの数・順は変わらない)
         if (o.deskew) {
           const n = pages.filter(p => p.angle).length;
-          this.summary.textContent = `元のスキャン ${base.pageCount}ページのうち ${n}ページの傾きを直します(ページの数・順は変わりません)${o.trim ? "。余白も除きます" : ""}${size ? ` ${size}` : ""}`;
+          this.summary.textContent = t("scanui_045", base.pageCount, n, o.trim ? t("scanui_056") : "", size ? ` ${size}` : "");
         } else if (o.trim) {
-          this.summary.textContent = `元のスキャン ${base.pageCount}ページの余白を除いて表示します(ページの数・順は変わりません)${size ? ` ${size}` : ""}`;
+          this.summary.textContent = t("scanui_046", base.pageCount, size ? ` ${size}` : "");
         }
       } else {
         // 分けたり並べ替えたりする整え方
-        this.summary.textContent = `元のスキャン ${base.pageCount}ページ → ${pages.length}ページ${size}`;
+        this.summary.textContent = t("scanui_047", base.pageCount, pages.length, size);
       }
       if (!plan.complete) {
-        this.summary.textContent += ` まだ調べていない ${pendingCount}ページは、いまは元のまま入ります(調べ終わったら、全部のページで組み直して表示します)。`;
+        this.summary.textContent += t("scanui_048", pendingCount);
       }
     }
     this.applyButton.disabled = false;
@@ -529,7 +530,7 @@ export class ScanDialog {
       fig.className = "sh-scan-thumb";
       if (!p) {
         fig.classList.add("sh-scan-more");
-        fig.textContent = `…(${pages.length - limit + 1}ページ)…`;
+        fig.textContent = t("scanui_049", pages.length - limit + 1);
         this.preview.append(fig);
         return;
       }
@@ -587,17 +588,17 @@ export class ScanDialog {
       const cap = document.createElement("figcaption");
       const n = index + 1;
       cap.textContent = p.pending
-        ? `${n}: 元の ${p.scan + 1}ページ(調べています…)`
+        ? t("scanui_050", n, p.scan + 1)
         : o.mode === "booklet" && n === 1
-          ? "1 表紙"
+          ? t("scanui_051")
           : o.mode === "booklet" && n === pages.length
-            ? `${n} 裏表紙`
+            ? t("scanui_052", n)
             : String(n);
       fig.title = p.pending
-        ? `元の ${p.scan + 1}ページ(まだ調べていません。元のスキャンをそのまま表示します)`
+        ? t("scanui_053", p.scan + 1)
         : p.half
-          ? `元の ${p.scan + 1}ページの${p.half === "L" ? "左" : "右"}半分${p.rotate === 180 ? "(上下を直す)" : ""}`
-          : `元の ${p.scan + 1}ページ`;
+          ? t("scanui_054", p.scan + 1, p.half === "L" ? t("rotatemenu_007") : t("rotatemenu_008"), p.rotate === 180 ? t("scanui_057") : "")
+          : t("scanui_055", p.scan + 1);
       fig.append(canvas, cap);
       this.preview.append(fig);
     });

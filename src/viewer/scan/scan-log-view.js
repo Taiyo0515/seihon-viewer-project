@@ -6,13 +6,14 @@
  */
 
 import { onSettingsChanged } from "../../common/settings.js";
+import { t } from "../../common/i18n.js";
 
 const KIND_TEXT = {
-  spread: "見開きのスキャン",
-  booklet: "ばらした冊子のスキャン",
-  turned: "横に置いてスキャンした見開き",
-  skewed: "傾いたスキャン",
-  trim: "紙が余白の中に写っているもの",
+  spread: t("scanlogvie_001"),
+  booklet: t("scanlogvie_002"),
+  turned: t("scanlogvie_003"),
+  skewed: t("scanlogvie_004"),
+  trim: t("scanlogvie_005"),
 };
 
 export class ScanLogView {
@@ -47,7 +48,7 @@ export class ScanLogView {
     const kind = base?.kind ? `｜${KIND_TEXT[base.kind] || base.kind}` : "";
     const head = document.createElement("div");
     head.className = "sh-scan-log-head";
-    head.textContent = `状態: ${this.stateText()}｜解析 ${done}/${total} ページ${kind}`;
+    head.textContent = t("scanlogvie_006", this.stateText(), done, total, kind);
     const list = document.createElement("div");
     list.className = "sh-scan-log-list";
     for (const item of (a.debugLog || []).slice(-this.lineCount)) {
@@ -65,13 +66,13 @@ export class ScanLogView {
     const progress = a.progress ? ` - ${a.progress}` : "";
     switch (a.state) {
       case "none":
-        return "何もしていません";
+        return t("scanlogvie_007");
       case "suggest":
-        return "整え方を待っています(ボタンからどうぞ)";
+        return t("scanlogvie_008");
       case "busy":
-        return `整えています${progress}`;
+        return t("scanlogvie_009", progress);
       case "arranged":
-        return (a.arranged?.partial ? "部分表示しています" : "整えて表示しています") + progress;
+        return (a.arranged?.partial ? t("scanlogvie_010") : t("scanlogvie_011")) + progress;
       default:
         return `${a.state}${progress}`;
     }

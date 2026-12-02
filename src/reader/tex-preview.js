@@ -1,3 +1,4 @@
+import { t } from "../common/i18n.js";
 // Render the selected page from a compiled PDF, preserving the page across recompiles.
 export async function showCompiledPdf(container, blob, initialPage) {
   const pdfjs = await import("../pdfjs/build/pdf.mjs");
@@ -9,7 +10,7 @@ export async function showCompiledPdf(container, blob, initialPage) {
     const pdf = await task.promise;
     const back = document.createElement("button"), next = document.createElement("button");
     const label = document.createElement("span"), area = document.createElement("div");
-    back.textContent = "前のページ"; next.textContent = "次のページ";
+    back.textContent = t("cePrev"); next.textContent = t("ceNext");
     container.classList.add("tex-page");
     container.append(back, label, next, area);
     let pageNo = Math.min(pdf.numPages, initialPage || 1);

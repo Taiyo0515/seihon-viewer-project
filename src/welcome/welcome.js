@@ -5,6 +5,7 @@
 import { loadSettings } from "../common/settings.js";
 import { viewerUrlFor } from "../common/viewer-url.js";
 import { applyThemePreference } from "../viewer/theme.js";
+import { t } from "../common/i18n.js";
 
 const $ = id => document.getElementById(id);
 
@@ -33,8 +34,8 @@ async function check() {
     $("checkChrome"),
     supported,
     supported
-      ? `Chrome ${version || ""} で動作します。PDFを開くと自動で製本ビューアに切り替わります。`
-      : `Chrome ${version || "(不明)"} は古いため、自動切り替えが使えません。Chrome を最新版に更新してください(128 以降が必要)。`
+      ? t("wChromeOk", String(version || ""))
+      : t("wChromeOld", version ? String(version) : t("wUnknown"))
   );
 
   // ファイルアクセス
@@ -44,8 +45,8 @@ async function check() {
     li,
     fileAccess,
     fileAccess
-      ? "許可されています。パソコン内のPDFも製本ビューアで開きます。"
-      : "まだ許可されていません。パソコン内のPDFを製本ビューアで開くには、次の手順で許可してください(Webサイト上のPDFだけ使う場合は不要です)。"
+      ? t("wFileOk")
+      : t("wFileNg")
   );
   li.querySelector(".steps").hidden = fileAccess;
   li.querySelector(".buttons").hidden = fileAccess;

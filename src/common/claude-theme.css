@@ -1,0 +1,322 @@
+/*
+ * 画面デザイン「Claude」
+ * 装飾を削ったフラットな道具の見た目。冷たいグレーの面、墨色の文字、
+ * 赤ベース（浮かぶ赤いバー、差し色も赤1色）。書体は全面ゴシック、角丸は小さめ、影はメニューだけ。
+ * 配置は標準のまま、色・形・書体だけを入れ替える。PDFや書籍の中身の色は変えない。
+ * ライト/ダークは「明るさ」の設定(color-scheme)に従う。
+ */
+
+/* ---- 素材(トークン) -------------------------------------------------- */
+html:root[data-ui-theme="claude"] {
+  --cl-desk: light-dark(#ebe9e9, #121112);
+  --cl-paper: light-dark(#f5f3f3, #1a1819);
+  --cl-sheet: light-dark(#ffffff, #242122);
+  --cl-ink: light-dark(#1a1516, #f1eded);
+  --cl-ink2: light-dark(#3d3536, #d0c8c9);
+  --cl-quiet: light-dark(#645b5d, #a69b9d);
+  --cl-line: light-dark(#dcd5d6, #3d3638);
+  --cl-clay: light-dark(#c0242d, #ff8f94);
+  --cl-clay-deep: light-dark(#98161f, #ffb4b8);
+  --cl-on-clay: light-dark(#ffffff, #3a0709);
+  --cl-wash: color-mix(in srgb, var(--cl-clay) 9%, var(--cl-sheet));
+  --cl-wash2: color-mix(in srgb, var(--cl-clay) 16%, var(--cl-sheet));
+  --cl-ok: light-dark(#2f7a46, #8fcf9f);
+  --cl-warn: light-dark(#8f5a00, #f0c874);
+  --cl-danger: light-dark(#b3261e, #f4958e);
+  --cl-serif: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, "Noto Sans JP", sans-serif;
+  --cl-r: 6px;
+  --cl-r-lg: 8px;
+  --cl-shadow-s: 0 1px 2px color-mix(in srgb, #000 10%, transparent);
+  --cl-shadow-m: 0 2px 6px color-mix(in srgb, #000 8%, transparent),
+    0 10px 28px color-mix(in srgb, #000 10%, transparent);
+  accent-color: var(--cl-clay);
+}
+
+/* ---- 詳細設定・案内ページ -------------------------------------------- */
+html:root[data-ui-theme="claude"] {
+  --bg: var(--cl-paper);
+  --card: var(--cl-sheet);
+  --fg: var(--cl-ink);
+  --fg2: var(--cl-ink2);
+  --muted: var(--cl-quiet);
+  --border: var(--cl-line);
+  --accent: var(--cl-clay);
+  --accent-fg: var(--cl-on-clay);
+  --input-bg: var(--cl-sheet);
+  --ok: var(--cl-ok);
+  --warn: var(--cl-warn);
+  --danger: var(--cl-danger);
+  --shadow: var(--cl-shadow-s);
+}
+:root[data-ui-theme="claude"] {
+  & body { background: var(--cl-paper); }
+  /* ヘッダーは暗い島。ページ上部に浮かんで、スクロールしてもついてくる */
+  & .page-header {
+    position: sticky;
+    top: 12px;
+    z-index: 10;
+    max-width: 832px;
+    margin: 12px auto 0;
+    width: calc(100% - 24px);
+    align-items: center;
+    padding: 12px 20px;
+    background: light-dark(#b81f2a, #7e1a22);
+    color: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 6px 24px color-mix(in srgb, #000 22%, transparent);
+  }
+  & .page-header h1 {
+    font-family: var(--cl-serif);
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  & .page-header .sub { color: #ffd9db; }
+  & .page-header a { color: #ffffff; }
+  & .card, & .cat-card, & .table-wrap, & .backup-preview, & .how-to div {
+    border: 1px solid var(--cl-line);
+    border-radius: var(--cl-r-lg);
+    box-shadow: none;
+    background: var(--cl-sheet);
+  }
+  & .card > :is(h2,h3), & .cat-title, & .cat-head h2, & .how-to h3 {
+    font-family: var(--cl-serif);
+    font-weight: 700;
+  }
+  & .cat-card { transition: border-color .12s ease; }
+  & .cat-card:hover {
+        border-color: color-mix(in srgb, var(--cl-clay) 55%, var(--cl-line));
+    box-shadow: var(--cl-shadow-m);
+  }
+  & .cat-no {
+    background: var(--cl-wash2);
+    color: var(--cl-clay-deep);
+    border-radius: var(--cl-r);
+    font-family: var(--cl-serif);
+  }
+  & .subnav a {
+    border-radius: var(--cl-r);
+    border: 1px solid var(--cl-line);
+    background: var(--cl-sheet);
+  }
+  & .subnav a:hover { background: var(--cl-wash); color: var(--cl-clay-deep); }
+  & .btn, & .select, & .text-input, & textarea, & input:is([type="text"],[type="number"],[type="search"],[type="url"]), & select {
+    border-radius: var(--cl-r);
+  }
+  & .btn { border-color: var(--cl-line); background: var(--cl-sheet); color: var(--cl-ink); }
+  & .btn:hover { background: var(--cl-wash); border-color: var(--cl-clay); }
+  & .btn.primary { background: var(--cl-clay); color: var(--cl-on-clay); border-color: transparent; }
+  & .btn.primary:hover { background: var(--cl-clay-deep); }
+  & :is(a, button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--cl-clay);
+    outline-offset: 2px;
+  }
+  & .default-mark {
+    background: var(--cl-wash2);
+    color: var(--cl-clay-deep);
+    border-radius: var(--cl-r);
+  }
+  & .row { border-color: var(--cl-line); }
+  & ::selection { background: color-mix(in srgb, var(--cl-clay) 30%, transparent); }
+}
+
+/* ---- ビューア本体 ----------------------------------------------------- */
+@media screen {
+  html:root[data-ui-theme="claude"] {
+    --sh-toolbar-h: 76px;
+    --toolbar-height: 76px;
+    --sh-font: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+      "Yu Gothic UI", Meiryo, "Noto Sans JP", sans-serif;
+    --sh-toolbar-bg: var(--cl-sheet);
+    --sh-toolbar-fg: var(--cl-ink);
+    --sh-toolbar-border: var(--cl-line);
+    --sh-icon: var(--cl-ink2);
+    --sh-icon-disabled: color-mix(in srgb, var(--cl-ink) 34%, transparent);
+    --sh-hover: var(--cl-wash);
+    --sh-active-bg: var(--cl-wash2);
+    --sh-pressed-icon: var(--cl-clay-deep);
+    --sh-input-bg: var(--cl-paper);
+    --sh-input-selection: color-mix(in srgb, var(--cl-clay) 28%, transparent);
+    --sh-sep: var(--cl-line);
+    --sh-side-bg: var(--cl-paper);
+    --sh-side-fg: var(--cl-ink);
+    --sh-side-border: var(--cl-line);
+    --sh-main-bg: var(--cl-desk);
+    --sh-accent: var(--cl-clay);
+    --sh-focus: var(--cl-clay);
+    --sh-page-shadow: 0 1px 3px color-mix(in srgb, #000 18%, transparent),
+      0 8px 24px color-mix(in srgb, #000 12%, transparent);
+    --sh-thumb-label: var(--cl-ink2);
+    --sh-menu-bg: var(--cl-sheet);
+    --sh-menu-fg: var(--cl-ink);
+    --sh-menu-hover: var(--cl-wash);
+    --sh-menu-sep: var(--cl-line);
+    --sh-menu-shadow: var(--cl-shadow-m);
+    --sh-muted: var(--cl-quiet);
+    --sh-panel-bg: var(--cl-sheet);
+    --sh-panel-fg: var(--cl-ink);
+    --sh-panel-fg2: var(--cl-quiet);
+    --sh-btn-fg: var(--cl-clay-deep);
+    --sh-btn-border: var(--cl-line);
+    --sh-btn-hover: var(--cl-wash);
+    --sh-btn-primary-bg: var(--cl-clay);
+    --sh-btn-primary-fg: var(--cl-on-clay);
+    --sh-findbar-bg: var(--cl-sheet);
+    --sh-findbar-fg: var(--cl-ink);
+    --sh-find-error: var(--cl-danger);
+    --sh-scroll-thumb: color-mix(in srgb, var(--cl-ink) 24%, transparent);
+    --sh-scroll-thumb-hover: color-mix(in srgb, var(--cl-ink) 44%, transparent);
+    --sh-toast-bg: var(--cl-ink);
+    --sh-toast-fg: var(--cl-paper);
+    --sh-toast-action: color-mix(in srgb, var(--cl-clay) 70%, var(--cl-paper));
+    --sh-chip-border: var(--cl-line);
+  }
+
+  :root[data-ui-theme="claude"] {
+    /* 上端いっぱいの帯をやめ、浮かぶ暗い「島」にする */
+    & #shToolbar {
+      top: 14px;
+      inset-inline: auto;
+      left: 50%;
+      width: min(1280px, calc(100% - 28px));
+      transform: translateX(-50%);
+      height: 50px;
+      padding-inline: 10px 8px;
+      border: 0;
+      border-radius: 14px;
+      background: light-dark(#b81f2a, #7e1a22);
+      color: #ffffff;
+      box-shadow: 0 6px 24px color-mix(in srgb, #000 28%, transparent), 0 0 0 1px color-mix(in srgb, #fff 8%, transparent) inset;
+      --sh-toolbar-fg: #ffffff;
+      --sh-icon: #ffffff;
+      --sh-icon-disabled: rgba(255, 255, 255, .42);
+      --sh-hover: rgba(255, 255, 255, .16);
+      --sh-active-bg: rgba(255, 255, 255, .28);
+      --sh-pressed-icon: #ffffff;
+      --sh-input-bg: rgba(0, 0, 0, .2);
+      --sh-input-selection: rgba(255, 255, 255, .35);
+      --sh-sep: rgba(255, 255, 255, .32);
+      --sh-chip-border: rgba(255, 255, 255, .5);
+      --sh-muted: #ffd9db;
+      --sh-focus: #ffffff;
+    }
+    & #shToolbar .sh-app-mark { color: #ffffff; }
+    & #shToolbar .sh-badge { background: #ffffff; color: #98161f; }
+    /* サイドバーも島: 左に浮かぶ角丸のパネル */
+    & #shSidebar {
+      top: var(--sh-toolbar-h);
+      bottom: 14px;
+      inset-inline-start: 14px;
+      width: var(--sh-sidebar-w);
+      border: 1px solid var(--cl-line);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--cl-shadow-m);
+    }
+    & #outerContainer.viewsManagerOpen #viewerContainer:not(.pdfPresentationMode) {
+      inset-inline-start: calc(var(--sh-sidebar-w) + 28px);
+    }
+    & .sh-app-mark {
+      color: #ffffff;
+      font: 700 15px/1 var(--cl-serif);
+      letter-spacing: 0;
+    }
+    & .sh-title { font-family: var(--cl-serif); font-weight: 700; }
+    & :is(.sh-icon-btn, .sh-btn, .sh-chip-btn) { border-radius: var(--cl-r); }
+    & .sh-icon-btn:is([aria-pressed="true"],[aria-expanded="true"]) {
+      background: var(--cl-wash2);
+    }
+    & .sh-btn.primary, & .sh-btn-primary {
+      border-radius: var(--cl-r);
+    }
+    & :is(.sh-popup, .sh-dialog, .sh-tools-dialog, .sh-local-tool, .sh-panel, .sh-edit-popup) {
+      border: 1px solid var(--cl-line);
+      border-radius: var(--cl-r-lg);
+      box-shadow: var(--cl-shadow-m);
+    }
+    & :is(.sh-dialog, .sh-local-tool, .sh-collection-editor, .sh-annot-head, .sh-panel) h2,
+    & .sh-thumb-header-title { font-family: var(--cl-serif); font-weight: 700; }
+    & :is(.sh-page-selector input, #shZoomInput) { border-radius: 8px; }
+    & .sh-badge { border-radius: var(--cl-r); }
+    & .sh-region-rect {
+      border-color: var(--cl-clay);
+      background: color-mix(in srgb, var(--cl-clay) 12%, transparent);
+    }
+    & #shEmpty { background: var(--cl-paper); }
+    /* ホーム(ツール一覧)はカードを並べる */
+    & .sh-tools-head h2 { font-family: var(--cl-serif); font-weight: 700; }
+    & .sh-tools-grid button {
+      border: 1px solid var(--cl-line);
+      border-radius: var(--cl-r-lg);
+      background: var(--cl-sheet);
+      box-shadow: none;
+      transition: border-color .12s ease;
+    }
+    & .sh-tools-grid button:is(:hover, :focus-visible) {
+            border-color: color-mix(in srgb, var(--cl-clay) 55%, var(--cl-line));
+      box-shadow: var(--cl-shadow-m);
+    }
+    & .sh-tool-icon { background: var(--cl-wash2); color: var(--cl-clay-deep); border-radius: var(--cl-r); }
+    & .sh-tools-filters button { border-radius: var(--cl-r); }
+    & .sh-tools-filters button[aria-pressed="true"] {
+      background: var(--cl-clay);
+      color: var(--cl-on-clay);
+      border-color: transparent;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-ui-theme="claude"] * { transition: none !important; }
+  }
+}
+
+/* ---- 電子書籍リーダー ------------------------------------------------- */
+html:root[data-ui-theme="claude"] {
+  --bar: var(--cl-sheet);
+  --hover: var(--cl-wash);
+  --panel: var(--cl-sheet);
+  --line: var(--cl-line);
+  --ink: var(--cl-ink);
+}
+:root[data-ui-theme="claude"] {
+  & .rd-toolbar {
+    background: var(--cl-sheet);
+    color: var(--cl-ink);
+    border-bottom: 1px solid var(--cl-line);
+    box-shadow: none;
+  }
+  & .rd-toolbar :is(.rd-format, .rd-font-size) { color: var(--cl-ink2); }
+  & .rd-toolbar .rd-btn { border-radius: var(--cl-r); }
+  & .rd-toolbar .rd-btn:is(:hover, [aria-pressed="true"], [aria-expanded="true"]) {
+    color: var(--cl-clay-deep);
+    background: var(--cl-wash2);
+  }
+  & .rd-title { font: 700 17px/1.4 var(--cl-serif); }
+  & .rd-toc a { border-radius: 0 var(--cl-r) var(--cl-r) 0; border-inline-start: 3px solid transparent; }
+  & .rd-toc a[aria-current="true"] { border-color: var(--cl-clay); background: var(--cl-wash); }
+  & .rd-panel-card, & .rd-menu, & .rd-dialog, & .rd-toast {
+    border-radius: var(--cl-r-lg);
+    border: 1px solid var(--cl-line);
+    box-shadow: var(--cl-shadow-m);
+  }
+  & .rd-panel-card h1, & .rd-dialog h2 { font-family: var(--cl-serif); font-weight: 700; }
+  & .rd-btn-primary, & .rd-btn-plain { border-radius: var(--cl-r); }
+}
+
+/* ---- 文書ビューア ----------------------------------------------------- */
+:root[data-ui-theme="claude"] {
+  & body > header {
+    background: var(--cl-sheet);
+    color: var(--cl-ink);
+    border-bottom: 1px solid var(--cl-line);
+    box-shadow: none;
+  }
+  & body > header h1 { font-family: var(--cl-serif); font-weight: 700; }
+  & body > header a { color: var(--cl-clay-deep); }
+  & body > header button { background: var(--cl-paper); color: var(--cl-ink); border-color: var(--cl-line); }
+  & body > header #save { background: var(--cl-clay); color: var(--cl-on-clay); border-color: transparent; }
+  & body > :is(header,nav) :is(button,select,input[type="search"]) { border-radius: var(--cl-r); }
+  & #divider { background: var(--cl-desk); border-inline: 1px solid var(--cl-line); }
+  & #divider:is(:hover, :focus-visible) { background: var(--cl-clay); }
+  & #preview { background: var(--cl-sheet); }
+  & #preview .df-selected { background: color-mix(in srgb, var(--cl-clay) 18%, var(--cl-sheet)); }
+  & #preview :is(.df-selected:focus-visible, .df-region) { border-color: var(--cl-clay); }
+}

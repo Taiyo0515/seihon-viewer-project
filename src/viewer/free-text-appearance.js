@@ -1,3 +1,4 @@
+import { t } from "../common/i18n.js";
 /** テキスト注釈の外観を、字形を内包したPDFフォントで保存する。本文や他の注釈は変更しない。 */
 
 const MARKER = "SeihonFreeTextVersion";
@@ -63,7 +64,7 @@ async function makeFont(pdf, graphemes, color, pixels, lib) {
     const hex = code.toString(16).padStart(2, "0").toUpperCase();
     const glyphName = `g${code}`;
     const data = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
-    if (!data) { throw new Error("文字の外観画像を作成できませんでした"); }
+    if (!data) { throw new Error(t("freetextap_001")); }
     const image = await pdf.embedPng(new Uint8Array(await data.arrayBuffer()));
     const name = `i${code}`;
     images[name] = image.ref;
@@ -115,15 +116,15 @@ export async function repairFreeTextAnnotations(bytes, { annotations = [], force
       const appearance = da instanceof PDFString || da instanceof PDFHexString ? da.decodeText() : "";
       const size = /\/[^\s]+\s+([\d.]+)\s+Tf/.exec(appearance);
       const fontSize = Number(size?.[1]);
-      if (!(fontSize > 0 && fontSize <= 1000)) { throw new Error("文字注釈の大きさを確認できませんでした"); }
+      if (!(fontSize > 0 && fontSize <= 1000)) { throw new Error(t("freetextap_002")); }
       const rectValue = dict.lookup(PDFName.of("Rect"), PDFArray);
       const rect = rectValue.asArray().map(n => n.asNumber());
-      if (rect.length !== 4 || !rect.every(Number.isFinite)) { throw new Error("文字注釈の位置を確認できませんでした"); }
+      if (rect.length !== 4 || !rect.every(Number.isFinite)) { throw new Error(t("freetextap_003")); }
       const rgb = /([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+rg/.exec(appearance);
       const gray = /([\d.]+)\s+g(?:\s|$)/.exec(appearance);
       const color = rgb ? rgb.slice(1).map(Number) : Array(3).fill(Number(gray?.[1] || 0));
       const rotation = ((dict.lookupMaybe(PDFName.of("Rotate"), PDFNumber)?.asNumber() || 0) % 360 + 360) % 360;
-      if (![0, 90, 180, 270].includes(rotation)) { throw new Error("文字注釈の回転を確認できませんでした"); }
+      if (![0, 90, 180, 270].includes(rotation)) { throw new Error(t("freetextap_004")); }
       targets.push({ dict, text, fontSize, rect, color, rotation, pageBox: page.getCropBox() });
     }
   }
@@ -156,7 +157,7 @@ export async function repairFreeTextAnnotations(bytes, { annotations = [], force
     const width = rotation % 180 ? Math.max(oldWidth, neededHeight) : oldWidth;
     const height = rotation % 180 ? oldHeight : Math.max(oldHeight, neededHeight);
     if (width > pageBox.width + 0.01 || height > pageBox.height + 0.01) {
-      throw new Error("文字注釈がページ内に収まりません。文字の枠を広げるか、複数の注釈に分けてください");
+      throw new Error(t("freetextap_005"));
     }
     const left = Math.min(Math.max(old[0], pageBox.x), pageBox.x + pageBox.width - width);
     const top = Math.min(Math.max(old[3], pageBox.y + height), pageBox.y + pageBox.height);

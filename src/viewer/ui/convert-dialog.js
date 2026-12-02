@@ -6,6 +6,7 @@ import { formatBytes, sanitizeFileName, saveBlobAs } from "../../common/files.js
 import { CONVERT_FORMATS, convertPdf } from "../ebook/pdf-convert.js";
 import { viewPageCount } from "../page-map.js";
 import { hydrateIcons } from "../icons.js";
+import { t } from "../../common/i18n.js";
 
 const PREF_KEY = "seihon.convertPrefs";
 
@@ -36,64 +37,7 @@ export class PdfConvertDialog {
     d.id = "shConvertDialog";
     d.className = "sh-dialog sh-bind-dialog sh-convert-dialog";
     d.setAttribute("aria-labelledby", "shConvertTitle");
-    d.innerHTML = `
-      <div class="sh-bind-head">
-        <h2 id="shConvertTitle">ほかの形式に変換して保存</h2>
-        <button class="sh-icon-btn" type="button" data-close title="閉じる" aria-label="閉じる" data-icon="close"></button>
-      </div>
-      <div class="sh-bind-main">
-        <div class="sh-bind-scroll">
-          <p class="sh-bind-summary" data-summary></p>
-          <fieldset class="sh-scan-modes">
-            <legend>変換する形式</legend>
-            <label class="sh-scan-mode"><input type="radio" name="shConvFormat" value="images" />
-              <span><b>画像(ZIP)</b><span class="sh-scan-note">ページごとに 1 枚の画像にして、ZIP にまとめます</span></span></label>
-            <label class="sh-scan-mode"><input type="radio" name="shConvFormat" value="cbz" />
-              <span><b>コミック(CBZ)</b><span class="sh-scan-note">コミックのリーダーで読める形式です。右綴じなら漫画の向き(右から左)になります</span></span></label>
-            <label class="sh-scan-mode"><input type="radio" name="shConvFormat" value="epub" />
-              <span><b>EPUB(固定レイアウト)</b><span class="sh-scan-note">電子書籍のリーダーで読める形式です。ページごとに 1 枚の画像で、PDF のしおりが目次になります</span></span></label>
-            <label class="sh-scan-mode"><input type="radio" name="shConvFormat" value="text" />
-              <span><b>テキスト(.txt)</b><span class="sh-scan-note">PDF の文字だけを取り出します(スキャンの PDF は、OCR の文字が入っているときだけ)</span></span></label>
-          </fieldset>
-          <div class="sh-bind-field" data-image-options>
-            <div class="sh-bind-field-label">画像</div>
-            <div class="sh-bind-field-control">
-              <label><input type="checkbox" data-keep-original /> スキャンのページは、元の画像(JPEG)をそのまま使う(画質は元のまま)</label>
-              <label>文字・図のページの解像度
-                <select data-dpi>
-                  <option value="150">150 dpi(小さい)</option>
-                  <option value="200">200 dpi</option>
-                  <option value="300">300 dpi(きれい)</option>
-                  <option value="400">400 dpi</option>
-                  <option value="600">600 dpi(とてもきれい・大きい)</option>
-                </select></label>
-              <label>描いたページの形式
-                <select data-image-type>
-                  <option value="png">PNG(劣化なし)</option>
-                  <option value="jpeg">JPEG(小さい)</option>
-                </select></label>
-            </div>
-          </div>
-          <div class="sh-bind-field" data-direction-row>
-            <div class="sh-bind-field-label">読む向き</div>
-            <div class="sh-bind-field-control"><span data-direction></span></div>
-          </div>
-          <div class="sh-bind-field" data-text-options hidden>
-            <div class="sh-bind-field-label">テキスト</div>
-            <div class="sh-bind-field-control">
-              <label><input type="checkbox" data-page-marks /> ページの区切りに「［12ページ］」のような見出しを入れる</label>
-            </div>
-          </div>
-          <p class="sh-bind-help">MOBI・AZW3・KFX(Kindle の形式)には変換できません。Kindle で読むときは、EPUB を Amazon の「Send to Kindle」で送ると、Kindle で読める形に変換されます(固定レイアウトの EPUB は受け付けられないことがあります)。元の PDF のファイルは変えません。</p>
-        </div>
-        <div class="sh-bind-foot">
-          <p class="sh-bind-progress" role="status" data-progress></p>
-          <div class="sh-dialog-buttons">
-            <button class="sh-btn" type="button" data-cancel>キャンセル</button>
-            <button class="sh-btn sh-btn-primary" type="button" data-run>変換して保存…</button>
-          </div>
-        </div>
-      </div>`;
+    d.innerHTML = t("convertdia_001");
     document.body.append(d);
     hydrateIcons(d);
     this.dialog = d;
@@ -143,8 +87,8 @@ export class PdfConvertDialog {
     this.el.marks.checked = p.pageMarks !== false;
     this.el.progress.textContent = "";
     const count = viewPageCount(this.app.pdfDocument);
-    const edited = this.pageEditor?.dirty ? "(削除したページは含めません)" : "";
-    this.el.summary.textContent = `「${this.docSource.baseName()}」の ${count} ページを、いま表示している順に変換します${edited}。`;
+    const edited = this.pageEditor?.dirty ? t("convertdia_002") : "";
+    this.el.summary.textContent = t("convertdia_003", this.docSource.baseName(), count, edited);
     this.update();
     this.dialog.showModal();
   }
@@ -156,14 +100,14 @@ export class PdfConvertDialog {
     this.el.directionRow.hidden = fmt !== "cbz" && fmt !== "epub";
     const rtl = this.getDirection() === "rtl";
     this.el.direction.textContent = rtl
-      ? "右綴じ(右から左へ読む。漫画・縦書きの本)。変えるときは、閉じてツールバーの綴じ方向のボタンで切り替えてください"
-      : "左綴じ(左から右へ読む)。変えるときは、閉じてツールバーの綴じ方向のボタンで切り替えてください";
+      ? t("convertdia_004")
+      : t("convertdia_005");
   }
 
   close() {
     if (this.running) {
       this.canceled = true;
-      this.el.progress.textContent = "やめています…";
+      this.el.progress.textContent = t("convertdia_006");
       return;
     }
     this.dialog.close();
@@ -198,32 +142,32 @@ export class PdfConvertDialog {
         pageMarks: prefs.pageMarks,
         isCanceled: () => this.canceled || doc !== this.app.pdfDocument,
         onProgress: (done, total) => {
-          this.el.progress.textContent = `${label}に変換しています(${done} / ${total} ページ)…`;
+          this.el.progress.textContent = t("convertdia_007", label, done, total);
         },
       });
       if (result.emptyText) {
         this.el.progress.textContent = "";
-        this.toast.show("この PDF には文字が入っていないため、テキストにできませんでした(スキャンの PDF は、OCR をしてから変換してください)", { kind: "error", duration: 9000 });
+        this.toast.show(t("convertdia_008"), { kind: "error", duration: 9000 });
         return;
       }
-      this.el.progress.textContent = `保存先を選んでください(${formatBytes(result.blob.size)})…`;
+      this.el.progress.textContent = t("convertdia_009", formatBytes(result.blob.size));
       const res = await saveBlobAs(result.blob, result.fileName);
       if (res.ok) {
-        const orig = result.originals ? `。${result.originals} ページは元の画像をそのまま使いました` : "";
-        this.toast.show(`${label}に変換して保存しました: ${result.fileName}(${result.pages} ページ${orig})`, { duration: 7000 });
+        const orig = result.originals ? t("convertdia_010", result.originals) : "";
+        this.toast.show(t("convertdia_011", label, result.fileName, result.pages, orig), { duration: 7000 });
         this.running = false;
         this.dialog.close();
       } else if (!res.canceled) {
-        this.toast.show(`保存できませんでした(${res.error || "不明なエラー"})`, { kind: "error" });
+        this.toast.show(t("files_003", res.error || t("options_351")), { kind: "error" });
       }
       this.el.progress.textContent = "";
     } catch (e) {
       if (e?.canceled) {
-        this.el.progress.textContent = "やめました";
+        this.el.progress.textContent = t("convertdia_012");
       } else {
         console.error("[製本ビューア] 変換できませんでした", e);
         this.el.progress.textContent = "";
-        this.toast.show(`変換できませんでした(${e?.message || e})`, { kind: "error", duration: 8000 });
+        this.toast.show(t("convertdia_013", e?.message || e), { kind: "error", duration: 8000 });
       }
     } finally {
       this.running = false;

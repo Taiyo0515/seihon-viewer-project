@@ -1,3 +1,4 @@
+import { t } from "../../common/i18n.js";
 /** カメラを利用者が開いている間だけ撮影し、撮った順に画像を渡す。 */
 export function bindScanCamera(dialog, append, report) {
   const open = dialog.querySelector("[data-camera-open]");
@@ -37,7 +38,7 @@ export function bindScanCamera(dialog, append, report) {
     } catch (e) {
       if (request === generation) {
         stop();
-        report(e.name === "NotAllowedError" ? "カメラの使用が許可されていません。画像ファイルからも追加できます。" : "カメラを開けませんでした。接続を確認するか画像ファイルを選んでください。");
+        report(e.name === "NotAllowedError" ? t("scancamera_001") : t("scancamera_002"));
       }
     }
   };
@@ -50,10 +51,10 @@ export function bindScanCamera(dialog, append, report) {
       canvas.getContext("2d").drawImage(video, 0, 0);
       const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.94 });
       if (request === generation && dialog.open) {
-        append([new File([blob], `撮影-${String(++count).padStart(3, "0")}.jpg`, { type: "image/jpeg" })]);
+        append([new File([blob], t("scancamera_003", String(++count).padStart(3, "0")), { type: "image/jpeg" })]);
       }
     } catch {
-      report("撮影した画像を追加できませんでした。");
+      report(t("scancamera_004"));
     } finally { shoot.disabled = false; }
   };
   pane.querySelector("[data-camera-stop]").onclick = stop;

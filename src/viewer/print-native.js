@@ -1,3 +1,4 @@
+import { t } from "../common/i18n.js";
 /**
  * 元の PDF で印刷(0.2 〜 0.6.8 の「最高画質」): 元の PDF(編集していれば、編集を反映した PDF)を、Chrome の PDF 表示機能で印刷する。
  *
@@ -86,7 +87,7 @@ export function removePrintFrame() {
  */
 export async function printWithChrome(bytes) {
   if (!canPrintWithChrome()) {
-    throw new Error("Chrome の PDF 表示機能がオフになっています");
+    throw new Error(t("printnativ_001"));
   }
   removePrintFrame();
   frameUrl = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
@@ -94,9 +95,9 @@ export async function printWithChrome(bytes) {
   frame.className = "sh-print-frame";
   frame.setAttribute("aria-hidden", "true");
   frame.tabIndex = -1;
-  frame.title = "印刷用";
+  frame.title = t("printnativ_002");
   const loaded = new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("印刷用の PDF を読み込めませんでした")), 60000);
+    const timer = setTimeout(() => reject(new Error(t("printnativ_003"))), 60000);
     frame.addEventListener(
       "load",
       () => {
@@ -118,7 +119,7 @@ export async function printWithChrome(bytes) {
   }
   if (!ok) {
     removePrintFrame();
-    throw new Error("Chrome の PDF 表示機能を使えませんでした");
+    throw new Error(t("printnativ_004"));
   }
   // PDF の読み込みが終わる前に呼んでも、Chrome は読み込みを待ってから印刷画面を出す
   win.focus();

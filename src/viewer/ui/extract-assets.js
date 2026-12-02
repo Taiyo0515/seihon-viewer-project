@@ -1,11 +1,6 @@
-import { baseName, createZip, formatBytes, sanitizeFileName, saveBlobAs } from "../../common/files.js";
+import { createZip, sanitizeFileName } from "../../common/files.js";
 import { MAX_PIXELS, MAX_SIDE } from "../image-export.js";
-import { loadPdfFromBytes } from "../page-export.js";
-
-export const ASSET_TOOLS = [
-  { id: "embedded-images", title: "埋め込み画像を抽出", description: "ページ内の写真や図版を元の画素数のPNGとしてZIPに保存", category: "形式変換" },
-  { id: "attachments", title: "添付ファイルを抽出", description: "文書やページに添付されたファイルをZIPに保存", category: "形式変換" },
-];
+import { t } from "../../common/i18n.js";
 
 async function digest(bytes) {
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), v => v.toString(16).padStart(2, "0")).join("");
@@ -57,7 +52,7 @@ async function imageFiles(doc, progress, signal) {
   let skipped = 0, masks = 0;
   for (let n = 1; n <= doc.numPages; n++) {
     signal?.throwIfAborted();
-    progress(`画像を探しています（${n}/${doc.numPages}ページ）`);
+    progress(t("extractass_006", n, doc.numPages));
     const page = await doc.getPage(n), seenLocal = new Set();
     let ordinal = 0;
     try {
@@ -102,7 +97,7 @@ async function imageFiles(doc, progress, signal) {
       }
     } finally { page.cleanup(); }
   }
-  return { parts, note: [skipped && `元解像度で取得できない画像 ${skipped}件`, masks && `対象外の画像マスク描画 ${masks}件`].filter(Boolean).join("、") };
+  return { parts, note: [skipped && t("extractass_007", skipped), masks && t("extractass_008", masks)].filter(Boolean).join("、") };
 }
 
 function uniqueAttachmentName(raw, names) {
@@ -123,7 +118,7 @@ async function attachmentFiles(doc, progress, signal) {
   const entries = named instanceof Map ? new Map(named) : new Map(Object.entries(named || {}));
   for (let n = 1; n <= doc.numPages; n++) {
     signal?.throwIfAborted();
-    progress(`ページの添付ファイルを探しています（${n}/${doc.numPages}）`);
+    progress(t("extractass_009", n, doc.numPages));
     const page = await doc.getPage(n);
     try {
       for (const annot of await page.getAnnotations()) {
@@ -143,64 +138,13 @@ async function attachmentFiles(doc, progress, signal) {
     seen.add(key);
     parts.push({ name: uniqueAttachmentName(name, names), blob: new Blob([content]) });
   }
-  return { parts, note: skipped ? `内容を取得できない添付 ${skipped}件` : "" };
+  return { parts, note: skipped ? t("extractass_010", skipped) : "" };
 }
 
 export async function extractAssets(id, doc, progress = () => {}, signal) {
   const result = id === "embedded-images" ? await imageFiles(doc, progress, signal) : await attachmentFiles(doc, progress, signal);
   signal?.throwIfAborted();
-  if (!result.parts.length) { throw new Error("取り出せるファイルがありません" + (result.note ? "（" + result.note + "）" : "")); }
-  if (result.parts.length > 65535) { throw new Error("1つのZIPに保存できるファイルは65,535個までです"); }
+  if (!result.parts.length) { throw new Error(t("extractass_011") + (result.note ? "（" + result.note + "）" : "")); }
+  if (result.parts.length > 65535) { throw new Error(t("pdftoolope_007")); }
   return { blob: await createZip(result.parts), count: result.parts.length, note: result.note };
-}
-
-export function runAssetTool(id) {
-  const tool = ASSET_TOOLS.find(entry => entry.id === id);
-  if (!tool) { throw new Error("未対応のツールです"); }
-  if (document.getElementById("shAssetTool")?.open) { return; }
-  const dialog = document.createElement("dialog");
-  dialog.id = "shAssetTool"; dialog.className = "sh-dialog sh-pdf-tool-dialog";
-  dialog.setAttribute("aria-labelledby", "shAssetTitle");
-  dialog.innerHTML = `<header><h2 id="shAssetTitle"></h2><button class="sh-btn" data-close>閉じる</button></header>
-    <div class="sh-tool-body"><div class="sh-tool-fields"><label>対象のPDF<input type="file" accept=".pdf,application/pdf"></label></div><p data-hint></p></div>
-    <footer><p role="status"></p><button class="sh-btn sh-btn-primary" data-run disabled>取り出す</button></footer>`;
-  const q = selector => dialog.querySelector(selector);
-  const picker = q("input"), status = q("[role=status]"), run = q("[data-run]"), close = q("[data-close]");
-  q("h2").textContent = tool.title;
-  const images = id === "embedded-images";
-  q("[data-hint]").textContent = images
-    ? "各ページで描画される画像をPNGに変換します。同じ画像は最初の1枚だけ保存します。文字・ベクター図形・注釈・画像マスクは対象外です。縮小された画像や1辺16,000px・64メガピクセルを超える画像は除きます。"
-    : "文書の添付一覧とページの添付注釈から、埋め込まれたファイルを取り出します。同名で内容が違うファイルには連番を付けます。";
-  let abort, prepared, saving = false;
-  const opener = document.activeElement;
-  picker.onchange = () => { run.disabled = !picker.files.length; prepared = null; status.textContent = ""; run.textContent = "取り出す"; };
-  close.onclick = () => { if (!saving) { abort?.abort(); dialog.close(); } };
-  dialog.oncancel = e => { if (saving) { e.preventDefault(); } else { abort?.abort(); } };
-  dialog.onclose = () => { abort?.abort(); prepared = null; dialog.remove(); opener?.focus(); };
-  run.onclick = async () => {
-    if (run.disabled) { return; }
-    const file = picker.files[0];
-    run.disabled = picker.disabled = true;
-    const controller = abort = new AbortController();
-    const progress = msg => { if (!controller.signal.aborted) { status.textContent = msg; } };
-    try {
-      if (prepared) {
-        saving = close.disabled = true;
-        const saved = await saveBlobAs(prepared.blob, prepared.name);
-        progress(saved.ok ? "保存しました" : saved.canceled ? "保存をキャンセルしました" : saved.error || "保存できませんでした");
-      } else {
-        progress("PDFを開いています…");
-        const doc = await loadPdfFromBytes(new Uint8Array(await file.arrayBuffer()));
-        try {
-          const result = await extractAssets(id, doc, progress, controller.signal);
-          controller.signal.throwIfAborted();
-          prepared = { blob: result.blob, name: `${sanitizeFileName(baseName(file.name))}_${images ? "埋め込み画像" : "添付"}.zip` };
-          run.textContent = "保存先を選ぶ…";
-          progress(`${result.count}ファイル（${formatBytes(result.blob.size)}）${result.note ? "・" + result.note : ""}`);
-        } finally { await doc.loadingTask.destroy(); }
-      }
-    } catch (error) { progress(error.name === "PasswordException" ? "保護を解除したPDFを選んでください" : error.message); }
-    finally { saving = close.disabled = run.disabled = picker.disabled = false; }
-  };
-  document.body.append(dialog); dialog.showModal(); picker.focus();
 }

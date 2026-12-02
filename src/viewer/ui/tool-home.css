@@ -55,3 +55,18 @@
 .sh-local-tool input, .sh-local-tool select { font: inherit; color: inherit; background: var(--sh-main-bg); border: 1px solid var(--sh-btn-border); border-radius: 7px; padding: 6px; min-width: 0; width: 100%; box-sizing: border-box; }
 .sh-local-tool p { color: var(--sh-panel-fg2); }
 .sh-local-tool [role=status]:empty { display: none; }
+
+/* 0.20: 分類ごとの見出し・よく使う */
+.sh-tools-intro { margin: -6px 0 14px; color: var(--sh-panel-fg2); }
+.sh-tools-favs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.sh-tools-favs[hidden] { display: none; }
+.sh-tools-favs-label { font-size: 13px; font-weight: 600; color: var(--sh-panel-fg2); margin-inline-end: 4px; }
+.sh-tools-fav { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font: inherit; font-size: 13px; color: inherit; background: var(--sh-panel-bg); border: 1px solid var(--sh-btn-border); border-radius: 18px; cursor: pointer; }
+.sh-tools-fav:hover, .sh-tools-fav:focus-visible { border-color: var(--sh-accent); }
+.sh-tools-fav .sh-icon, .sh-tools-fav svg { width: 16px; height: 16px; }
+.sh-tools-sections { display: grid; gap: 22px; }
+.sh-tools-sec[hidden] { display: none; }
+.sh-tools-sec h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 9px; font-size: 16px; }
+.sh-tools-sec h3::before { content: ""; align-self: center; width: 4px; height: 16px; border-radius: 2px; background: hsl(var(--tool-hue) 60% 50%); }
+.sh-tools-sec h3 small { font-size: 12.5px; font-weight: 400; color: var(--sh-panel-fg2); }
+.sh-tools-none[hidden] { display: none; }

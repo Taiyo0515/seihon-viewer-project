@@ -14,6 +14,7 @@ import { copyFilesToClipboard, revealInFolder } from "./file-clipboard.js";
 import { pageImageFile, renderPagePng } from "./image-export.js";
 import { editedDocumentBytes, extractPagesToPdf, loadPdfFromBytes } from "./page-export.js";
 import { sourceIndex, viewPageCount } from "./page-map.js";
+import { t } from "../common/i18n.js";
 
 const PNG_RETRY_SHRINKS = [1, 0.7, 0.45];
 
@@ -40,7 +41,7 @@ export class PageCopy {
   /** 同時に2つ以上の書き出しが走らないようにする */
   async exclusive(fn) {
     if (this.busy) {
-      this.toast.show("前の処理が終わるまでお待ちください");
+      this.toast.show(t("pagecopy_001"));
       return undefined;
     }
     this.busy = true;
@@ -103,7 +104,7 @@ export class PageCopy {
 
   /** 開いている PDF の1ページを画像にしてクリップボードへ */
   copyPageImageToClipboard(pageNumber) {
-    return this.copyImageToClipboard({ doc: this.app.pdfDocument, pageNumber, rotation: this.rotation, label: `${pageNumber}ページ目` });
+    return this.copyImageToClipboard({ doc: this.app.pdfDocument, pageNumber, rotation: this.rotation, label: t("cePageN", pageNumber) });
   }
 
   /**
@@ -114,7 +115,7 @@ export class PageCopy {
   copyImageToClipboard({ doc, pageNumber, rotation = 0, label, nameBase = null }) {
     return this.exclusive(async () => {
       const settings = this.getSettings();
-      const busy = this.toast.show(`${label}を画像にしています…`, { duration: 0 });
+      const busy = this.toast.show(t("pagecopy_002", label), { duration: 0 });
       let lastError = null;
       try {
         for (const shrink of PNG_RETRY_SHRINKS) {
@@ -128,8 +129,8 @@ export class PageCopy {
             });
             await navigator.clipboard.write([new ClipboardItem({ "image/png": blobPromise })]);
             busy();
-            const note = shrink < 1 ? "(大きすぎたため解像度を下げました)" : "";
-            this.toast.show(`${label}を画像(${info.width}×${info.height})でコピーしました${note}。貼り付けて使えます`, { duration: 5000 });
+            const note = shrink < 1 ? t("pagecopy_003") : "";
+            this.toast.show(t("pagecopy_004", label, info.width, info.height, note), { duration: 5000 });
             return true;
           } catch (e) {
             lastError = e;
@@ -144,18 +145,18 @@ export class PageCopy {
         // ファイル保存に切り替える
         const fileName = await this.writeImageFile(doc, pageNumber, rotation, nameBase);
         this.toast.show(
-          `クリップボードに入れられなかったため、画像ファイル(${fileName})として保存しました` +
-            (lastError?.message ? `(理由: ${lastError.message})` : ""),
+          t("pagecopy_005", fileName) +
+            (lastError?.message ? t("pagecopy_006", lastError.message) : ""),
           { kind: "error", duration: 8000 }
         );
         return false;
       } catch (e) {
         busy();
         if (e?.canceled) {
-          this.toast.show("保存をやめました");
+          this.toast.show(t("regioncapt_020"));
           return false;
         }
-        this.toast.show(`コピーできませんでした: ${e.message || e}`, { kind: "error", duration: 8000 });
+        this.toast.show(t("pagecopy_007", e.message || e), { kind: "error", duration: 8000 });
         return false;
       }
     });
@@ -168,18 +169,18 @@ export class PageCopy {
   /** 1ページを画像ファイルとして保存する(元データ優先で元の JPEG を取り出せるときは .jpg、それ以外は .png) */
   savePageImage(pageNumber) {
     return this.exclusive(async () => {
-      const busy = this.toast.show(`${pageNumber}ページ目を画像にしています…`, { duration: 0 });
+      const busy = this.toast.show(t("pagecopy_008", pageNumber), { duration: 0 });
       try {
         const fileName = await this.writeImageFile(this.app.pdfDocument, pageNumber, this.rotation);
         busy();
-        this.toast.show(`画像を保存しました: ${fileName}`);
+        this.toast.show(t("pagecopy_009", fileName));
       } catch (e) {
         busy();
         if (e?.canceled) {
-          this.toast.show("保存をやめました");
+          this.toast.show(t("regioncapt_020"));
           return;
         }
-        this.toast.show(`画像を保存できませんでした: ${e.message || e}`, { kind: "error", duration: 8000 });
+        this.toast.show(t("pagecopy_010", e.message || e), { kind: "error", duration: 8000 });
       }
     });
   }
@@ -200,10 +201,10 @@ export class PageCopy {
         const fileName = `${base}_p${pageNumber}.${file.ext}`;
         const res = await saveFile(file.blob, fileName);
         if (res.canceled) {
-          throw Object.assign(new Error("保存をやめました"), { canceled: true });
+          throw Object.assign(new Error(t("regioncapt_020")), { canceled: true });
         }
         if (!res.ok) {
-          throw new Error(res.error || "保存できませんでした");
+          throw new Error(res.error || t("options_310"));
         }
         return res.fileName || fileName;
       } catch (e) {
@@ -252,20 +253,20 @@ export class PageCopy {
   savePdf(pages, fileName = null) {
     return this.exclusive(async () => {
       fileName ||= this.excerptFileName(pages, "pdf");
-      const busy = this.toast.show(`PDF を作成しています…(${pages.length}ページ)`, { duration: 0 });
+      const busy = this.toast.show(t("pagecopy_011", pages.length), { duration: 0 });
       try {
         const bytes = await this.buildPdf(pages);
-        busy.update("保存しています…");
+        busy.update(t("bookbindin_073"));
         const res = await saveFile(new Blob([bytes], { type: "application/pdf" }), fileName);
         busy();
         if (!res.ok) {
           if (res.canceled) {
-            this.toast.show("保存をやめました");
+            this.toast.show(t("regioncapt_020"));
             return false;
           }
-          throw new Error(res.error || "保存できませんでした");
+          throw new Error(res.error || t("options_310"));
         }
-        this.toast.show(`${pages.length}ページを PDF で保存しました: ${res.fileName || fileName}`, {
+        this.toast.show(t("pagecopy_012", pages.length, res.fileName || fileName), {
           duration: 6000,
           action: folderAction(res.id),
         });
@@ -273,7 +274,7 @@ export class PageCopy {
       } catch (e) {
         busy();
         console.error(e);
-        this.toast.show(`PDF を作成できませんでした: ${e.message || e}`, { kind: "error", duration: 8000 });
+        this.toast.show(t("pagecopy_013", e.message || e), { kind: "error", duration: 8000 });
         return false;
       }
     });
@@ -317,7 +318,7 @@ export class PageCopy {
           }
         }
         if (!file) {
-          throw lastError || new Error("画像にできませんでした");
+          throw lastError || new Error(t("pagecopy_014"));
         }
         const num = String(i + 1).padStart(digits, "0");
         files.push({ name: `${num}_${sanitizeFileName(p.name)}_p${p.pageIndex + 1}.${file.ext}`, blob: file.blob });
@@ -334,22 +335,22 @@ export class PageCopy {
   saveImageZip(pages, fileName = null) {
     return this.exclusive(async () => {
       fileName ||= this.excerptFileName(pages, "zip");
-      const busy = this.toast.show(`画像を作成しています… 0/${pages.length}`, { duration: 0 });
+      const busy = this.toast.show(t("pagecopy_015", pages.length), { duration: 0 });
       try {
-        const files = await this.buildImageFiles(pages, (i, n) => busy.update(`画像を作成しています… ${i}/${n}`));
-        busy.update("ZIP にまとめています…");
+        const files = await this.buildImageFiles(pages, (i, n) => busy.update(t("pagecopy_016", i, n)));
+        busy.update(t("pagecopy_017"));
         const zip = await createZip(files);
-        busy.update("保存しています…");
+        busy.update(t("bookbindin_073"));
         const res = await saveFile(zip, fileName);
         busy();
         if (!res.ok) {
           if (res.canceled) {
-            this.toast.show("保存をやめました");
+            this.toast.show(t("regioncapt_020"));
             return false;
           }
-          throw new Error(res.error || "保存できませんでした");
+          throw new Error(res.error || t("options_310"));
         }
-        this.toast.show(`${pages.length}ページを画像(ZIP)で保存しました: ${res.fileName || fileName}`, {
+        this.toast.show(t("pagecopy_018", pages.length, res.fileName || fileName), {
           duration: 6000,
           action: folderAction(res.id),
         });
@@ -357,7 +358,7 @@ export class PageCopy {
       } catch (e) {
         busy();
         console.error(e);
-        this.toast.show(`画像(ZIP)を作成できませんでした: ${e.message || e}`, { kind: "error", duration: 8000 });
+        this.toast.show(t("pagecopy_019", e.message || e), { kind: "error", duration: 8000 });
         return false;
       }
     });
@@ -376,18 +377,18 @@ export class PageCopy {
   copyPdf(pages) {
     return this.exclusive(async () => {
       const fileName = this.excerptFileName(pages, "pdf", { seconds: true });
-      const busy = this.toast.show(`PDF を作成しています…(${pages.length}ページ)`, { duration: 0 });
+      const busy = this.toast.show(t("pagecopy_011", pages.length), { duration: 0 });
       try {
         const bytes = await this.buildPdf(pages);
-        busy.update("クリップボードに入れています…");
+        busy.update(t("pagecopy_020"));
         const result = await copyFilesToClipboard([{ blob: new Blob([bytes], { type: "application/pdf" }), name: fileName }]);
         busy();
-        this.reportCopy(result, { what: `${pages.length}ページの PDF`, fileName });
+        this.reportCopy(result, { what: t("pagecopy_021", pages.length), fileName });
         return result.mode !== "saved";
       } catch (e) {
         busy();
         console.error(e);
-        this.toast.show(`PDF としてコピーできませんでした: ${e.message || e}`, { kind: "error", duration: 8000 });
+        this.toast.show(t("pagecopy_022", e.message || e), { kind: "error", duration: 8000 });
         return false;
       }
     });
@@ -410,7 +411,7 @@ export class PageCopy {
           doc,
           pageNumber: p.pageIndex + 1,
           rotation: 0,
-          label: `「${p.name}」の ${p.pageIndex + 1}ページ目`,
+          label: t("pagecopy_023", p.name, p.pageIndex + 1),
           nameBase: p.name,
         });
       } finally {
@@ -419,30 +420,30 @@ export class PageCopy {
     }
     return this.exclusive(async () => {
       const asZip = this.getSettings().copyImagesAs === "zip";
-      const busy = this.toast.show(`画像を作成しています… 0/${pages.length}`, { duration: 0 });
+      const busy = this.toast.show(t("pagecopy_015", pages.length), { duration: 0 });
       try {
-        const files = await this.buildImageFiles(pages, (i, n) => busy.update(`画像を作成しています… ${i}/${n}`));
+        const files = await this.buildImageFiles(pages, (i, n) => busy.update(t("pagecopy_016", i, n)));
         let result;
         if (asZip) {
-          busy.update("ZIP にまとめています…");
+          busy.update(t("pagecopy_017"));
           const fileName = this.excerptFileName(pages, "zip", { seconds: true });
           const zip = await createZip(files);
-          busy.update("クリップボードに入れています…");
+          busy.update(t("pagecopy_020"));
           result = await copyFilesToClipboard([{ blob: zip, name: fileName }]);
           busy();
-          this.reportCopy(result, { what: `${pages.length}ページの画像(ZIP)`, fileName });
+          this.reportCopy(result, { what: t("pagecopy_024", pages.length), fileName });
         } else {
-          busy.update("クリップボードに入れています…");
+          busy.update(t("pagecopy_020"));
           const folder = this.excerptFileName(pages, "", { seconds: true }).replace(/\.$/, "");
           result = await copyFilesToClipboard(files, { folder });
           busy();
-          this.reportCopy(result, { what: `${pages.length}ページの画像`, fileName: `${folder}(フォルダ)`, many: true });
+          this.reportCopy(result, { what: t("pagecopy_025", pages.length), fileName: t("pagecopy_026", folder), many: true });
         }
         return result.mode !== "saved";
       } catch (e) {
         busy();
         console.error(e);
-        this.toast.show(`画像としてコピーできませんでした: ${e.message || e}`, { kind: "error", duration: 8000 });
+        this.toast.show(t("pagecopy_027", e.message || e), { kind: "error", duration: 8000 });
         return false;
       }
     });
@@ -451,33 +452,33 @@ export class PageCopy {
   /** ファイルのコピーの結果を知らせる */
   reportCopy(result, { what, fileName, many = false }) {
     const openFolder = {
-      label: "フォルダを開く",
+      label: t("main_018"),
       onClick: () => (result.via === "helper" ? revealInFolder(result.paths[0]) : chrome.downloads.show(result.ids[0])),
     };
     const helperInfo = {
-      label: "補助プログラムについて",
+      label: t("pagecopy_028"),
       onClick: () => chrome.tabs.create({ url: chrome.runtime.getURL("options/options.html#sec-copy") }),
     };
     if (result.mode === "files") {
       // 0.4.1: 見えない一時フォルダに置いた使い捨てのファイル(フォルダを開くボタンは出さない)
       this.toast.show(
         result.temp
-          ? `${what}をクリップボードにコピーしました。フォルダやチャット欄などに貼り付けられます(Ctrl+V。次にコピーすると、このコピーは使えなくなります)`
-          : `${what}をクリップボードにコピーしました。フォルダやチャット欄などに貼り付けられます(Ctrl+V)`,
+          ? t("pagecopy_029", what)
+          : t("pagecopy_030", what),
         { duration: 7000, actions: result.temp ? [] : [openFolder] }
       );
     } else if (result.mode === "path") {
-      const where = many ? "フォルダの場所" : "ファイルの場所";
+      const where = many ? t("pagecopy_031") : t("pagecopy_032");
       const why =
         result.reason === "permission" || result.reason === "not-installed"
-          ? "ファイルそのものをコピーするには、補助プログラムが必要です"
-          : `補助プログラムを使えませんでした${result.error ? `(${result.error})` : ""}`;
+          ? t("pagecopy_033")
+          : t("pagecopy_034", result.error ? `(${result.error})` : "");
       this.toast.show(
-        `${what}を保存して、${where}をクリップボードにコピーしました(${fileName})。ファイルを選ぶ画面の「ファイル名」の欄に貼り付けると選べます。${why}`,
+        t("pagecopy_035", what, where, fileName, why),
         { duration: 12000, actions: [openFolder, helperInfo] }
       );
     } else {
-      this.toast.show(`${what}を保存しました(${fileName})。クリップボードには入れられませんでした: ${result.error || ""}`, {
+      this.toast.show(t("pagecopy_036", what, fileName, result.error || ""), {
         kind: "error",
         duration: 10000,
         actions: [openFolder],
@@ -489,12 +490,12 @@ export class PageCopy {
   excerptFileName(pages, ext, { seconds = false } = {}) {
     const names = [...new Set(pages.map(p => p.name).filter(Boolean))];
     const base = sanitizeFileName(names[0] || this.docSource.baseName());
-    const suffix = names.length > 1 ? "ほか" : "";
-    return `${base}${suffix}_抜粋_${timestampForFileName(new Date(), { seconds })}.${ext}`;
+    const suffix = names.length > 1 ? t("pagecopy_037") : "";
+    return t("pagecopy_038", base, suffix, timestampForFileName(new Date(), { seconds }), ext);
   }
 }
 
 /** 「フォルダを開く」ボタン(ダウンロードフォルダに保存したときだけ) */
 function folderAction(id) {
-  return id !== undefined ? { label: "フォルダを開く", onClick: () => chrome.downloads.show(id) } : undefined;
+  return id !== undefined ? { label: t("main_018"), onClick: () => chrome.downloads.show(id) } : undefined;
 }

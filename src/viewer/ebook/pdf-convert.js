@@ -17,12 +17,13 @@
 import { createZip } from "../../common/files.js";
 import { pageImageFile } from "../image-export.js";
 import { sourceIndex, viewPageCount } from "../page-map.js";
+import { t } from "../../common/i18n.js";
 
 export const CONVERT_FORMATS = Object.freeze({
-  images: { label: "画像(ZIP)", ext: "zip", suffix: "_画像" },
-  cbz: { label: "コミック(CBZ)", ext: "cbz", suffix: "" },
-  epub: { label: "EPUB(固定レイアウト)", ext: "epub", suffix: "" },
-  text: { label: "テキスト(.txt)", ext: "txt", suffix: "" },
+  images: { label: t("pdfconvert_001"), ext: "zip", suffix: t("pdfconvert_002") },
+  cbz: { label: t("files_004"), ext: "cbz", suffix: "" },
+  epub: { label: t("pdfconvert_003"), ext: "epub", suffix: "" },
+  text: { label: t("pdfconvert_004"), ext: "txt", suffix: "" },
 });
 
 const enc = new TextEncoder();
@@ -130,7 +131,7 @@ export async function convertPdf(doc, format, o) {
   let originals = 0;
   for (let n = 1; n <= total; n++) {
     if (o.isCanceled?.()) {
-      throw Object.assign(new Error("やめました"), { canceled: true });
+      throw Object.assign(new Error(t("convertdia_012")), { canceled: true });
     }
     const img = await pageImage(doc, n, o);
     if (img.original) {
@@ -156,14 +157,7 @@ export async function convertPdf(doc, format, o) {
 }
 
 function comicInfo({ title, pages, direction }) {
-  return `<?xml version="1.0" encoding="utf-8"?>
-<ComicInfo xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-  <Title>${xmlEscape(title)}</Title>
-  <PageCount>${pages}</PageCount>
-  <Manga>${direction === "rtl" ? "YesAndRightToLeft" : "No"}</Manga>
-  <Notes>製本ビューアで PDF から作成</Notes>
-</ComicInfo>
-`;
+  return t("pdfconvert_005", xmlEscape(title), pages, direction === "rtl" ? "YesAndRightToLeft" : "No");
 }
 
 /** 固定レイアウトの EPUB 3 を作る(ページごとに 1 枚の画像) */
@@ -219,15 +213,7 @@ async function buildFixedEpub({ title, images, toc, direction }) {
   const tocItems = toc.length ? toc : [{ label: title, page: 1, children: [] }];
   text(
     "OEBPS/nav.xhtml",
-    `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
-<head><meta charset="UTF-8"/><title>目次</title></head>
-<body>
-<nav epub:type="toc" id="toc"><h1>目次</h1>${navItems(tocItems)}</nav>
-</body>
-</html>
-`
+    t("pdfconvert_006", navItems(tocItems))
   );
   text(
     "OEBPS/content.opf",
@@ -267,7 +253,7 @@ async function toText(doc, total, o) {
   let chars = 0;
   for (let n = 1; n <= total; n++) {
     if (o.isCanceled?.()) {
-      throw Object.assign(new Error("やめました"), { canceled: true });
+      throw Object.assign(new Error(t("convertdia_012")), { canceled: true });
     }
     const page = await doc.getPage(n);
     const content = await page.getTextContent();
@@ -283,7 +269,7 @@ async function toText(doc, total, o) {
     }
     s = s.replace(/[ \t]+\n/g, "\n").trim();
     chars += s.replace(/\s/g, "").length;
-    parts.push(o.pageMarks ? `［${n}ページ］\n${s}` : s);
+    parts.push(o.pageMarks ? t("pdfconvert_007", n, s) : s);
     page.cleanup();
     o.onProgress?.(n, total);
   }

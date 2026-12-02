@@ -1,23 +1,27 @@
 /**
- * 「製本用PDF出力」のダイアログ。
+ * 「製本用PDF出力」のダイアログ(0.18 で作り直し)。
  *
- * 開いて「出力」を押すだけで、初期設定どおりに出力できる。細かい指定は「詳細設定」の中にまとめる。
- * 本体の並び(白紙の位置)と面付けの並びはプレビューで確認できる。
+ * 最初の画面は3つの質問(めくり方・紙・両面印刷)と、できあがりの見開きのプレビューだけにする。
+ * 白紙はプレビューの上でドラッグして動かす。そのほかの細かい指定は「詳細設定」にまとめる。
  */
 
 import { printWithChrome } from "../print-native.js";
 import { sanitizeFileName, saveFiles } from "../../common/files.js";
-import { ACCESSORY_ROLES, ROLE_USES, ROLE_USE_LABEL, RASTER_SAFE_BYTES, estimateRasterizedBytes, finishedSize, imposition, parseBlankPositions, planBook, referenceSize, resolvePaper, roleUseFromSettings, sheetSides, sizeLabelMm, useOfRole } from "../bookbinding.js";
+import { ACCESSORY_ROLES, PAPERS, fitMarginMm, placeInCell, ROLE_USES, ROLE_USE_LABEL, RASTER_SAFE_BYTES, estimateRasterizedBytes, finishedSize, imposition, planBook, referenceSize, resolvePaper, roleUseFromSettings, sheetSides, signatureCount, sizeLabelMm, useOfRole } from "../bookbinding.js";
 import { buildBookbindingFiles, pageDisplaySizes } from "../bookbinding-export.js";
 import { sourceIndex, viewPageCount } from "../page-map.js";
 import { ROLES, ROLE_LABEL } from "../roles.js";
 import { buildRoleItemsEditor } from "./role-items-editor.js";
+import { t } from "../../common/i18n.js";
 
 const $ = id => document.getElementById(id);
-const THUMB_W = 46;
+const THUMB_W = 72;
+/** 紙の形で見るときの、ページの画像の幅(px) */
+const BIG_W = 420;
+/** 紙の選択肢の並び(よく使うものから) */
+const PAPER_ORDER = ["auto", "A4", "A3", "B4", "B5", "A5", "Letter", "Tabloid", "double"];
 /**
- * 0.5: 「カバー・表紙・帯などのページ」の欄は、詳細設定の項目(表示・複数・追加した項目)に合わせて作る。
- * 決まった項目の欄の id は 0.4 までと同じにする(試験・互換のため)。
+ * 「カバー・表紙・帯などのページ」の欄(詳細設定)の id。決まった項目は 0.4 までと同じにする。
  */
 const SINGLE_IDS = Object.freeze({
   cover: "shBindCover",
@@ -39,11 +43,29 @@ const USE_IDS = Object.freeze({
 });
 const singleId = role => SINGLE_IDS[role] || `shBindRole-${role}`;
 const useId = role => USE_IDS[role] || `shBindUse-${role}`;
-/** 複数のページを選ぶ欄の部品の id(帯は 0.4 までと同じ) */
 const multiIds = role =>
   role === "obi"
     ? { box: "shBindObiMulti", items: "shBindObiItems", add: "shBindObiAdd", label: "shBindObiLabel" }
     : { box: `shBindMulti-${role}`, items: `shBindMultiItems-${role}`, add: `shBindMultiAdd-${role}`, label: `shBindMultiLabel-${role}` };
+
+/** 並び(白紙を含む)から、白紙の位置(「何ページ目の後ろ」。0 は先頭)の一覧を作る */
+function blankPositions(sequence) {
+  const after = [];
+  let prev = 0;
+  for (const item of sequence) {
+    if (item.kind === "page") {
+      prev = item.pageIndex + 1;
+    } else {
+      after.push(prev);
+    }
+  }
+  return after;
+}
+
+/** 紙の選択肢の名前(「A4(A5 の本)」など) */
+function paperLabel(id) {
+  return PAPERS[id] || id === "double" ? t(`bind2_paper_${id}`) : id;
+}
 
 export class BookbindingDialog {
   /**
@@ -53,7 +75,7 @@ export class BookbindingDialog {
    * @param {object} o.docSource
    * @param {object} o.toast
    * @param {() => object} o.getSettings
-   * @param {(patch:object) => Promise<object>} [o.saveSettings] 設定の一部を保存する(プレビューを出さない・項目の変更を覚える)
+   * @param {(patch:object) => Promise<object>} [o.saveSettings]
    * @param {() => string} o.getDirection 表示中の綴じ方向
    * @param {() => void} o.onOpenRoles 役割のパネルを開く
    */
@@ -64,96 +86,158 @@ export class BookbindingDialog {
     this.sizes = null;
     this.thumbCache = new Map();
     this.busy = false;
-    /** 本の最初・最後のページ(カバーの表紙・裏表紙)に使うページ(表示上の 0始まりのページ番号)。null は自動 */
+    /** 本の最初・最後のページに使うページ(表示上の 0始まり)。null は自動 */
     this.coverChoice = null;
     this.backChoice = null;
+    /** ドラッグで決めた白紙の位置(null は既定の位置) */
+    this.blankAfter = null;
+    /** 足した白紙の枚数(4 の倍数) */
+    this.extraBlanks = 0;
+    this.dragFrom = null;
+    this.pendingBack = null;
+    /** 0.19: 紙への収め方 */
+    this.fit = "fit";
+    /** 0.19: 紙の形で見る画面(open: 出しているか、index: 何枚目(0始まり)、side: 表・裏) */
+    this.sheetView = { open: false, index: 0, side: "front" };
+    this.bigCache = new Map();
     this.bind();
   }
 
   bind() {
     const refresh = () => this.refresh();
+    const paper = $("shBindPaper");
+    paper.textContent = "";
+    for (const id of PAPER_ORDER) {
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = id === "auto" ? t("bind2_paper_auto", "") : paperLabel(id);
+      paper.append(opt);
+    }
     for (const id of ["shBindImpose", "shBindPaper", "shBindBase", "shBindSuffix", "shBindObiSuffix", "shBindQuality", "shBindDpi", "shBindTone"]) {
       $(id).addEventListener("input", refresh);
       $(id).addEventListener("change", refresh);
     }
     $("shBindDpiCustom").addEventListener("input", refresh);
-    // 0.9: プレビューは読む順・面付けの配置の2種類。独立して表示・非表示にできる(選んだものを覚えておく)
-    $("shBindShowSequence").addEventListener("change", () => {
-      this.saveSettings?.({ bindPreviewSequence: $("shBindShowSequence").checked });
-      this.refresh();
-    });
     $("shBindShowSheets").addEventListener("change", () => {
       this.saveSettings?.({ bindPreviewSheets: $("shBindShowSheets").checked });
       this.refresh();
     });
-    // 0.9: 出力品質。「印刷互換性重視」を選んだときだけ dpi の欄を出す(設定を覚えておく)
     $("shBindQuality").addEventListener("change", () => {
-      $("shBindDpiRow").hidden = $("shBindQuality").value !== "print";
       this.saveSettings?.({ bindPrintQuality: $("shBindQuality").value });
-      this.refresh();
     });
-    $("shBindDpi").addEventListener("change", () => {
+    const saveDpi = () => {
       $("shBindDpiCustom").hidden = $("shBindDpi").value !== "custom";
       const raster = this.rasterizeChoice();
       if (raster) {
         this.saveSettings?.({ bindRasterDpi: raster.dpi });
       }
       this.refresh();
-    });
-    // 0.9.2: 指定した dpi も保存する(入力中は表示だけ更新し、確定したときに保存する)
-    $("shBindDpiCustom").addEventListener("change", () => {
-      const raster = this.rasterizeChoice();
-      if (raster) {
-        this.saveSettings?.({ bindRasterDpi: raster.dpi });
-      }
+    };
+    $("shBindDpi").addEventListener("change", saveDpi);
+    $("shBindDpiCustom").addEventListener("change", saveDpi);
+    $("shBindTone").addEventListener("change", () => this.saveSettings?.({ bindRasterTone: $("shBindTone").value }));
+    // 0.18: プリンターの両面印刷・分冊・仕上げは、プリンターや作り方に合わせて覚えておく
+    for (const r of document.querySelectorAll('input[name="shBindPrinter"]')) {
+      r.addEventListener("change", () => {
+        this.saveSettings?.({ bindManualDuplex: this.radio("shBindPrinter") === "manual" });
+        this.refresh();
+      });
+    }
+    $("shBindReverseBacks").addEventListener("change", () => this.saveSettings?.({ bindReverseBacks: $("shBindReverseBacks").checked }));
+    $("shBindFoldMarks").addEventListener("change", () => this.saveSettings?.({ bindFoldMarks: $("shBindFoldMarks").checked }));
+    $("shBindSignature").addEventListener("input", refresh);
+    $("shBindSignature").addEventListener("change", () => {
+      $("shBindSignature").value = String(this.signatureSheets());
+      this.saveSettings?.({ bindSignatureSheets: this.signatureSheets() });
       this.refresh();
     });
-    // 0.13.0: 画像化するときの文字の濃さを保存する
-    $("shBindTone").addEventListener("change", () => {
-      this.saveSettings?.({ bindRasterTone: $("shBindTone").value });
-      this.refresh();
+    $("shBindGutter").addEventListener("change", () => {
+      $("shBindGutter").value = String(this.gutterMm());
+      this.saveSettings?.({ bindGutterMm: this.gutterMm() });
     });
-    // 0.5: 大きさの基準を「ページ指定」にする
     $("shBindSizeRefPage").addEventListener("change", () => {
       this.setRadio("shBindSizeRef", "page");
       refresh();
     });
-    // 0.5: カバー・表紙・帯などの項目(追加・削除・表示・複数)
     this.roleItemsEditor = buildRoleItemsEditor($("shBindRoleItems"), {
       getItems: () => this.getSettings().bindRoleItems,
       save: items => this.saveSettings?.({ bindRoleItems: items }),
       idPrefix: "shBindRi",
       notify: message => this.toast.show(message, { duration: 3000 }),
     });
-    // 役割が変わったら(この画面・サイドバー・ほかのタブ)、表示を作り直す
     this.roles.onChange(() => {
       if (this.dialog.open && this.sizes) {
         this.fillCandidates();
         this.refresh();
       }
     });
-    // ページを削除・元に戻したら、ページの大きさとプレビューを調べ直す
     this.app.eventBus.on("pagesedited", ({ type }) => {
       if (type !== "copy" && type !== "cancelCopy" && type !== "cleanSavedData") {
         this.sizes = null;
         this.thumbCache.clear();
+        this.bigCache.clear();
       }
     });
-    for (const name of ["shBindBlankMode", "shBindDirection", "shBindDuplex", "shBindSizeRef", "shBindObiOutput"]) {
+    for (const name of ["shBindDirection", "shBindDuplex", "shBindSizeRef", "shBindObiOutput"]) {
       for (const r of document.querySelectorAll(`input[name="${name}"]`)) {
         r.addEventListener("change", refresh);
       }
     }
-    $("shBindBlankAfter").addEventListener("input", () => {
-      document.querySelector('input[name="shBindBlankMode"][value="custom"]').checked = true;
-      refresh();
+    // ---- 白紙(ドラッグで動かす・4枚ずつ足す) ----
+    $("shBindBlankAdd").addEventListener("click", () => {
+      this.extraBlanks += 4;
+      this.refresh();
     });
+    $("shBindBlankRemove").addEventListener("click", () => {
+      if (this.extraBlanks < 4) { return; }
+      if (this.blankAfter && this.plan) {
+        this.blankAfter = blankPositions(this.plan.sequence).slice(0, -4);
+      }
+      this.extraBlanks -= 4;
+      this.refresh();
+    });
+    $("shBindBlankReset").addEventListener("click", () => {
+      this.blankAfter = null;
+      this.refresh();
+    });
+    this.bindDrag($("shBindPreview"));
+    // 0.19: 紙への収め方(最初の画面と詳細設定の2か所。同じ値にそろえる)
+    for (const id of ["shBindFit", "shBindFitAdv"]) {
+      $(id).addEventListener("change", () => {
+        this.fit = ["fit", "fill", "actual"].includes($(id).value) ? $(id).value : "fit";
+        $("shBindFit").value = $("shBindFitAdv").value = this.fit;
+        this.saveSettings?.({ bindFit: this.fit });
+        this.refresh();
+      });
+    }
+    // 0.19: 紙の形で見る
+    $("shBindSheetOpen").addEventListener("click", () => {
+      this.sheetView.open = !this.sheetView.open;
+      this.refresh();
+      if (this.sheetView.open) { $("shBindSheetView").scrollIntoView({ block: "nearest" }); }
+    });
+    $("shBindSheetClose").addEventListener("click", () => {
+      this.sheetView.open = false;
+      this.refresh();
+    });
+    $("shBindSheetPrev").addEventListener("click", () => { this.sheetView.index--; this.renderSheetView(); });
+    $("shBindSheetNext").addEventListener("click", () => { this.sheetView.index++; this.renderSheetView(); });
+    for (const r of document.querySelectorAll('input[name="shBindSheetSide"]')) {
+      r.addEventListener("change", () => { this.sheetView.side = r.value; this.renderSheetView(); });
+    }
+    $("shBindPreview").addEventListener("click", e => {
+      const el = e.target.closest?.(".sh-bind-page[data-seq]");
+      if (el && !el.classList.contains("sh-blank")) {
+        this.showSheetOf(Number(el.dataset.seq) + 1);
+      }
+    });
+
     $("shBindClose").addEventListener("click", () => this.close());
     $("shBindCancel").addEventListener("click", () => this.close());
-    $("shBindRun").addEventListener("click", () => this.run());
+    $("shBindRun").addEventListener("click", () => this.run("save"));
     $("shBindPrint").addEventListener("click", () => this.run("print"));
+    $("shBindTest").addEventListener("click", () => this.run("print", { test: true }));
     $("shBindNormal").addEventListener("click", () => { this.close(); this.onNormalOutput?.(); });
-    // 0.9.3: 保存の確認(「保存する」を押すと、その直後に保存先を選ぶ画面を出せる)
     this.saveAskResolve = null;
     $("shBindSaveAskOk").addEventListener("click", () => {
       const r = this.saveAskResolve;
@@ -165,6 +249,19 @@ export class BookbindingDialog {
       this.hideSaveAsk();
       r?.(false);
     });
+    // 0.18: 手で裏返すときの裏面の印刷
+    $("shBindBackPrint").addEventListener("click", async () => {
+      const bytes = this.pendingBack;
+      this.hideBackStep();
+      if (!bytes) { return; }
+      try {
+        await this.printBytes(bytes);
+        $("shBindProgress").textContent = t("bookbindin_068");
+      } catch (e) {
+        this.toast.show(t("bookbindin_075", e.message || e), { kind: "error", duration: 10000 });
+      }
+    });
+    $("shBindBackCancel").addEventListener("click", () => this.hideBackStep());
     $("shBindResultClose").addEventListener("click", () => this.close());
     $("shBindOpenRoles").addEventListener("click", () => {
       this.close();
@@ -182,26 +279,39 @@ export class BookbindingDialog {
       this.busy = false;
       const resolve = this.saveAskResolve;
       this.hideSaveAsk(); resolve?.(false);
+      this.hideBackStep();
       if (this.dialog.open) { this.dialog.close(); }
     });
   }
 
-  /** 0.9: 「印刷互換性重視」のときの画像化の指定({dpi, tone})。通常のときと、面付けしないときは null */
+  /** 「印刷互換性重視」のときの画像化の指定({dpi, tone})。通常のときと、面付けしないときは null */
   rasterizeChoice() {
-    // 0.9.2: 画像化は「面付けした1面(印刷用紙まるごと)」に適用するため、面付けするときだけ使う
-    if (!$("shBindImpose").checked) {
-      return null;
-    }
-    if ($("shBindQuality").value !== "print") {
+    if (!$("shBindImpose").checked || $("shBindQuality").value !== "print") {
       return null;
     }
     let dpi = $("shBindDpi").value === "custom" ? Number($("shBindDpiCustom").value) : Number($("shBindDpi").value);
     if (!Number.isFinite(dpi)) {
       dpi = 300;
     }
-    // 0.13.0: 文字の濃度補正(標準が初期値。写真だけの面には掛けない)
     const tone = ["none", "standard", "strong"].includes($("shBindTone").value) ? $("shBindTone").value : "standard";
     return { dpi: Math.min(1200, Math.max(50, Math.round(dpi))), tone };
+  }
+
+  /** 分冊(何枚ずつ折るか)。0 は分けない */
+  signatureSheets() {
+    const n = Math.round(Number($("shBindSignature").value));
+    return Number.isFinite(n) ? Math.min(50, Math.max(0, n)) : 0;
+  }
+
+  /** 折り目側の余白(mm) */
+  gutterMm() {
+    const n = Number($("shBindGutter").value);
+    return Number.isFinite(n) ? Math.min(30, Math.max(0, Math.round(n))) : 0;
+  }
+
+  /** 手で裏返して印刷する(表面と裏面を別の PDF にする) */
+  manualDuplex() {
+    return $("shBindImpose").checked && this.radio("shBindPrinter") === "manual";
   }
 
   get isOpen() {
@@ -216,20 +326,20 @@ export class BookbindingDialog {
 
   cleanup() {
     this.observer?.disconnect();
+    this.hideBackStep();
   }
 
   /** ダイアログを開く(設定の初期値から始める) */
   async open() {
     if (!this.getSettings().bindingEnabled) {
-      this.toast.show("製本機能は詳細設定から有効にできます"); return;
+      this.toast.show(t("bookbindin_001")); return;
     }
     if (this.dialog.open) { return; }
     const generation = ++this.generation;
     this.plan = null;
-    $("shBindPrint").disabled = true;
     const app = this.app;
     if (!app.pdfDocument) {
-      this.toast.show("PDF を開いてから使ってください");
+      this.toast.show(t("bookbindin_002"));
       return;
     }
     const s = this.getSettings();
@@ -237,25 +347,29 @@ export class BookbindingDialog {
     if (this.sizesDoc !== doc) {
       this.sizes = null;
       this.thumbCache.clear();
+      this.bigCache.clear();
       this.sizesDoc = doc;
     }
     // ---- 初期値 ----
     $("shBindImpose").checked = s.bindImpose;
-    this.setRadio("shBindBlankMode", s.bindBlankPosition);
-    $("shBindBlankAfter").value = "";
     this.setRadio("shBindDirection", this.getDirection() || s.bindingDirection);
     $("shBindPaper").value = s.bindPaper;
+    this.setRadio("shBindPrinter", s.bindManualDuplex ? "manual" : "auto");
     this.setRadio("shBindDuplex", s.bindDuplex);
     this.setRadio("shBindSizeRef", s.bindSizeRef);
     this.setRadio("shBindObiOutput", s.bindObiOutput);
+    $("shBindReverseBacks").checked = !!s.bindReverseBacks;
+    $("shBindSignature").value = String(s.bindSignatureSheets || 0);
+    $("shBindFoldMarks").checked = !!s.bindFoldMarks;
+    $("shBindGutter").value = String(s.bindGutterMm || 0);
+    this.fit = ["fit", "fill", "actual"].includes(s.bindFit) ? s.bindFit : "fit";
+    $("shBindFit").value = $("shBindFitAdv").value = this.fit;
+    this.sheetView = { open: false, index: 0, side: "front" };
     this.buildRoleGrid();
     this.buildUses(roleUseFromSettings(s));
     this.roleItemsEditor.reload();
-    // 0.9: プレビュー2種(独立した表示・非表示)と出力品質の初期値
-    $("shBindShowSequence").checked = s.bindPreviewSequence;
     $("shBindShowSheets").checked = s.bindPreviewSheets;
     $("shBindQuality").value = s.bindPrintQuality || "normal";
-    $("shBindDpiRow").hidden = s.bindPrintQuality !== "print";
     if (["150", "300", "600"].includes(String(s.bindRasterDpi))) {
       $("shBindDpi").value = String(s.bindRasterDpi);
       $("shBindDpiCustom").hidden = true;
@@ -264,41 +378,46 @@ export class BookbindingDialog {
       $("shBindDpiCustom").hidden = false;
       $("shBindDpiCustom").value = String(s.bindRasterDpi || 300);
     }
-    // 0.13.0: 文字の濃度補正(知らない値は標準に戻す)
     $("shBindTone").value = ["none", "standard", "strong"].includes(s.bindRasterTone) ? s.bindRasterTone : "standard";
-    this.sizeRefPage = null;
     $("shBindBase").value = this.docSource.baseName();
     $("shBindSuffix").value = s.bindNameSuffix;
     $("shBindObiSuffix").value = s.bindObiSuffix;
-    $("shBindDetails").open = s.bindBlankPosition === "custom";
+    $("shBindDetails").open = false;
     $("shBindResult").hidden = true;
     $("shBindMain").hidden = false;
-    $("shBindRun").disabled = true;
+    this.setButtonsDisabled(true);
+    $("shBindCancel").disabled = false;
     $("shBindProgress").textContent = "";
+    $("shBindPreview").textContent = "";
+    $("shBindCoverPick").hidden = true;
+    this.hideBackStep();
     this.coverChoice = null;
     this.backChoice = null;
+    this.blankAfter = null;
+    this.extraBlanks = 0;
     this.dialog.showModal();
-    $("shBindSummary").textContent = "ページの大きさを調べています…";
+    $("shBindSummary").textContent = t("bookbindin_003");
     for (const sel of document.querySelectorAll(".sh-bind-roles select")) {
       sel.textContent = "";
       sel.disabled = true;
     }
-    for (const items of document.querySelectorAll(".sh-bind-roles .sh-multi-items")) {
-      items.textContent = "";
-    }
     const rolesReady = this.roles.whenLoaded().catch(() => {});
     if (!this.sizes) {
-      // 表示しているページ(削除したページを除く)の大きさ。getPage は表示上のページ番号で引く
       const sizes = await pageDisplaySizes(doc, Array.from({ length: viewPageCount(doc) }, (_, i) => i));
       if (doc !== app.pdfDocument || this.generation !== generation || !this.dialog.open) { return; }
       this.sizes = sizes;
     }
-    // 保存済みのページ役割を読み込み終えてから、最初のページなどを決める
     await rolesReady;
     if (doc !== app.pdfDocument || this.generation !== generation || !this.dialog.open) { return; }
     this.fillCandidates();
     this.refresh();
-    $("shBindRun").focus();
+    $("shBindPrint").focus();
+  }
+
+  setButtonsDisabled(disabled) {
+    for (const id of ["shBindRun", "shBindPrint", "shBindTest", "shBindNormal", "shBindCancel"]) {
+      $(id).disabled = disabled;
+    }
   }
 
   setRadio(name, value) {
@@ -323,10 +442,7 @@ export class BookbindingDialog {
     return use;
   }
 
-  /**
-   * 0.5: 「カバー・表紙・帯などのページ」の欄を、項目の設定(表示・複数・追加した項目)に合わせて作る。
-   * 隠した項目でも、この PDF でページに付いていれば欄を出す(付いたページが分かるように)。
-   */
+  /** 詳細設定の「カバー・表紙・帯などのページ」の欄を、項目の設定に合わせて作る */
   buildRoleGrid() {
     const grid = $("shBindRoleGrid");
     grid.textContent = "";
@@ -343,7 +459,7 @@ export class BookbindingDialog {
         label.textContent = role.label;
         const mark = document.createElement("span");
         mark.className = "sh-bind-multi-mark";
-        mark.textContent = "(複数可)";
+        mark.textContent = t("bookbindin_004");
         label.append(mark);
         const box = document.createElement("div");
         box.id = ids.box;
@@ -358,7 +474,7 @@ export class BookbindingDialog {
         add.id = ids.add;
         add.className = "sh-select sh-multi-add";
         add.dataset.role = role.id;
-        add.setAttribute("aria-label", `${role.label}にするページを追加`);
+        add.setAttribute("aria-label", t("bookbindin_005", role.label));
         add.addEventListener("change", () => {
           const value = add.value;
           add.value = "";
@@ -387,7 +503,7 @@ export class BookbindingDialog {
     }
   }
 
-  /** 0.5: 付属の役割の使い道の欄を作る(追加した項目の分も) */
+  /** 付属の役割の使い道の欄を作る(追加した項目の分も) */
   buildUses(initial) {
     const box = $("shBindUses");
     const keep = {};
@@ -397,7 +513,7 @@ export class BookbindingDialog {
     box.textContent = "";
     const title = document.createElement("span");
     title.className = "sh-bind-uses-title";
-    title.textContent = "役割ごとの使い道:";
+    title.textContent = t("bookbindin_006");
     box.append(title);
     for (const role of ACCESSORY_ROLES) {
       const label = document.createElement("label");
@@ -414,7 +530,6 @@ export class BookbindingDialog {
         select.append(opt);
       }
       select.value = (initial ? initial[role] : keep[role]) || keep[role] || "obi";
-      // 使い道が変わると最初・最後のページの候補も変わる
       select.addEventListener("change", () => {
         this.fillCandidates();
         this.refresh();
@@ -424,7 +539,7 @@ export class BookbindingDialog {
     }
   }
 
-  /** 0.5: 項目の設定(詳細設定)が変わったとき: 欄を作り直す */
+  /** 項目の設定(詳細設定)が変わったとき: 欄を作り直す */
   onRoleItemsChanged() {
     if (!this.dialog.open) {
       return;
@@ -438,10 +553,7 @@ export class BookbindingDialog {
     }
   }
 
-  /**
-   * カバー・表紙・帯などのページを選ぶ欄を作る。
-   * どの欄も全部のページから選べる。役割の付いたページには、名前の後ろに役割を出す。
-   */
+  /** 詳細設定の、カバー・表紙・帯などのページを選ぶ欄を作る */
   fillCandidates() {
     const n = this.sizes ? this.sizes.length : viewPageCount(this.app.pdfDocument);
     const view = this.roles.viewMap();
@@ -451,10 +563,9 @@ export class BookbindingDialog {
       const opt = document.createElement("option");
       opt.value = String(i);
       const role = view.get(i);
-      opt.textContent = `${i + 1}ページ目${role ? `(${ROLE_LABEL[role]})` : ""}${suffix}`;
+      opt.textContent = t("bookbindin_007", i + 1, role ? `(${ROLE_LABEL[role]})` : "", suffix);
       return opt;
     };
-    // ---- カバーの表紙・カバーの裏表紙(本の最初・最後のページ): 「自動」+ 全部のページ ----
     const fillCoverBack = (select, target, choice, resolved) => {
       select.textContent = "";
       const auto = document.createElement("option");
@@ -462,10 +573,10 @@ export class BookbindingDialog {
       const candidates = [...view.entries()].filter(([, role]) => useOfRole(role, use) === target).length;
       auto.textContent =
         resolved === null || resolved === undefined
-          ? "自動(なし)"
+          ? t("bookbindin_008")
           : candidates
-            ? `自動(${resolved + 1}ページ目)`
-            : `自動(${resolved + 1}ページ目・${target === "cover" ? "役割の無い最初のページ" : "役割の無い最後のページ"})`;
+            ? t("bookbindin_009", resolved + 1)
+            : t("bookbindin_010", resolved + 1, target === "cover" ? t("bookbindin_108") : t("bookbindin_109"));
       select.append(auto);
       for (let i = 0; i < n; i++) {
         select.append(pageOption(i));
@@ -479,7 +590,6 @@ export class BookbindingDialog {
     if ($("shBindBack")) {
       fillCoverBack($("shBindBack"), "back", this.backChoice, plan.back);
     }
-    // ---- 1ページを選ぶ項目(表紙・裏表紙・折り返し・しおりなど): 「なし」+ 全部のページ ----
     for (const select of $("shBindRoleGrid").querySelectorAll("select.sh-select:not(.sh-multi-add)")) {
       const role = select.dataset.role;
       if (role === "cover" || role === "back") {
@@ -488,14 +598,13 @@ export class BookbindingDialog {
       select.textContent = "";
       const none = document.createElement("option");
       none.value = "";
-      none.textContent = "なし";
+      none.textContent = t("cmRoleNone");
       select.append(none);
       const pages = [...view.entries()].filter(([, r]) => r === role).map(([i]) => i).sort((a, b) => a - b);
       if (pages.length > 1) {
-        // 同じ役割のページが2つ以上あるとき(サイドバーで付けた場合など)は、そのまま残す選択肢を出す
         const multi = document.createElement("option");
         multi.value = "multi";
-        multi.textContent = `${pages.map(i => i + 1).join("、")}ページ目(${pages.length}ページ)`;
+        multi.textContent = t("bookbindin_011", pages.map(i => i + 1).join("、"), pages.length);
         select.append(multi);
       }
       for (let i = 0; i < n; i++) {
@@ -504,7 +613,6 @@ export class BookbindingDialog {
       select.value = pages.length > 1 ? "multi" : pages.length === 1 ? String(pages[0]) : "";
       select.disabled = n === 0;
     }
-    // ---- 複数のページを選べる項目(帯など): 付いているページの一覧 +「ページを追加」 ----
     for (const box of $("shBindRoleGrid").querySelectorAll(".sh-multi[data-role]")) {
       this.fillMulti(box.dataset.role, n, view, pageOption);
     }
@@ -520,7 +628,7 @@ export class BookbindingDialog {
     if (!pages.length) {
       const none = document.createElement("span");
       none.className = "sh-multi-none";
-      none.textContent = "なし";
+      none.textContent = t("cmRoleNone");
       items.append(none);
     }
     for (const i of pages) {
@@ -528,12 +636,12 @@ export class BookbindingDialog {
       chip.className = "sh-multi-item";
       chip.dataset.pageIndex = String(i);
       const text = document.createElement("span");
-      text.textContent = `${i + 1}ページ目`;
+      text.textContent = t("cePageN", i + 1);
       const del = document.createElement("button");
       del.type = "button";
       del.className = "sh-multi-del";
       del.textContent = "×";
-      del.title = `${i + 1}ページ目を「${label}」から外す`;
+      del.title = t("bookbindin_012", i + 1, label);
       del.setAttribute("aria-label", del.title);
       del.addEventListener("click", () => this.removeMulti(role, i));
       chip.append(text, del);
@@ -543,7 +651,7 @@ export class BookbindingDialog {
     add.textContent = "";
     const head = document.createElement("option");
     head.value = "";
-    head.textContent = pages.length ? "+ ページを追加" : "+ ページを選ぶ";
+    head.textContent = pages.length ? t("bookbindin_013") : t("bookbindin_014");
     add.append(head);
     for (let i = 0; i < n; i++) {
       if (!pages.includes(i)) {
@@ -554,7 +662,6 @@ export class BookbindingDialog {
     add.disabled = n === 0;
   }
 
-  /** 複数のページを選べる項目にページを加える(ほかの役割が付いていれば置き換える) */
   addMulti(role, pageIndex) {
     const n = pageIndex + 1;
     if (this.coverChoice === pageIndex) {
@@ -564,22 +671,20 @@ export class BookbindingDialog {
       this.backChoice = null;
     }
     this.roles.setMany([{ pages: [n], role }]).then(() => {
-      this.toast.show(`${n}ページ目を「${ROLE_LABEL[role]}」にしました`, { duration: 2500 });
+      this.toast.show(t("bookbindin_015", n, ROLE_LABEL[role]), { duration: 2500 });
     });
   }
 
-  /** 複数のページを選べる項目からページを外す */
   removeMulti(role, pageIndex) {
     const n = pageIndex + 1;
     this.roles.setMany([{ pages: [n], role: null }]).then(() => {
-      this.toast.show(`${n}ページ目を「${ROLE_LABEL[role]}」から外しました`, { duration: 2500 });
+      this.toast.show(t("bookbindin_016", n, ROLE_LABEL[role]), { duration: 2500 });
     });
   }
 
-  /** カバーの表紙・裏表紙の欄を変えたとき: 選んだページが候補でなければ、そのページにその役割を付ける */
+  /** 詳細設定のカバーの表紙・裏表紙の欄を変えたとき: 選んだページが候補でなければ、そのページにその役割を付ける */
   onCoverBackChange(target) {
-    const select = $(singleId(target));
-    const value = select.value;
+    const value = $(singleId(target)).value;
     const choice = value === "" ? null : Number(value);
     if (target === "cover") {
       this.coverChoice = choice;
@@ -589,7 +694,6 @@ export class BookbindingDialog {
     if (choice !== null) {
       const role = this.roles.viewMap().get(choice) || null;
       if (useOfRole(role, this.currentRoleUse()) !== target) {
-        // 役割を付けると、この画面は役割の変更の知らせで作り直される
         this.roles.set([choice + 1], target);
         return;
       }
@@ -613,7 +717,6 @@ export class BookbindingDialog {
       const n = Number(value) + 1;
       if (!current.includes(n)) {
         changes.push({ pages: [n], role });
-        // 最初・最後のページに選んでいたページなら、その指定は自動に戻す
         if (this.coverChoice === n - 1) {
           this.coverChoice = null;
         }
@@ -625,7 +728,7 @@ export class BookbindingDialog {
     if (changes.length) {
       this.roles.setMany(changes).then(() => {
         const label = ROLE_LABEL[role];
-        this.toast.show(value === "" ? `「${label}」のページをなしにしました` : `${Number(value) + 1}ページ目を「${label}」にしました`, { duration: 2500 });
+        this.toast.show(value === "" ? t("bookbindin_017", label) : t("bookbindin_015", Number(value) + 1, label), { duration: 2500 });
       });
     }
   }
@@ -636,38 +739,40 @@ export class BookbindingDialog {
   }
 
   planWith({ coverIndex = null, backIndex = null, withBlank = false }) {
-    const n = this.sizes ? this.sizes.length : viewPageCount(this.app.pdfDocument);
-    const mode = this.radio("shBindBlankMode") || "beforeBack";
-    let after = [];
-    let blankError = null;
-    let blankTruncated = false;
-    if (withBlank && mode === "custom") {
-      ({ after, error: blankError, truncated: blankTruncated } = parseBlankPositions($("shBindBlankAfter").value));
-    }
-    const plan = planBook({
-      numPages: n,
+    const base = {
+      numPages: this.sizes ? this.sizes.length : viewPageCount(this.app.pdfDocument),
       roles: this.roles.viewMap(),
       coverIndex,
       backIndex,
-      blank: withBlank ? { mode, after } : { mode: "beforeBack" },
       roleUse: this.currentRoleUse(),
-    });
-    if (blankError) {
-      plan.warnings.unshift(blankError);
-    } else if (blankTruncated) {
-      // 0.9.2: 黙って切り詰めず、3枚を超えた分があることを知らせる
-      plan.warnings.unshift("白紙は1つの指定につき最大3枚までです(4枚以上を指定した分は3枚にしました)");
+    };
+    if (!withBlank) {
+      return planBook(base);
     }
-    return plan;
+    const mode = this.getSettings().bindBlankPosition === "afterCover" ? "afterCover" : "beforeBack";
+    const blank = { mode, extra: this.extraBlanks };
+    if (this.blankAfter) {
+      // 本に入らなくなったページの後ろの白紙は、既定の位置に戻す(何も言わない)
+      const probe = planBook({ ...base, blank });
+      if (!probe.error) {
+        const inBook = new Set(probe.sequence.filter(x => x.kind === "page").map(x => x.pageIndex + 1));
+        blank.mode = "custom";
+        blank.after = this.blankAfter.filter(p => p === 0 || inBook.has(p)).slice(0, probe.blanks);
+      }
+    }
+    return planBook({ ...base, blank });
   }
 
   fileNames() {
     const base = sanitizeFileName($("shBindBase").value || this.docSource.baseName());
-    const suffix = sanitizeFileName($("shBindSuffix").value, "_製本").replace(/^_?/, "_");
-    const obiSuffix = sanitizeFileName($("shBindObiSuffix").value, "_付属").replace(/^_?/, "_");
+    const suffix = sanitizeFileName($("shBindSuffix").value, t("settings_001")).replace(/^_?/, "_");
+    const obiSuffix = sanitizeFileName($("shBindObiSuffix").value, t("settings_002")).replace(/^_?/, "_");
     return {
       book: `${base}${suffix}.pdf`,
-      imposed: `${base}${suffix}_面付け.pdf`,
+      imposed: t("bookbindin_019", base, suffix),
+      front: t("bind2_file_front", base, suffix),
+      back: t("bind2_file_back", base, suffix),
+      test: t("bind2_file_test", base, suffix),
       obi: `${base}${obiSuffix}.pdf`,
     };
   }
@@ -680,6 +785,7 @@ export class BookbindingDialog {
     const plan = this.currentPlan();
     this.plan = plan;
     const impose = $("shBindImpose").checked;
+    const manual = this.manualDuplex();
     const pageItems = plan.sequence.filter(s => s.kind === "page");
     const sizeRef = this.radio("shBindSizeRef") || "mode";
     this.fillSizeRefPages();
@@ -690,174 +796,258 @@ export class BookbindingDialog {
       sizeRef === "page" && this.sizes[refPage] ? this.sizes[refPage] : null
     );
     this.ref = ref;
-    const paperChoice = $("shBindPaper").value;
-    const paper = resolvePaper(paperChoice, ref);
+    const paper = resolvePaper($("shBindPaper").value, ref);
     this.paper = paper;
-    // 「自動」の選択肢に、推定した用紙を表示する
-    $("shBindPaperAuto").textContent = `自動(${resolvePaper("auto", ref).label})`;
+    const autoPaper = resolvePaper("auto", ref);
+    $("shBindPaper").querySelector('option[value="auto"]').textContent = t("bind2_paper_auto", paperLabel(autoPaper.id));
+    const paperName = paperLabel(paper.id) || paper.label;
 
-    // ---- 3つのサイズ(0.9): 元PDF=自動取得・印刷用紙=選択・完成する本=導出 ----
+    // ---- 詳細設定: 大きさ ----
     const scaleNote = $("shBindScaleNote");
+    scaleNote.hidden = true;
     if (impose) {
       $("shBindPaperSize").textContent = `${paper.label}(${sizeLabelMm(paper)})`;
       $("shBindFinSize").textContent = sizeLabelMm(finishedSize(paper));
       if (Math.abs(paper.scale - 1) > 0.03) {
         scaleNote.hidden = false;
-        scaleNote.textContent = `元のページ(基準 ${sizeLabelMm(ref)})を縦横比のまま ${Math.round(paper.scale * 100)}% にして面に収めます(はみ出して拡大はしません)`;
-      } else if (ref.mixed) {
-        scaleNote.hidden = false;
-        scaleNote.textContent = `元PDFのページは ${ref.kinds} 種類の大きさが混ざっています(基準: ${sizeLabelMm(ref)})。各ページを面(用紙の半分)に収まる大きさにします`;
-      } else {
-        scaleNote.hidden = true;
+        scaleNote.textContent = t("bookbindin_021", sizeLabelMm(ref), Math.round(paper.scale * 100));
       }
     } else {
-      $("shBindPaperSize").textContent = "使わない(面付けしない)";
-      $("shBindFinSize").textContent = `元のページのまま(${sizeLabelMm(ref)})`;
-      scaleNote.hidden = true;
+      $("shBindPaperSize").textContent = t("bookbindin_023");
+      $("shBindFinSize").textContent = t("bookbindin_024", sizeLabelMm(ref));
     }
-    // 0.9.2: 本に使うページではそろっていても、付属など元PDF全体では混在していることがある
-    const whole = referenceSize(this.sizes, "mode");
-    if (!ref.mixed && whole.mixed) {
-      const note = `元PDF全体では ${whole.kinds} 種類の大きさが混ざっています(付属・出力しないページを含む)。`;
-      if (scaleNote.hidden) {
-        scaleNote.hidden = false;
-        scaleNote.textContent = note;
-      } else {
-        scaleNote.textContent = `${scaleNote.textContent} ${note}`;
-      }
+    $("shBindSrcSize").textContent = ref.mixed ? t("bookbindin_026", sizeLabelMm(ref)) : sizeLabelMm(ref);
+    $("shBindSizeRefHelp").textContent = ref.mixed ? t("bind2_size_mixed", ref.kinds) : "";
+
+    // ---- 行の出し入れ ----
+    $("shBindPaper").disabled = !impose;
+    $("shBindPrinterRow").hidden = !impose;
+    $("shBindDuplexRow").hidden = !impose;
+    $("shBindReverseRow").hidden = !manual;
+    $("shBindSigRow").hidden = !impose;
+    $("shBindFinishRow").hidden = !impose;
+    $("shBindTest").hidden = !impose;
+    const printOption = $("shBindQuality").querySelector('option[value="print"]');
+    if (printOption) {
+      printOption.disabled = !impose;
     }
-    $("shBindSrcSize").textContent = ref.mixed
-      ? `混在(基準: ${sizeLabelMm(ref)})`
-      : sizeLabelMm(ref);
+    if (!impose && $("shBindQuality").value === "print") {
+      $("shBindQuality").value = "normal";
+    }
+    $("shBindDpiRow").hidden = !impose || $("shBindQuality").value !== "print";
+    const presentObiRoles = ACCESSORY_ROLES.filter(r => this.roles.pages(r).length);
+    $("shBindUses").hidden = !presentObiRoles.length;
+    for (const label of document.querySelectorAll(".sh-bind-uses label[data-role]")) {
+      label.hidden = !presentObiRoles.includes(label.dataset.role);
+    }
+    this.updateAutoLabels(plan);
 
     // ---- 概要 ----
     if (plan.error) {
       $("shBindSummary").textContent = plan.error;
-      $("shBindRun").disabled = true;
-      $("shBindPrint").disabled = true;
+      $("shBindWarnings").hidden = true;
+      this.setButtonsDisabled(true);
+      $("shBindCancel").disabled = false;
       return;
     }
-    const parts = [];
-    const view = this.roles.viewMap();
-    const roleNote = (i, auto) => (auto ? "(自動)" : view.get(i) ? `(${ROLE_LABEL[view.get(i)]})` : "");
-    if (plan.cover !== null) {
-      parts.push(`最初のページ: ${plan.cover + 1}ページ目${roleNote(plan.cover, plan.coverAuto)}`);
+    const sigSheets = this.signatureSheets();
+    const obiOutput = this.radio("shBindObiOutput") || "separate";
+    let summary = impose
+      ? t("bind2_sum_imposed", plan.N, plan.blanks, paperName, plan.N / 4)
+      : t("bind2_sum_book", plan.N, plan.blanks);
+    if (impose && sigSheets > 0 && signatureCount(plan.N, sigSheets) > 1) {
+      summary += t("bind2_sum_sig", signatureCount(plan.N, sigSheets));
     }
-    parts.push(`本文: ${plan.body.length}ページ`);
-    if (plan.back !== null) {
-      parts.push(`最後のページ: ${plan.back + 1}ページ目${roleNote(plan.back, plan.backAuto)}`);
+    if (impose && manual) {
+      summary += t("bind2_sum_manual");
     }
-    const n0 = plan.N - plan.blanks;
-    let summary = `${parts.join(" / ")}\n本体 ${n0}ページ + 白紙 ${plan.blanks}枚 = ${plan.N}ページ`;
-    if (impose) {
-      const raster = this.rasterizeChoice();
-      const toneLabel = { none: "", standard: "・濃さ標準", strong: "・濃さ濃い" }[raster?.tone] || "";
-      summary += `(${paper.label} に面付けして ${plan.N / 4}枚・両面${raster ? `、画像化 ${raster.dpi}dpi${toneLabel}` : ""})`;
-    }
-    const obiOutput = this.radio("shBindObiOutput");
-    if (plan.obi.length) {
-      const how = obiOutput === "separate" ? "別の PDF に出力" : obiOutput === "append" ? "本体の後ろに同梱" : "出力しない";
-      const kinds = ACCESSORY_ROLES.filter(r => plan.obi.some(i => view.get(i) === r)).map(r => ROLE_LABEL[r]);
-      summary += `\n付属(${kinds.join("・")}): ${plan.obi.length}ページ(${plan.obi.map(i => `${i + 1}`).join("、")}ページ目)→ ${how}`;
+    if (plan.obi.length && obiOutput !== "none") {
+      summary += obiOutput === "append" ? t("bind2_sum_obi_append", plan.obi.length) : t("bind2_sum_obi", plan.obi.length);
     }
     if (plan.omitted.length) {
-      summary += `\n出力しないページ: ${plan.omitted.map(i => `${i + 1}`).join("、")}ページ目(付属の役割の使い道が「出力しない」)`;
+      summary += t("bookbindin_038", plan.omitted.map(i => `${i + 1}`).join("、"));
     }
     $("shBindSummary").textContent = summary;
 
     // ---- 注意 ----
     const warnings = [...plan.warnings];
     if (ref.mixed) {
-      const basis = sizeRef === "first" ? "最初のページ" : sizeRef === "page" ? `${refPage + 1}ページ目の大きさ` : "最も多い大きさ";
-      warnings.push(
-        `ページの大きさがそろっていません(${ref.kinds}種類)。${basis}を基準に用紙を選び、各ページを用紙の半分に収まるよう拡大縮小します(詳細設定の「大きさの基準」で変えられます)。`
-      );
+      warnings.push(t("bind2_warn_mixed", ref.kinds));
     }
     if (impose && Math.abs(paper.scale - 1) > 0.03) {
-      warnings.push(`ページは ${Math.round(paper.scale * 100)}% の大きさで配置されます(用紙: ${paper.label})。`);
+      warnings.push(t("bookbindin_041", Math.round(paper.scale * 100), paper.label));
     }
-    // 0.9.3: 印刷互換性重視(画像化)では、出力の見込みの大きさを知らせる。あまり大きいと、
-    // 保存(Chrome の Blob)に失敗してフリーズのような見た目になるため、出す前に知らせる
     const rasterEst = this.rasterizeChoice();
     if (impose && rasterEst) {
       const est = estimateRasterizedBytes(plan.N, paper, rasterEst.dpi);
       if (est > RASTER_SAFE_BYTES) {
-        const size = est > 2 * RASTER_SAFE_BYTES ? "大きすぎる" : `${(est / 1024 ** 3).toFixed(1)}GB 級`;
-        const lighter = rasterEst.dpi > 150 ? `dpi を 150 にすると約 ${(estimateRasterizedBytes(plan.N, paper, 150) / 1024 ** 3).toFixed(1)}GB になります` : "dpi を下げると小さくなります";
-        warnings.push(
-          `「印刷互換性重視」の出力は ${size} の見込みです(用紙 ${plan.N / 4}枚 × 両面・${rasterEst.dpi}dpi)。${lighter}。あまり大きいと、保存に失敗するかもしれません。`
-        );
+        const size = est > 2 * RASTER_SAFE_BYTES ? t("bookbindin_042") : t("bookbindin_043", (est / 1024 ** 3).toFixed(1));
+        const lighter = rasterEst.dpi > 150 ? t("bookbindin_044", (estimateRasterizedBytes(plan.N, paper, 150) / 1024 ** 3).toFixed(1)) : t("bookbindin_045");
+        warnings.push(t("bookbindin_046", size, plan.N / 4, rasterEst.dpi, lighter));
       }
-    }
-    if (!this.roles.size && this.coverChoice === null && this.backChoice === null) {
-      warnings.push("カバーの表紙・裏表紙を指定していないため、1ページ目を本の最初のページ、最後のページを本の最後のページにします(上の「カバーの表紙」「カバーの裏表紙」で変えられます)。");
     }
     $("shBindWarnings").hidden = !warnings.length;
     $("shBindWarnings").textContent = warnings.join("\n");
-    $("shBindSizeRefHelp").textContent = ref.mixed
-      ? `この PDF はページの大きさがそろっていません(${ref.kinds}種類)。どのページの大きさに合わせて用紙を選び、ほかのページを拡大縮小するかを決めます。大きさの基準は、本に使うページ(付属・出力しないページを除く)で数えます。`
-      : "この PDF のページの大きさはそろっています(大きさがそろっていないときに使います)。大きさの基準は、本に使うページ(付属・出力しないページを除く)で数えます。";
-    $("shBindDuplexRow").hidden = !impose;
-    // 0.9.2: 「印刷互換性重視」は面付けした1面(印刷用紙まるごと)を画像にする設定なので、面付けするときだけ選べる
-    const printOption = $("shBindQuality").querySelector('option[value="print"]');
-    if (printOption) {
-      printOption.disabled = !impose;
+
+    // ---- 0.19: 紙への収め方(余白ができるとき・はみ出すときだけ、最初の画面に出す) ----
+    const cellW = paper.width / 2 - (this.gutterMm() * 72) / 25.4;
+    const margin = fitMarginMm(ref.width, ref.height, cellW, paper.height);
+    const clipped = this.fit !== "fit" && placeInCell(ref.width, ref.height, cellW, paper.height, this.fit).clip;
+    const notes = [];
+    if (this.fit === "fit" && margin.top >= 3) {
+      notes.push(t("bind2_fit_note_tb", margin.top));
     }
-    if (!impose) {
-      if ($("shBindQuality").value === "print") {
-        $("shBindQuality").value = "normal";
-      }
-      $("shBindDpiRow").hidden = true;
-    } else {
-      $("shBindDpiRow").hidden = $("shBindQuality").value !== "print";
+    if (this.fit === "fit" && margin.side >= 3) {
+      notes.push(t("bind2_fit_note_lr", margin.side));
     }
-    // 0.5: 用紙は詳細設定の外。面付けしないときは使わないので、選べなくする
-    $("shBindPaper").disabled = !impose;
-    $("shBindPaperHelp").textContent = impose
-      ? "面付けして印刷する用紙です。自動では、元のページ2枚を並べて収まる用紙を選びます(A5 の本なら A4 横、B5 の本なら B4 横)。"
-      : "面付けしないため、用紙は使いません(面付けは「詳細設定」で選べます)。";
-    // 付属の欄は、付属の役割のページがあるときだけ出す(使い道の欄も、その PDF にある役割の分だけ)
-    const presentObiRoles = ACCESSORY_ROLES.filter(r => this.roles.pages(r).length);
-    // 自動の欄の「自動(○ページ目)」を、いまの計画に合わせる
-    this.updateAutoLabels(plan);
-    // 0.5: 付属の出力の欄はいつも出す(使い道の欄は、この PDF で付いている役割の分だけ)
-    $("shBindObiRow").hidden = false;
-    $("shBindUses").hidden = !presentObiRoles.length;
-    $("shBindNameObiRow").hidden = false;
-    for (const label of document.querySelectorAll(".sh-bind-uses label[data-role]")) {
-      label.hidden = !presentObiRoles.includes(label.dataset.role);
+    if (clipped) {
+      notes.push(t("bind2_fit_note_clip"));
     }
+    $("shBindFitRow").hidden = !impose || (!notes.length && this.fit === "fit");
+    $("shBindFitNote").textContent = notes.join(" ");
 
     // ---- 保存するファイル ----
     const names = this.fileNames();
-    $("shBindNameBook").textContent = impose ? names.imposed : names.book;
-    $("shBindNameObi").textContent = plan.obi.length && obiOutput === "separate" ? names.obi : `${names.obi}(いまは作りません)`;
-    const files = [impose ? names.imposed : names.book];
-    if (plan.obi.length && obiOutput === "separate") {
+    $("shBindNameBook").textContent = impose ? (manual ? `${names.front}、${names.back}` : names.imposed) : names.book;
+    $("shBindNameObi").textContent = plan.obi.length && obiOutput === "separate" ? names.obi : t("bookbindin_051", names.obi);
+    const files = impose ? (manual ? [names.front, names.back] : [names.imposed]) : [names.book];
+    if (plan.obi.length && (obiOutput === "separate" || (manual && obiOutput === "append"))) {
       files.push(names.obi);
     }
-    $("shBindFiles").textContent = `保存するファイル: ${files.join("、")}`;
-    $("shBindRun").disabled = this.busy;
-    $("shBindPrint").disabled = this.busy;
+    $("shBindFiles").textContent = t("bookbindin_052", files.join("、"));
+    $("shBindPrintTargetRow").hidden = !(plan.obi.length && obiOutput === "separate");
+    if ($("shBindPrintTargetRow").hidden) {
+      $("shBindPrintTarget").value = "body";
+    }
+    this.setButtonsDisabled(this.busy);
 
-    // 0.9: プレビューは読む順・面付けの配置の2種類。それぞれ独立して出す(出さなくても出力はできる)
-    const showSeq = $("shBindShowSequence").checked;
+    // ---- 白紙の道具 ----
+    $("shBindBlankRemove").hidden = this.extraBlanks < 4;
+    $("shBindBlankReset").hidden = !this.blankAfter;
+    $("shBindDragHelp").hidden = !plan.blanks;
+
+    // サムネイルの見張りは作り直す前にやめる(表紙の選択とプレビューの両方で使う)
+    this.observer?.disconnect();
+    this.renderCoverPick(plan);
+    this.renderPreview(plan);
     const showSheets = impose && $("shBindShowSheets").checked;
-    $("shBindSequenceWrap").hidden = !showSeq;
     $("shBindSheetsWrap").hidden = !showSheets;
-    if (!showSeq) {
-      this.observer?.disconnect();
-      $("shBindPreview").textContent = "";
-    }
-    if (showSeq) {
-      this.renderPreview(plan);
-    }
     if (showSheets) {
-      this.renderSheets(plan, impose, this.radio("shBindDuplex") || "short");
+      this.renderSheets(plan, this.radio("shBindDuplex") || "short");
+    }
+    $("shBindSheetOpen").hidden = !impose;
+    $("shBindSheetOpen").setAttribute("aria-expanded", String(impose && this.sheetView.open));
+    $("shBindSheetView").hidden = !(impose && this.sheetView.open);
+    if (impose && this.sheetView.open) {
+      this.renderSheetView();
     }
   }
 
-  /** 0.5: 大きさの基準の「ページ指定」の欄(全部のページ。大きさも出す) */
+  /** 0.19: 本の position ページ目(1始まり)が載る紙の面を、紙の形で見せる */
+  showSheetOf(position) {
+    if (!this.plan || !$("shBindImpose").checked) {
+      return;
+    }
+    const sheets = imposition(this.plan.N, this.radio("shBindDirection") || "ltr", { signatureSheets: this.signatureSheets() });
+    const index = sheets.findIndex(sh => sh.front.includes(position) || sh.back.includes(position));
+    if (index < 0) {
+      return;
+    }
+    this.sheetView = { open: true, index, side: sheets[index].front.includes(position) ? "front" : "back" };
+    this.refresh();
+    $("shBindSheetView").scrollIntoView({ block: "nearest" });
+  }
+
+  /**
+   * 0.19: 印刷する紙1面を、出力と同じ置き方(収め方・折り目側の余白・裏面の回転)で描く。
+   * 紙のふち・折り目・切れる部分が分かるようにする。
+   */
+  renderSheetView() {
+    const plan = this.plan;
+    if (!plan || plan.error || !this.paper) {
+      return;
+    }
+    const direction = this.radio("shBindDirection") || "ltr";
+    const duplex = this.radio("shBindDuplex") || "short";
+    const sheets = imposition(plan.N, direction, { signatureSheets: this.signatureSheets() });
+    const view = this.sheetView;
+    view.index = Math.max(0, Math.min(sheets.length - 1, view.index));
+    this.setRadio("shBindSheetSide", view.side);
+    $("shBindSheetPrev").disabled = view.index === 0;
+    $("shBindSheetNext").disabled = view.index >= sheets.length - 1;
+    const sheet = sheets[view.index];
+    const sides = sheetSides(sheet, duplex);
+    const back = view.side === "back";
+    $("shBindSheetTitle").textContent = t("bind2_sheet_title", view.index + 1, sheets.length, back ? t("bookbindin_060") : t("bookbindin_059"));
+    const W = this.paper.width;
+    const H = this.paper.height;
+    const gutter = (this.gutterMm() * 72) / 25.4;
+    const stage = $("shBindSheetStage");
+    stage.textContent = "";
+    const paperEl = document.createElement("div");
+    paperEl.className = "sh-bind2-paper";
+    paperEl.style.aspectRatio = `${W} / ${H}`;
+    const pct = (v, total) => `${(v / total) * 100}%`;
+    const pair = back ? sides.back : sides.front;
+    const rotate = back ? sides.backRotate : 0;
+    const halfW = W / 2;
+    const cellW = halfW - gutter;
+    pair.forEach((pos, cellIndex) => {
+      const cellX = cellIndex * halfW + (cellIndex === 0 ? 0 : gutter);
+      const cell = document.createElement("div");
+      cell.className = "sh-bind2-cell";
+      Object.assign(cell.style, { left: pct(cellX, W), width: pct(cellW, W), top: "0", height: "100%" });
+      const item = plan.sequence[pos - 1];
+      if (item?.kind === "page") {
+        const size = this.sizes[item.pageIndex];
+        const place = placeInCell(size.width, size.height, cellW, H, this.fit);
+        const img = document.createElement("div");
+        img.className = "sh-bind2-cellpage";
+        Object.assign(img.style, {
+          left: pct(place.x, cellW),
+          bottom: pct(place.y, H),
+          width: pct(size.width * place.s, cellW),
+          height: pct(size.height * place.s, H),
+        });
+        if (rotate) {
+          img.style.transform = "rotate(180deg)";
+        }
+        this.bigThumbnail(item.pageIndex).then(url => { img.style.backgroundImage = `url(${url})`; }).catch(() => {});
+        const label = document.createElement("span");
+        label.className = "sh-bind2-celllabel";
+        label.textContent = item.part === "cover" ? t("bind2_part_cover") : item.part === "back" ? t("bind2_part_back") : String(item.pageIndex + 1);
+        cell.append(img, label);
+      } else {
+        const label = document.createElement("span");
+        label.className = "sh-bind2-cellblank";
+        label.textContent = t("bookbindin_054");
+        cell.append(label);
+      }
+      paperEl.append(cell);
+    });
+    const fold = document.createElement("div");
+    fold.className = "sh-bind2-fold";
+    paperEl.append(fold);
+    stage.append(paperEl);
+    const notes = [t("bind2_sheet_note", this.paper.label)];
+    if (rotate) {
+      notes.push(t("bind2_sheet_note_rot"));
+    }
+    $("shBindSheetNote").textContent = notes.join(" ");
+  }
+
+  /** 紙の形で見るときの大きめの画像 */
+  async bigThumbnail(pageIndex) {
+    if (!this.bigCache.has(pageIndex)) {
+      this.bigCache.set(pageIndex, this.renderPage(pageIndex, BIG_W).catch(e => {
+        this.bigCache.delete(pageIndex);
+        throw e;
+      }));
+    }
+    return this.bigCache.get(pageIndex);
+  }
+
+  /** 大きさの基準の「ページ指定」の欄 */
   fillSizeRefPages() {
     const select = $("shBindSizeRefPage");
     const n = this.sizes.length;
@@ -867,7 +1057,7 @@ export class BookbindingDialog {
       for (let i = 0; i < n; i++) {
         const o = document.createElement("option");
         o.value = String(i);
-        o.textContent = `${i + 1}ページ目(${sizeLabelMm(this.sizes[i])})`;
+        o.textContent = t("bookbindin_053", i + 1, sizeLabelMm(this.sizes[i]));
         select.append(o);
       }
       select.value = keep && Number(keep) < n ? keep : "0";
@@ -880,53 +1070,254 @@ export class BookbindingDialog {
       ["shBindBack", plan.back, this.backChoice],
     ]) {
       const auto = $(id)?.querySelector('option[value=""]');
-      if (auto && choice === null && resolved !== null && resolved !== undefined && !auto.textContent.includes(`${resolved + 1}ページ目`)) {
-        auto.textContent = `自動(${resolved + 1}ページ目)`;
+      if (auto && choice === null && resolved !== null && resolved !== undefined && !auto.textContent.includes(t("cePageN", resolved + 1))) {
+        auto.textContent = t("bookbindin_009", resolved + 1);
       }
     }
   }
 
-  labelOf(item) {
-    if (item.kind === "blank") {
-      return { text: "白紙", sub: "" };
+  /**
+   * 0.18: 表紙・裏表紙の候補が2つ以上あるとき(カラーのカバーとモノクロの表紙など)、サムネイルで選ぶ。
+   * 選ばなかったページは印刷しない(役割は変えない)。
+   */
+  renderCoverPick(plan) {
+    const box = $("shBindCoverPick");
+    box.textContent = "";
+    const view = this.roles.viewMap();
+    const use = this.currentRoleUse();
+    const groups = [];
+    for (const [target, alt, title] of [
+      ["cover", "obiFront", t("bind2_pick_cover")],
+      ["back", "obiBack", t("bind2_pick_back")],
+    ]) {
+      const list = [...view.entries()]
+        .filter(([, r]) => useOfRole(r, use) === target || r === alt)
+        .map(([i]) => i)
+        .sort((a, b) => a - b);
+      const current = plan[target];
+      if (current !== null && current !== undefined && !list.includes(current)) {
+        list.unshift(current);
+      }
+      if (list.length >= 2) {
+        groups.push({ target, title, list, current });
+      }
     }
-    // 本の最初・最後のページ(カバーの表紙・裏表紙など)
-    const sub = item.part === "cover" ? "最初" : item.part === "back" ? "最後" : "";
-    return { text: String(item.pageIndex + 1), sub };
+    box.hidden = !groups.length;
+    for (const g of groups) {
+      const group = document.createElement("div");
+      group.className = "sh-bind2-pick";
+      group.setAttribute("role", "group");
+      const head = document.createElement("span");
+      head.className = "sh-bind2-qlabel";
+      head.textContent = g.title;
+      head.id = `shBindPick-${g.target}`;
+      group.setAttribute("aria-labelledby", head.id);
+      const row = document.createElement("div");
+      row.className = "sh-bind2-pick-row";
+      for (const i of g.list) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sh-bind2-pick-btn";
+        btn.setAttribute("aria-pressed", String(i === g.current));
+        const thumb = document.createElement("span");
+        thumb.className = "sh-bind-thumb";
+        const size = this.sizes[i];
+        thumb.style.aspectRatio = `${size.width} / ${size.height}`;
+        this.fillThumb(thumb, i);
+        const cap = document.createElement("span");
+        const role = view.get(i);
+        cap.textContent = role ? `${i + 1}・${ROLE_LABEL[role] || role}` : String(i + 1);
+        btn.append(thumb, cap);
+        btn.addEventListener("click", () => {
+          if (g.target === "cover") {
+            this.coverChoice = i;
+          } else {
+            this.backChoice = i;
+          }
+          this.fillCandidates();
+          this.refresh();
+        });
+        row.append(btn);
+      }
+      group.append(head, row);
+      box.append(group);
+    }
+    if (groups.length) {
+      const note = document.createElement("p");
+      note.className = "sh-bind-help";
+      note.textContent = t("bind2_pick_note");
+      box.append(note);
+    }
   }
 
+  /** サムネイルを入れる(まだなら、見えたときに作る) */
+  fillThumb(thumb, pageIndex) {
+    const cached = this.thumbCache.get(pageIndex);
+    if (cached) {
+      thumb.style.backgroundImage = `url(${cached})`;
+      return;
+    }
+    thumb.dataset.pageIndex = String(pageIndex);
+    if (!this.observer) {
+      this.observer = new IntersectionObserver(entries => this.onThumbVisible(entries), { rootMargin: "200px" });
+    }
+    this.observer.observe(thumb);
+  }
+
+  /**
+   * 0.18: できあがりを見開きで見せる(1ページ目は片側だけ、続きは2ページずつ、最後も片側だけ)。
+   * 白紙はドラッグ(またはキーボードの左右の矢印)で動かせる。
+   */
   renderPreview(plan) {
     const box = $("shBindPreview");
     box.textContent = "";
-    this.observer?.disconnect();
-    this.observer = new IntersectionObserver(entries => this.onThumbVisible(entries), { root: box, rootMargin: "100px" });
-    plan.sequence.forEach((item, i) => {
-      const cell = document.createElement("div");
-      cell.className = `sh-bind-page${item.kind === "blank" ? " sh-blank" : ""}${item.part === "cover" || item.part === "back" ? " sh-cover" : ""}`;
+    const rtl = (this.radio("shBindDirection") || "ltr") === "rtl";
+    box.classList.toggle("sh-rtl", rtl);
+    const seq = plan.sequence;
+    const spreads = [[0]];
+    for (let i = 1; i < seq.length; i += 2) {
+      spreads.push(i + 1 < seq.length ? [i, i + 1] : [i]);
+    }
+    const cell = i => {
+      const item = seq[i];
+      const el = document.createElement("div");
+      el.className = `sh-bind-page${item.kind === "blank" ? " sh-blank" : ""}${item.part === "cover" || item.part === "back" ? " sh-cover" : ""}`;
+      el.dataset.seq = String(i);
       const thumb = document.createElement("div");
       thumb.className = "sh-bind-thumb";
+      const label = document.createElement("div");
+      label.className = "sh-bind-label";
       if (item.kind === "page") {
         const size = this.sizes[item.pageIndex];
         thumb.style.aspectRatio = `${size.width} / ${size.height}`;
-        thumb.dataset.pageIndex = String(item.pageIndex);
-        const cached = this.thumbCache.get(item.pageIndex);
-        if (cached) {
-          thumb.style.backgroundImage = `url(${cached})`;
-        } else {
-          this.observer.observe(thumb);
-        }
+        this.fillThumb(thumb, item.pageIndex);
+        const part = item.part === "cover" ? t("bind2_part_cover") : item.part === "back" ? t("bind2_part_back") : "";
+        label.textContent = part ? `${part} ${item.pageIndex + 1}` : String(item.pageIndex + 1);
+        el.title = t("bind2_page_title", i + 1, item.pageIndex + 1);
       } else {
         thumb.style.aspectRatio = `${this.ref.width} / ${this.ref.height}`;
-        thumb.textContent = "白紙";
+        thumb.textContent = t("bookbindin_054");
+        label.textContent = "⠿";
+        el.draggable = true;
+        el.tabIndex = 0;
+        el.setAttribute("role", "button");
+        el.setAttribute("aria-label", t("bind2_blank_aria", i + 1));
+        el.title = t("bind2_blank_title");
       }
-      const { text, sub } = this.labelOf(item);
-      const label = document.createElement("div");
-      label.className = "sh-bind-label";
-      label.textContent = item.kind === "blank" ? `(${i + 1})` : `${sub ? `${sub} ` : ""}${text}`;
-      label.title = `本体の ${i + 1} ページ目`;
-      cell.append(thumb, label);
-      box.append(cell);
+      el.append(thumb, label);
+      return el;
+    };
+    const empty = () => {
+      const el = document.createElement("div");
+      el.className = "sh-bind-page sh-bind2-empty";
+      return el;
+    };
+    spreads.forEach((pair, k) => {
+      const spread = document.createElement("div");
+      spread.className = "sh-bind2-spread";
+      // 左へめくる本: 1ページ目は右側、見開きは [偶数, 奇数] 。右へめくる本は左右が逆
+      let cells;
+      if (pair.length === 2) {
+        cells = rtl ? [cell(pair[1]), cell(pair[0])] : [cell(pair[0]), cell(pair[1])];
+      } else if (k === 0) {
+        cells = rtl ? [cell(pair[0]), empty()] : [empty(), cell(pair[0])];
+      } else {
+        cells = rtl ? [empty(), cell(pair[0])] : [cell(pair[0]), empty()];
+      }
+      spread.append(...cells);
+      box.append(spread);
     });
+  }
+
+  /** プレビューの白紙のドラッグ・キーボード操作 */
+  bindDrag(box) {
+    const clear = () => {
+      for (const el of box.querySelectorAll(".sh-drop-left, .sh-drop-right, .sh-dragging")) {
+        el.classList.remove("sh-drop-left", "sh-drop-right", "sh-dragging");
+      }
+    };
+    const rtl = () => box.classList.contains("sh-rtl");
+    box.addEventListener("dragstart", e => {
+      const el = e.target.closest?.(".sh-bind-page.sh-blank[data-seq]");
+      if (!el || this.busy) {
+        e.preventDefault();
+        return;
+      }
+      this.dragFrom = Number(el.dataset.seq);
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", "blank");
+      el.classList.add("sh-dragging");
+    });
+    const target = e => {
+      const el = e.target.closest?.(".sh-bind-page[data-seq]");
+      if (!el) {
+        return null;
+      }
+      const rect = el.getBoundingClientRect();
+      const left = e.clientX < rect.left + rect.width / 2;
+      // 読む順で前に入れるか: 左へめくる本は左半分、右へめくる本は右半分
+      return { el, seq: Number(el.dataset.seq), left, before: rtl() ? !left : left };
+    };
+    box.addEventListener("dragover", e => {
+      if (this.dragFrom === null) {
+        return;
+      }
+      const tg = target(e);
+      if (!tg) {
+        return;
+      }
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      for (const el of box.querySelectorAll(".sh-drop-left, .sh-drop-right")) {
+        el.classList.remove("sh-drop-left", "sh-drop-right");
+      }
+      tg.el.classList.add(tg.left ? "sh-drop-left" : "sh-drop-right");
+    });
+    box.addEventListener("drop", e => {
+      if (this.dragFrom === null) {
+        return;
+      }
+      e.preventDefault();
+      const tg = target(e);
+      const from = this.dragFrom;
+      this.dragFrom = null;
+      clear();
+      if (tg) {
+        this.moveBlank(from, tg.seq, tg.before);
+      }
+    });
+    box.addEventListener("dragend", () => {
+      this.dragFrom = null;
+      clear();
+    });
+    box.addEventListener("keydown", e => {
+      const el = e.target.closest?.(".sh-bind-page.sh-blank[data-seq]");
+      if (!el || (e.key !== "ArrowLeft" && e.key !== "ArrowRight") || this.busy) {
+        return;
+      }
+      e.preventDefault();
+      const from = Number(el.dataset.seq);
+      const forward = (e.key === "ArrowRight") !== rtl();
+      const to = from + (forward ? 1 : -1);
+      if (to < 0 || to >= this.plan.sequence.length) {
+        return;
+      }
+      this.moveBlank(from, to, !forward);
+      box.querySelector(`.sh-bind-page[data-seq="${to}"]`)?.focus();
+    });
+  }
+
+  /** 白紙(並びの from 番目)を、並びの target 番目の前(before)または後ろへ動かす */
+  moveBlank(from, target, before) {
+    if (!this.plan || from === target || this.plan.sequence[from]?.kind !== "blank") {
+      return;
+    }
+    const seq = this.plan.sequence.slice();
+    const [item] = seq.splice(from, 1);
+    const at = target > from ? target - 1 : target;
+    seq.splice(before ? at : at + 1, 0, item);
+    this.blankAfter = blankPositions(seq);
+    this.refresh();
   }
 
   async onThumbVisible(entries) {
@@ -947,59 +1338,58 @@ export class BookbindingDialog {
     if (this.thumbCache.has(pageIndex)) {
       return this.thumbCache.get(pageIndex);
     }
-    const page = await this.app.pdfDocument.getPage(pageIndex + 1);
-    const base = page.getViewport({ scale: 1 });
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
-    const viewport = page.getViewport({ scale: (THUMB_W * ratio) / base.width });
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.ceil(viewport.width);
-    canvas.height = Math.ceil(viewport.height);
-    await page.render({ canvas, viewport, background: "#ffffff" }).promise;
-    const url = canvas.toDataURL("image/jpeg", 0.8);
-    canvas.width = canvas.height = 0;
+    const url = await this.renderPage(pageIndex, THUMB_W);
     this.thumbCache.set(pageIndex, url);
     return url;
   }
 
-  renderSheets(plan, impose, duplex = "short") {
-    const wrap = $("shBindSheetsWrap");
-    wrap.hidden = !impose;
-    if (!impose) {
-      return;
-    }
+  /** ページを幅 width(CSS px)の画像にする */
+  async renderPage(pageIndex, width) {
+    const page = await this.app.pdfDocument.getPage(pageIndex + 1);
+    const base = page.getViewport({ scale: 1 });
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const viewport = page.getViewport({ scale: (width * ratio) / base.width });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    await page.render({ canvas, viewport, background: "#ffffff" }).promise;
+    const url = canvas.toDataURL("image/jpeg", 0.85);
+    canvas.width = canvas.height = 0;
+    return url;
+  }
+
+  /** 紙ごとの表・裏の配置(詳細設定) */
+  renderSheets(plan, duplex = "short") {
     const box = $("shBindSheets");
     box.textContent = "";
     const direction = this.radio("shBindDirection") || "ltr";
-    const name = pos => {
-      const item = plan.sequence[pos - 1];
-      return item.kind === "blank" ? "白紙" : String(item.pageIndex + 1);
-    };
-    for (const sheet of imposition(plan.N, direction)) {
+    const sig = this.signatureSheets();
+    const multiSig = sig > 0 && signatureCount(plan.N, sig) > 1;
+    for (const sheet of imposition(plan.N, direction, { signatureSheets: sig })) {
       const sides = sheetSides(sheet, duplex);
       const row = document.createElement("div");
       row.className = "sh-bind-sheet";
       const title = document.createElement("span");
       title.className = "sh-bind-sheet-no";
-      title.textContent = `${sheet.sheet}枚目`;
+      title.textContent = multiSig ? t("bind2_sheet_sig", sheet.signature, sheet.sheetInSignature) : t("bookbindin_058", sheet.sheet);
       row.append(title);
       for (const [side, pair, rotate] of [
-        ["表", sides.front, 0],
-        ["裏", sides.back, sides.backRotate],
+        [t("bookbindin_059"), sides.front, 0],
+        [t("bookbindin_060"), sides.back, sides.backRotate],
       ]) {
         const s = document.createElement("span");
         s.className = "sh-bind-side";
         const label = document.createElement("span");
         label.className = "sh-bind-side-label";
-        // 0.9.2: 長辺とじの裏面は、出力と同じく左右を入れ替えて180度回して印刷する
-        label.textContent = rotate ? `${side}(180°回して印刷)` : side;
+        label.textContent = rotate ? t("bookbindin_061", side) : side;
         const pages = document.createElement("span");
         pages.className = "sh-bind-pair";
         for (const pos of pair) {
+          const item = plan.sequence[pos - 1];
           const p = document.createElement("span");
-          const nm = name(pos);
-          p.className = `sh-bind-mini${nm === "白紙" ? " sh-blank" : ""}`;
-          p.textContent = nm;
-          p.title = `本体の ${pos} ページ目`;
+          p.className = `sh-bind-mini${item.kind === "blank" ? " sh-blank" : ""}`;
+          p.textContent = item.kind === "blank" ? t("bookbindin_054") : String(item.pageIndex + 1);
+          p.title = t("bookbindin_057", pos);
           pages.append(p);
         }
         s.append(label, pages);
@@ -1009,15 +1399,9 @@ export class BookbindingDialog {
     }
   }
 
-  /**
-   * 0.9.3: 保存の直前に、クリックを待つ(保存先を選ぶ画面は、押した直後の約5秒以内しか出せないため)。
-   * PDF を作るのに時間がかかったときに、ビューア側のトースト(ダイアログの下に隠れる)ではなく、
-   * ダイアログの中で「保存する」を押してもらう。
-   * @param {string} [fileName] 保存するファイルの名前(出す文に入れる)
-   * @returns {Promise<boolean>} 「保存する」なら true
-   */
+  /** 保存の直前にクリックを待つ(保存先を選ぶ画面は、押した直後しか出せないため) */
   askSaveConfirm(fileName = "") {
-    $("shBindSaveAskText").textContent = `保存の準備ができました${fileName ? `(${fileName})` : ""}。「保存する」を押すと、保存先を選ぶ画面が出ます。`;
+    $("shBindSaveAskText").textContent = t("bookbindin_062", fileName ? `(${fileName})` : "");
     $("shBindSaveAsk").hidden = false;
     $("shBindSaveAskOk").focus();
     return new Promise(resolve => {
@@ -1030,8 +1414,17 @@ export class BookbindingDialog {
     this.saveAskResolve = null;
   }
 
-  /** 出力 */
-  async run(action = "save") {
+  hideBackStep() {
+    $("shBindBackStep").hidden = true;
+    this.pendingBack = null;
+  }
+
+  /**
+   * 出力。
+   * @param {"save"|"print"} action
+   * @param {{test?:boolean}} [opts] test: 1枚目の表と裏だけを印刷する
+   */
+  async run(action = "save", { test = false } = {}) {
     if (this.busy || !this.plan || this.plan.error || !this.getSettings().bindingEnabled) {
       return;
     }
@@ -1042,22 +1435,24 @@ export class BookbindingDialog {
     const current = () => this.generation === generation && app.pdfDocument === doc && this.dialog.open;
     const plan = this.plan;
     if (action === "print" && this.docSource.passwordDocs.has(doc) && (doc.annotationStorage?.size || 0) > 0) {
-      this.toast.show("パスワード付きPDFの書き込みを製本印刷へ安全に反映できません。編集内容を反映したPDFを開き直してから製本してください。通常の印刷は「通常の印刷・PDF保存へ」から使えます。", { kind: "error", duration: 12000 });
+      this.toast.show(t("bookbindin_063"), { kind: "error", duration: 12000 });
       return;
     }
     const impose = $("shBindImpose").checked;
+    const manual = this.manualDuplex();
     const duplex = this.radio("shBindDuplex") || "short";
     const obiOutput = this.radio("shBindObiOutput") || "separate";
     const direction = this.radio("shBindDirection") || "ltr";
     const names = this.fileNames();
+    if (test) {
+      names.imposed = names.test;
+    }
     const rasterize = this.rasterizeChoice();
+    const signatureSheets = this.signatureSheets();
+    this.hideBackStep();
     this.busy = true;
-    $("shBindRun").disabled = true;
-    $("shBindPrint").disabled = true;
-    $("shBindNormal").disabled = true;
-    $("shBindCancel").disabled = true;
+    this.setButtonsDisabled(true);
     const progress = msg => { if (current()) { $("shBindProgress").textContent = msg; } };
-    // 計画は表示上のページ番号で立てているので、抜き出し用に元の PDF のページ番号に直す
     const toSource = i => sourceIndex(doc, i + 1);
     const sourcePlan = {
       ...plan,
@@ -1076,105 +1471,111 @@ export class BookbindingDialog {
         obiOutput,
         fileNames: names,
         progress,
-        // 0.9: 「印刷互換性重視」では、でき上がった面(印刷用紙まるごと)を画像にする
         rasterize,
-        // パスワードを入力して開いた PDF は、書き込みを反映した写しにもパスワードが必要になるため反映しない
         includeEdits: !this.docSource.passwordDocs.has(doc),
+        signatureSheets,
+        manualDuplex: manual,
+        reverseBacks: manual && $("shBindReverseBacks").checked,
+        foldMarks: impose && $("shBindFoldMarks").checked,
+        gutterMm: impose ? this.gutterMm() : 0,
+        fit: this.fit,
+        onlyFirstSheet: test,
       });
       if (!current() || !this.getSettings().bindingEnabled) { return; }
       if (action === "print") {
-        const accessory = $("shBindPrintTarget").value === "accessory";
-        const file = files.find(f => accessory ? f.kind === "obi" : f.kind !== "obi");
-        if (!file) { throw new Error(accessory ? "別のPDFになる付属ページがありません" : "印刷する本体がありません"); }
-        if (file.bytes.length > RASTER_SAFE_BYTES) { throw new Error("印刷するPDFが大きすぎます。出力品質を通常にするか、dpiを下げてください"); }
-        progress("Chromeの印刷画面を開いています…");
+        const accessory = !test && $("shBindPrintTarget").value === "accessory";
+        if (!accessory && manual) {
+          const front = files.find(f => f.kind === "imposed-front");
+          const back = files.find(f => f.kind === "imposed-back");
+          if (!front || !back) { throw new Error(t("bookbindin_065")); }
+          progress(t("bookbindin_067"));
+          await this.printBytes(front.bytes);
+          if (!current()) { return; }
+          progress("");
+          this.pendingBack = back.bytes;
+          $("shBindBackStep").hidden = false;
+          $("shBindBackPrint").focus();
+          return;
+        }
+        const file = files.find(f => (accessory ? f.kind === "obi" : f.kind !== "obi"));
+        if (!file) { throw new Error(accessory ? t("bookbindin_064") : t("bookbindin_065")); }
+        if (file.bytes.length > RASTER_SAFE_BYTES) { throw new Error(t("bookbindin_066")); }
+        progress(t("bookbindin_067"));
         await this.printBytes(file.bytes);
         if (!current()) { return; }
-        progress("印刷画面を開きました。用紙の大きさ・倍率・両面の綴じ方向を確認してください。");
+        progress(test ? t("bind2_test_done") : t("bookbindin_068"));
         return;
       }
-      // 0.9.3: でき上がりが大きすぎる(Chrome の Blob に載せられない)ときは、保存せずに教える。
-      // 大きいまま保存しようとすると、Chrome が固まったように見えて、途中までしか書かれないことがある
       const tooBig = files.filter(f => f.bytes.length > RASTER_SAFE_BYTES);
       if (tooBig.length) {
         progress("");
-        this.busy = false;
-        $("shBindRun").disabled = false;
-        $("shBindCancel").disabled = false;
-        const over = tooBig.map(f => `${f.fileName}(約 ${(f.bytes.length / 1024 ** 3).toFixed(1)}GB)`).join("・");
-        this.toast.show(
-          `${over} は大きすぎるため、保存しません。dpi を 150 に下げるなどして、出力を小さくしてください(「出力品質: 通常」にすると、画像にしないで出せます)。`,
-          { kind: "error", duration: 12000 }
-        );
+        const over = tooBig.map(f => t("bookbindin_069", f.fileName, (f.bytes.length / 1024 ** 3).toFixed(1))).join(t("bookbindin_070"));
+        this.toast.show(t("bookbindin_071", over), { kind: "error", duration: 12000 });
         return;
       }
-      // 0.9.3: 保存先を選ぶ画面は、クリックの直後(約5秒)しか出せない。PDF を作るのに時間が
-      // かかってクリックから遠くなったときは、ここで「保存する」を押してもらう
       if (navigator.userActivation && !navigator.userActivation.isActive) {
         const ok = await this.askSaveConfirm(files[0]?.fileName);
         if (!current()) { return; }
         if (!ok) {
           progress("");
-          this.busy = false;
-          $("shBindRun").disabled = false;
-          $("shBindCancel").disabled = false;
-          this.toast.show("保存をやめました");
+          this.toast.show(t("bookbindin_072"));
           return;
         }
       }
       if (!current() || !this.getSettings().bindingEnabled) { return; }
-      progress("保存しています…");
+      progress(t("bookbindin_073"));
       const res = await saveFiles(files.map(f => ({ blob: new Blob([f.bytes], { type: "application/pdf" }), fileName: f.fileName })));
       if (!current()) { return; }
       if (!res.ok) {
         progress("");
         if (res.canceled) {
-          this.toast.show(res.saved.length ? "残りのファイルの保存をやめました" : "保存をやめました");
+          this.toast.show(res.saved.length ? t("bookbindin_074") : t("bookbindin_072"));
           return;
         }
-        throw new Error(res.error || "保存できませんでした");
+        throw new Error(res.error || t("options_310"));
       }
       const saved = files.map((f, i) => ({ ...f, fileName: res.saved[i]?.fileName || f.fileName, id: res.saved[i]?.id }));
-      this.showResult(saved, { impose, duplex, plan, rasterize, obiOutput });
+      this.showResult(saved, { impose, manual, duplex, plan, rasterize, obiOutput, signatureSheets });
     } catch (e) {
       if (!current()) { return; }
       console.error(e);
       progress("");
-      this.toast.show(`製本用PDFを作成できませんでした: ${e.message || e}`, { kind: "error", duration: 10000 });
+      this.toast.show(t("bookbindin_075", e.message || e), { kind: "error", duration: 10000 });
     } finally {
       if (this.generation === generation) {
         this.busy = false;
-        $("shBindRun").disabled = false;
-        $("shBindPrint").disabled = false;
-        $("shBindNormal").disabled = false;
-        $("shBindCancel").disabled = false;
+        this.setButtonsDisabled(false);
+        $("shBindTest").hidden = !$("shBindImpose").checked;
       }
     }
   }
 
-  /** 作成済みPDFを通常印刷と同じChrome経路へ渡す。 */
+  /** 作成済み PDF を、通常の印刷と同じ Chrome の経路へ渡す */
   printBytes(bytes) { return printWithChrome(bytes); }
 
-  showResult(saved, { impose, duplex, plan, rasterize, obiOutput }) {
+  showResult(saved, { impose, manual, duplex, plan, rasterize, obiOutput, signatureSheets }) {
     $("shBindMain").hidden = true;
     $("shBindResult").hidden = false;
     const list = $("shBindResultFiles");
     list.textContent = "";
     for (const f of saved) {
       const li = document.createElement("li");
-      // 面付けありの面数は本体のページ数から出す(付属を同梱しても、面付けしたのは本体だけ)
       const what =
         f.kind === "imposed"
-          ? `面付け済み(${this.paper.label}、${plan.N / 4}枚の両面 = ${plan.N / 2}面)`
-          : f.kind === "book"
-            ? `読む順の本体(${plan.N}ページ、白紙 ${plan.blanks}枚を含む)`
-            : `付属(${f.pages}ページ)`;
+          ? t("bookbindin_076", this.paper.label, plan.N / 4, plan.N / 2)
+          : f.kind === "imposed-front"
+            ? t("bind2_res_front", this.paper.label, plan.N / 4)
+            : f.kind === "imposed-back"
+              ? t("bind2_res_back", this.paper.label, plan.N / 4)
+              : f.kind === "book"
+                ? t("bookbindin_077", plan.N, plan.blanks)
+                : t("bookbindin_078", f.pages);
       li.textContent = `${f.fileName} — ${what}`;
       if (f.id !== undefined) {
         const open = document.createElement("button");
         open.type = "button";
         open.className = "sh-btn sh-btn-small sh-btn-text";
-        open.textContent = "フォルダを開く";
+        open.textContent = t("main_018");
         open.addEventListener("click", () => chrome.downloads.show(f.id));
         li.append(" ", open);
       }
@@ -1190,32 +1591,31 @@ export class BookbindingDialog {
       }
       guide.append(p);
     };
+    const sigs = signatureSheets > 0 ? signatureCount(plan.N, signatureSheets) : 1;
     if (impose) {
-      $("shBindGuideTitle").textContent = "プリンターでは、この設定で両面印刷してください";
-      add("プリンターの「冊子印刷」「中綴じ印刷」などの機能は使わないでください(この PDF はすでに並べ替えてあります。重ねて使うとページの順番が崩れます)");
-      add(`用紙: ${this.paper.label}`);
-      add(`両面印刷: ${duplex === "long" ? "長辺とじ(長辺で綴じる)" : "短辺とじ(短辺で綴じる)"}`);
-      add("倍率: 実際のサイズ(100%)/「用紙に合わせる」は使わない");
-      add("ページの順番: 1枚目から順に(並べ替えない)");
-      add("印刷した紙を順に重ね、まとめて真ん中で二つ折りにして、折り目をホチキスで留めると本になります。", "sh-note");
+      $("shBindGuideTitle").textContent = t("bookbindin_079");
+      if (manual) {
+        add(t("bind2_g_front", this.paper.label));
+        add(t("bind2_g_flip"));
+        add(t("bind2_g_back"));
+      } else {
+        add(t("bind2_g_print", this.paper.label, duplex === "long" ? t("bookbindin_111") : t("bookbindin_112")));
+      }
+      add(sigs > 1 ? t("bind2_g_fold_sig", signatureSheets, sigs) : t("bind2_g_fold"));
+      add(t("bind2_g_test"), "sh-note");
     } else {
-      $("shBindGuideTitle").textContent = "印刷のしかた";
-      add("プリンターの「小冊子印刷」の機能で印刷すると、中綴じの本になります(並べ替えはプリンターに任せます)。");
-      add(`ページ数は ${plan.N}(4の倍数)にそろえてあります。`);
+      $("shBindGuideTitle").textContent = t("bookbindin_086");
+      add(t("bookbindin_087"));
+      add(t("bookbindin_088", plan.N));
     }
-    // 0.9.2: 付属を後ろに同梱したときは、面付けしていないことを結果に出す
-    if (obiOutput === "append" && plan.obi.length) {
-      add(`付属 ${plan.obi.length}ページを本体の後ろに同梱しました(面付けはしていません)。`, "sh-note");
+    if (obiOutput === "append" && plan.obi.length && !manual) {
+      add(t("bookbindin_089", plan.obi.length), "sh-note");
       if (impose) {
-        add("末尾の付属ページは面付けしていません。本の部分だけを両面印刷し、付属は必要に応じて別に印刷してください。", "sh-note");
+        add(t("bookbindin_090"), "sh-note");
       }
     }
-    // 画像化したときだけ、dpi の案内を出す(面付けあり=各面、面付けなし=各ページ)
     if (rasterize) {
-      add(
-        `この PDF の各${impose ? "面" : "ページ"}は ${rasterize.dpi}dpi の画像になっています(文字の選択・検索はできません。ページの配置・大きさは通常の出力と同じです)。`,
-        "sh-note"
-      );
+      add(t("bookbindin_091", impose ? t("bookbindin_113") : t("pageedit_011"), rasterize.dpi), "sh-note");
     }
     $("shBindResultClose").focus();
   }

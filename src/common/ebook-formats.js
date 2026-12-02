@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 /**
  * 0.4: 電子書籍・コミックのファイルの種類を見分ける(ファイル名の拡張子と、ファイルの先頭の中身から)。
  *
@@ -48,9 +49,9 @@ export const OPEN_ACCEPT = [
 export const FORMAT_LABELS = Object.freeze({
   pdf: "PDF",
   epub: "EPUB",
-  cbz: "コミック(CBZ)",
-  cbr: "コミック(CBR)",
-  cb7: "コミック(CB7)",
+  cbz: t("files_004"),
+  cbr: t("files_005"),
+  cb7: t("files_006"),
   mobi: "Kindle(MOBI / AZW / AZW3)",
   kfx: "Kindle(KFX)",
   fb2: "FictionBook(FB2)",
@@ -223,22 +224,22 @@ export function routeFor(format) {
 export function unsupportedMessage(format, { drm = false } = {}) {
   if (format === "kfx") {
     return {
-      title: "KFX 形式の本は表示できません",
+      title: t("ebookforma_001"),
       message:
-        "KFX は Amazon Kindle の独自形式で、仕様が公開されていないため、製本ビューアでは表示も変換もできません。" +
-        "DRM(コピー防止)の無い本であれば、Kindle 以外の形式(EPUB・AZW3・MOBI)のファイルを用意すると表示できます。",
+        t("ebookforma_002") +
+        t("ebookforma_003"),
     };
   }
   if (drm) {
     return {
-      title: "DRM(コピー防止)がかかった本は表示できません",
+      title: t("ebookforma_004"),
       message:
-        "この本には DRM(コピー防止)がかかっています。製本ビューアは DRM を外す処理をしないため、表示も変換もできません。" +
-        "購入したストアのアプリ(Kindle アプリなど)でお読みください。",
+        t("ebookforma_005") +
+        t("ebookforma_006"),
     };
   }
   return {
-    title: "この種類のファイルは表示できません",
-    message: "製本ビューアで表示できるのは、PDF・EPUB・MOBI・AZW・AZW3・CBZ・CBR(と CB7・FB2)です。",
+    title: t("ebookforma_007"),
+    message: t("ebookforma_008"),
   };
 }

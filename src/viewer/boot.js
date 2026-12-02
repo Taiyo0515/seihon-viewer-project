@@ -12,13 +12,14 @@
 import { loadSettings } from "../common/settings.js";
 import { parseViewerExtras, parseViewerSrc } from "../common/viewer-url.js";
 import { applyThemePreference, readCachedThemePreference } from "./theme.js";
+import { t } from "../common/i18n.js";
 
 const bootStart = performance.now();
 
 /** 起動中の情報を main.js に渡すための入れ物 */
 const state = (window.__seihon = {
   bootStart,
-  marks: [["ビューア起動", bootStart]],
+  marks: [[t("boot_001"), bootStart]],
   src: null,
   /** 強制ダウンロード対策(第3層)で開いたときの、元のダウンロードのID */
   downloadId: null,
@@ -108,7 +109,7 @@ document.addEventListener(
       // 設定は拡張側で管理する(PDF.js 独自の保存先は使わない)
       disablePreferences: true,
       defaultUrl: "",
-      localeProperties: { lang: "ja" },
+      localeProperties: { lang: chrome.i18n?.getMessage("lang") || "en" },
       // 同梱ファイルの場所
       workerSrc: workerUrl,
       ...(workerPort ? { workerPort } : {}),
@@ -143,7 +144,7 @@ document.addEventListener(
         "yellow=#FFF176,green=#A5E5B0,blue=#9CCBF7,pink=#F8BBD9,red=#F4A6A6," +
         "yellow_HCM=#FFFFCC,green_HCM=#53FFBC,blue_HCM=#80EBFF,pink_HCM=#F6B8FF,red_HCM=#C50043",
     });
-    state.marks.push(["PDF.js 読み込み完了", performance.now()]);
+    state.marks.push([t("boot_002"), performance.now()]);
   },
   { once: true }
 );

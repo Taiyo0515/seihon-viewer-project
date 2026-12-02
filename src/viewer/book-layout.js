@@ -1,3 +1,4 @@
+import { t } from "../common/i18n.js";
 /**
  * 表示モード(製本表示・通常の見開き・単ページ)と綴じ方向の制御。
  *
@@ -13,9 +14,9 @@
  */
 
 export const VIEW_MODES = Object.freeze({
-  book: { label: "製本表示", detail: "表紙は単独、2ページ目以降は見開き", spreadMode: 2, icon: "view-book" },
-  spread: { label: "見開き", detail: "1-2、3-4…と2ページずつ", spreadMode: 1, icon: "view-spread" },
-  single: { label: "単ページ", detail: "1ページずつ縦に並べる(Chrome標準と同じ)", spreadMode: 0, icon: "view-single" },
+  book: { label: t("vmBook"), detail: t("vmBookDetail"), spreadMode: 2, icon: "view-book" },
+  spread: { label: t("vmSpread"), detail: t("vmSpreadDetail"), spreadMode: 1, icon: "view-spread" },
+  single: { label: t("vmSingle"), detail: t("vmSingleDetail"), spreadMode: 0, icon: "view-single" },
 });
 
 const SCROLL_VERTICAL = 0;

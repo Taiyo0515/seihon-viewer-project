@@ -12,6 +12,7 @@
 
 import { hydrateIcons, setIcon } from "../icons.js";
 
+import { t } from "../../common/i18n.js";
 export class ThumbSelection {
   /**
    * @param {object} app
@@ -47,8 +48,6 @@ export class ThumbSelection {
     document.getElementById("shThumbSelectCollect").addEventListener("click", () => onCollect(this.pages()));
     document.getElementById("shThumbSelectClear").addEventListener("click", () => this.clear());
     document.getElementById("shThumbSelectDelete").addEventListener("click", () => this.deletePages(this.pages()));
-    const rolesButton = document.getElementById("shThumbSelectRoles");
-    rolesButton.addEventListener("click", () => this.onRoles?.(this.pages(), rolesButton));
     this.modeButton.addEventListener("click", () => this.setSelectMode(!this.selectMode));
     document.getElementById("shThumbSelectDone").addEventListener("click", () => this.setSelectMode(false));
     this.allButton.addEventListener("click", () => {
@@ -323,12 +322,12 @@ export class ThumbSelection {
     }
     const count = this.selected.size;
     this.bar.hidden = count === 0;
-    this.barText.textContent = `${count}ページ`;
-    this.barText.title = `${count}ページを選択中`;
+    this.barText.textContent = t("rlNPages", count);
+    this.barText.title = t("tsNSelected", count);
     const deleteButton = document.getElementById("shThumbSelectDelete");
     const all = count >= this.pageCount();
     deleteButton.disabled = all || !this.onDelete;
-    deleteButton.title = all ? "すべてのページは削除できません" : "選んだページを削除 (Delete)";
+    deleteButton.title = all ? t("tsCantDeleteAll") : t("tsDeleteSelected");
     this.updateHeader();
   }
 
@@ -353,31 +352,31 @@ export class ThumbSelection {
       thumb.append(del);
     }
     // ページ番号はページを削除すると変わるので、毎回付け直す
-    check.setAttribute("aria-label", `${n}ページ目を選択`);
-    check.title = `${n}ページ目を選択`;
-    del.setAttribute("aria-label", `${n}ページ目を削除`);
-    del.title = "このページを削除";
+    check.setAttribute("aria-label", t("tsSelectPageN", n));
+    check.title = t("tsSelectPageN", n);
+    del.setAttribute("aria-label", t("tsDeletePageN", n));
+    del.title = t("cmDeletePage");
     del.hidden = !this.onDelete;
   }
 
   updateHeader() {
     const count = this.pageCount();
     const hasDoc = !!this.app.pdfDocument && count > 0;
-    this.headerTitle.textContent = hasDoc ? `${count}ページ` : "";
+    this.headerTitle.textContent = hasDoc ? t("rlNPages", count) : "";
     this.modeButton.disabled = !hasDoc;
     this.modeButton.setAttribute("aria-pressed", this.selectMode ? "true" : "false");
     this.header.classList.toggle("sh-selecting", this.selectMode);
     const n = this.selected.size;
-    this.modeText.textContent = n ? `${n}ページ` : "ページを選んでください";
-    this.allButton.textContent = hasDoc && n >= count ? "選択を解除" : "すべて選択";
+    this.modeText.textContent = n ? t("tsPageN", n) : t("tsChoosePages");
+    this.allButton.textContent = hasDoc && n >= count ? t("cmClearSelection") : t("tsSelectAll");
   }
 
   updateUndo() {
     const pending = this.editor?.pendingDelete;
     this.undoBar.hidden = !pending;
     if (pending) {
-      this.undoText.textContent = `${pending.what}を削除`;
-      this.undoText.title = `${pending.what}を削除しました。「元に戻す」で戻せます`;
+      this.undoText.textContent = t("tsDeleteWhat", pending.what);
+      this.undoText.title = t("tsDeletedWhat", pending.what);
     }
   }
 }

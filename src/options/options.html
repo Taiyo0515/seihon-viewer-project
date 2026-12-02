@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="ja" data-ui-theme="original">
+<html lang="ja" data-i18n-lang data-ui-theme="original">
   <head>
+    <script type="module" src="../common/i18n.js"></script>
     <script type="module" src="../common/ui-theme.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
-    <title>製本ビューア - 詳細設定</title>
+    <title data-i18n="options_001">製本ビューア - 詳細設定</title>
     <link rel="icon" type="image/png" href="/icons/icon32.png" />
     <link rel="stylesheet" href="../common/page.css" />
     <script src="options.js" type="module"></script>
@@ -14,540 +15,561 @@
     <header class="page-header">
       <img src="/icons/icon48.png" alt="" width="32" height="32" />
       <div>
-        <h1>製本ビューア 詳細設定</h1>
-        <p class="sub">変更はすぐに保存され、次に開くPDFから反映されます(テーマと綴じ方向は開いているビューアにもすぐ反映)。</p>
+        <h1 data-i18n="options_002">製本ビューア 詳細設定</h1>
+        <p data-i18n="opt2_sub" class="sub">変更は自動で保存され、次に開くPDFから反映されます。</p>
       </div>
     </header>
 
-    <nav class="cat-home" id="catHome" aria-label="設定の分類">
+    <nav data-i18n-attr="aria-label:opt2_home_aria" class="cat-home" id="catHome" aria-label="設定の分類">
       <a class="cat-card" href="#read">
         <span class="cat-no">1</span>
-        <span class="cat-text"><span class="cat-title">開く・読む</span>
-          <span class="cat-desc">PDF や電子書籍をどう開き、どう表示するか</span>
-          <span class="cat-items">起動・表示・電子書籍とコミック</span></span>
+        <span class="cat-text"><span data-i18n="opt2_c1_title" class="cat-title">開き方・表示</span>
+          <span data-i18n="opt2_c1_desc" class="cat-desc">PDFや電子書籍の開き方と見た目</span>
+          <span data-i18n="opt2_c1_items" class="cat-items">起動・表示・電子書籍・ダウンロードされるPDF</span></span>
       </a>
-      <a class="cat-card" href="#pages">
+      <a class="cat-card" href="#copy">
         <span class="cat-no">2</span>
-        <span class="cat-text"><span class="cat-title">スキャン・ページ操作</span>
-          <span class="cat-desc">スキャンを整え、必要なページを取り出す・集める</span>
-          <span class="cat-items">スキャンの整え・コピーと画像・ページ収集</span></span>
+        <span class="cat-text"><span data-i18n="opt2_c2_title" class="cat-title">コピー・収集</span>
+          <span data-i18n="opt2_c2_desc" class="cat-desc">ページをコピーする、集める</span>
+          <span data-i18n="opt2_c2_items" class="cat-items">コピー・補助プログラム・ページ収集</span></span>
+      </a>
+      <a class="cat-card" href="#scan">
+        <span class="cat-no">3</span>
+        <span class="cat-text"><span data-i18n="opt2_c3_title" class="cat-title">スキャン</span>
+          <span data-i18n="opt2_c3_desc" class="cat-desc">スキャンした本を読みやすく整える</span>
+          <span data-i18n="opt2_c3_items" class="cat-items">余白・読む向き・傾き</span></span>
       </a>
       <a class="cat-card" href="#print">
-        <span class="cat-no">3</span>
-        <span class="cat-text"><span class="cat-title">印刷・製本出力</span>
-          <span class="cat-desc">紙に印刷する、製本用の PDF を作る</span>
-          <span class="cat-items">印刷の画質・製本用PDF出力・付属とファイル名</span></span>
-      </a>
-      <a class="cat-card" href="#manage">
         <span class="cat-no">4</span>
-        <span class="cat-text"><span class="cat-title">詳細管理・トラブル対応</span>
-          <span class="cat-desc">ふだんは触らない設定や、データの管理</span>
-          <span class="cat-items">強制ダウンロード対策・データ管理・動作確認・この拡張について</span></span>
+        <span class="cat-text"><span data-i18n="opt2_c4_title" class="cat-title">印刷・製本</span>
+          <span data-i18n="opt2_c4_desc" class="cat-desc">印刷と、製本用PDFの出力</span>
+          <span data-i18n="opt2_c4_items" class="cat-items">印刷の画質・製本用PDF・付属とファイル名</span></span>
+      </a>
+      <a class="cat-card" href="#data">
+        <span class="cat-no">5</span>
+        <span class="cat-text"><span data-i18n="opt2_c5_title" class="cat-title">データ・連携</span>
+          <span data-i18n="opt2_c5_desc" class="cat-desc">バックアップ、外部アプリとの連携、拡張の情報</span>
+          <span data-i18n="opt2_c5_items" class="cat-items">ページ役割・バックアップ・TeX Live・この拡張について</span></span>
+      </a>
+      <a class="cat-card" href="#advanced">
+        <span class="cat-no">6</span>
+        <span class="cat-text"><span data-i18n="opt2_c6_title" class="cat-title">上級者向け</span>
+          <span data-i18n="opt2_c6_desc" class="cat-desc">ふだんは変えない設定</span>
+          <span data-i18n="opt2_c6_items" class="cat-items">速度ログ・スキャン処理の表示</span></span>
       </a>
     </nav>
 
     <main>
+      <!-- 1 開き方・表示 -->
       <div class="cat" id="cat-read" data-cat="read" hidden>
         <div class="cat-head">
-          <a class="cat-back" href="#">← 詳細設定のトップ</a>
-          <h2><span class="cat-no">1</span>開く・読む</h2>
-          <p class="cat-desc">PDF や電子書籍をどう開き、どう表示するか</p>
-          <nav class="subnav" aria-label="開く・読むの項目">
-          <a href="#sec-launch">起動</a>
-          <a href="#sec-view">表示</a>
-          <a href="#sec-ebook">電子書籍・コミック</a>
+          <a data-i18n="opt2_back" class="cat-back" href="#">← 設定のトップ</a>
+          <h2><span class="cat-no">1</span><span data-i18n="opt2_c1_title">開き方・表示</span></h2>
+          <p data-i18n="opt2_c1_desc" class="cat-desc">PDFや電子書籍の開き方と見た目</p>
+          <nav data-i18n-attr="aria-label:opt2_c1_aria" class="subnav" aria-label="開き方・表示の項目">
+            <a data-i18n="opt2_launch" href="#sec-launch">起動</a>
+            <a data-i18n="opt2_view" href="#sec-view">表示</a>
+            <a data-i18n="wH_ebook" href="#sec-ebook">電子書籍・コミック</a>
+            <a data-i18n="opt2_guard" href="#sec-guard">ダウンロードされるPDF</a>
           </nav>
         </div>
 
         <section class="card" aria-labelledby="sec-launch">
-          <h3 id="sec-launch">起動</h3>
-          <p class="help">自動で製本ビューアで開くか、特定のサイトでは切り替えないか。</p>
+          <h3 data-i18n="opt2_launch" id="sec-launch">起動</h3>
           <div class="row">
-            <div class="label">起動方式</div>
+            <div data-i18n="opt2_launchMode" class="label">PDFの開き方</div>
             <div class="control radios">
-              <label><input type="radio" name="launchMode" value="auto" /> PDFを開くと自動で製本ビューアで開く<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="launchMode" value="manual" /> ボタンを押したときだけ製本ビューアで開く(普段は Chrome 標準)</label>
-              <p class="help">「ボタン」は、拡張機能のアイコン、または右クリックメニューの「製本ビューアで開く」です。</p>
+              <label><input type="radio" name="launchMode" value="auto" /> <span data-i18n="opt2_launchAuto">自動で製本ビューアで開く</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="launchMode" value="manual" /> <span data-i18n="opt2_launchManual">ボタンを押したときだけ開く(ふだんはChrome標準)</span></label>
+              <p data-i18n="opt2_launchHelp" class="help">ボタンは、拡張機能のアイコンか、右クリックの「製本ビューアで開く」です。</p>
             </div>
           </div>
           <div class="row">
-            <label class="label" for="autoExcludeSites">自動切り替えしないサイト</label>
+            <label data-i18n="opt2_excludeSites" class="label" for="autoExcludeSites">自動で開かないサイト</label>
             <div class="control">
-              <textarea id="autoExcludeSites" rows="3" placeholder="例: example.com&#10;docs.example.jp" spellcheck="false"></textarea>
-              <p class="help">1行に1サイト。ここに書いたサイト(とそのサブドメイン)のPDFは Chrome 標準ビューアで開きます。</p>
+              <textarea data-i18n-attr="placeholder:options_019" id="autoExcludeSites" rows="3" placeholder="例: example.com&#10;docs.example.jp" spellcheck="false"></textarea>
+              <p data-i18n="opt2_excludeSitesHelp" class="help">1行に1サイト。サブドメインも含みます。Chrome標準で開きます。</p>
             </div>
           </div>
           <div class="row">
-            <div class="label">パソコン内のPDF</div>
+            <div data-i18n="opt2_localPdf" class="label">パソコン内のPDF</div>
             <div class="control">
-              <label class="check"><input type="checkbox" id="openLocalFiles" /> ローカルファイル(file://)のPDFも製本ビューアで開く<span class="default-mark">初期値</span></label>
-              <p class="status" id="fileAccessStatus">確認中…</p>
+              <label class="check"><input type="checkbox" id="openLocalFiles" /> <span data-i18n="opt2_localPdfCheck">パソコン内のPDFも製本ビューアで開く</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <p data-i18n="wChecking" class="status" id="fileAccessStatus">確認中…</p>
             </div>
           </div>
         </section>
 
         <section class="card" aria-labelledby="sec-view">
-          <h3 id="sec-view">表示</h3>
-          <p class="help">製本表示・見開き・単ページ、綴じ方向、テーマ、表示位置。</p>
+          <h3 data-i18n="opt2_view" id="sec-view">表示</h3>
           <div class="row">
-            <div class="label">開いたときの表示</div>
+            <div data-i18n="opt2_initialView" class="label">開いたときの表示</div>
             <div class="control radios">
-              <label><input type="radio" name="initialView" value="book" /> 製本表示(表紙のみ単独、2ページ目以降は見開き)<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="initialView" value="spread" /> 通常の見開き(1-2、3-4…)</label>
-              <label><input type="radio" name="initialView" value="single" /> 単ページ(Chrome 標準と同じ縦1列)</label>
-              <p class="help">表示中のPDFは、ツールバーの本のアイコンからいつでも切り替えられます。</p>
+              <label><input type="radio" name="initialView" value="book" /> <span data-i18n="opt2_viewBook">製本表示(表紙だけ単独、あとは見開き)</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="initialView" value="spread" /> <span data-i18n="opt2_viewSpread">見開き(1-2、3-4…)</span></label>
+              <label><input type="radio" name="initialView" value="single" /> <span data-i18n="opt2_viewSingle">単ページ(縦1列)</span></label>
+              <p data-i18n="opt2_viewHelp" class="help">開いた後も、ツールバーの本のアイコンで切り替えられます。</p>
             </div>
           </div>
           <div class="row">
-            <div class="label">綴じ方向</div>
+            <div data-i18n="hBindDir" class="label">綴じ方向</div>
             <div class="control radios">
-              <label><input type="radio" name="bindingDirection" value="ltr" /> 左綴じ(表紙は右側。横書きの本・一般的な数学書と同じ向き)<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="bindingDirection" value="rtl" /> 右綴じ(表紙は左側。縦書きの本・漫画と同じ向き)</label>
-              <p class="help">右綴じでは、← キーで次のページ、→ キーで前のページへ進みます(本をめくる向きと同じ)。</p>
+              <label><input type="radio" name="bindingDirection" value="ltr" /> <span data-i18n="opt2_bindLtr">左綴じ(横書きの本)</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="bindingDirection" value="rtl" /> <span data-i18n="opt2_bindRtl">右綴じ(縦書きの本・漫画)</span></label>
+              <p data-i18n="opt2_bindHelp" class="help">右綴じでは、←キーで次のページへ進みます。</p>
             </div>
           </div>
           <div class="row">
-            <div class="label">表示位置</div>
+            <div data-i18n="opt2_resume" class="label">続きから開く</div>
             <div class="control">
-              <label class="check"><input type="checkbox" id="restorePosition" /> 同じPDFを再び開いたとき、前回見ていたページから表示する<span class="default-mark">初期値</span></label>
+              <label class="check"><input type="checkbox" id="restorePosition" /> <span data-i18n="opt2_resumeCheck">同じPDFは前回のページから開く</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
             </div>
           </div>
           <div class="row">
-            <div class="label">画面デザイン</div>
+            <div data-i18n="opt2_design" class="label">画面デザイン</div>
             <div class="control radios">
-              <label><input type="radio" name="uiTheme" value="original" /> レッド<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="uiTheme" value="classic" /> クラシック（従来の配色と配置）</label>
+              <label><input type="radio" name="uiTheme" value="original" /> <span data-i18n="options_036">レッド</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="uiTheme" value="classic" /> <span data-i18n="opt2_designClassic">クラシック(従来の見た目)</span></label>
+              <label><input type="radio" name="uiTheme" value="claude" /> <span data-i18n="opt2_designClaude">Claude(浮かぶバーとパネル、ゴシック体)</span></label>
             </div>
           </div>
           <div class="row">
-            <div class="label">明るさ</div>
+            <div data-i18n="opt2_brightness" class="label">明るさ</div>
             <div class="control radios">
-              <label><input type="radio" name="theme" value="system" /> システムに従う<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="theme" value="light" /> ライト</label>
-              <label><input type="radio" name="theme" value="dark" /> ダーク</label>
+              <label><input type="radio" name="theme" value="system" /> <span data-i18n="options_040">システムに従う</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="theme" value="light" /> <span data-i18n="options_041">ライト</span></label>
+              <label><input type="radio" name="theme" value="dark" /> <span data-i18n="options_042">ダーク</span></label>
             </div>
           </div>
           <div class="row">
-            <label class="label" for="rotateStep">回転ボタン</label>
+            <label data-i18n="options_043" class="label" for="rotateStep">回転ボタン</label>
             <div class="control">
               <select id="rotateStep" class="select">
-                <option value="-90">左に 90° 回転(反時計回り)</option>
-                <option value="-180">左に 180° 回転</option>
-                <option value="-270">左に 270° 回転</option>
-                <option value="90">右に 90° 回転(時計回り)</option>
-                <option value="180">右に 180° 回転</option>
-                <option value="270">右に 270° 回転</option>
+                <option data-i18n="opt2_rotL90" value="-90">左に90°(反時計回り)</option>
+                <option data-i18n="opt2_rotL180" value="-180">左に180°</option>
+                <option data-i18n="opt2_rotL270" value="-270">左に270°</option>
+                <option data-i18n="opt2_rotR90" value="90">右に90°(時計回り)</option>
+                <option data-i18n="opt2_rotR180" value="180">右に180°</option>
+                <option data-i18n="opt2_rotR270" value="270">右に270°</option>
               </select>
-              <span class="default-mark">初期値 左に 90°</span>
-              <p class="help">ツールバーの回転ボタンを押したときの動きです。ボタンを右クリックすると、向きと角度を選んで回転でき、「既定の設定を上書きする」でここを変えられます。Ctrl+[ ・ Ctrl+] はいつも 90° ずつです。</p>
+              <span data-i18n="opt2_rotDefault" class="default-mark">初期値 左に90°</span>
+              <p data-i18n="opt2_rotHelp" class="help">ツールバーの回転ボタンの動きです。右クリックで、その場で選べます。Ctrl+[ ・ Ctrl+] は常に90°です。</p>
             </div>
           </div>
         </section>
 
         <section class="card" aria-labelledby="sec-ebook">
-          <h3 id="sec-ebook">電子書籍・コミック</h3>
-          <p class="help">
-            EPUB・MOBI・AZW・AZW3 の本は「電子書籍リーダー」で表示します(縦書き・右から左へめくる表示・目次・検索・PDF に保存)。
-            コミック(CBZ・CBR)と、画像だけでできた EPUB は、画像をそのまま並べた PDF にして製本ビューアで表示します(製本表示・印刷・PDF として保存が使えます。画質は元のまま)。
-            KFX と、DRM(コピー防止)がかかった本は表示できません。
-          </p>
+          <h3 data-i18n="wH_ebook" id="sec-ebook">電子書籍・コミック</h3>
+          <p data-i18n="opt2_ebookHelp" class="help">EPUB・MOBI・AZW・AZW3は、電子書籍リーダーで開きます。CBZ・CBRと画像だけのEPUBは、PDFにして製本ビューアで開きます。KFXとDRM付きの本は開けません。</p>
           <div class="row">
-            <div class="label">コミックの読む向き</div>
+            <div data-i18n="opt2_comicDir" class="label">コミックの読む向き</div>
             <div class="control radios">
-              <label><input type="radio" name="comicDirection" value="auto" /> 本の情報に従う(情報が無ければ右綴じ)<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="comicDirection" value="rtl" /> いつも右綴じ(右から左へ読む。日本の漫画)</label>
-              <label><input type="radio" name="comicDirection" value="ltr" /> いつも左綴じ(左から右へ読む。アメコミなど)</label>
-              <p class="help">「本の情報」は、CBZ・CBR の ComicInfo.xml と、EPUB のページの進む向きです。表示しているときは、ツールバーの綴じ方向のボタンでも切り替えられます。</p>
+              <label><input type="radio" name="comicDirection" value="auto" /> <span data-i18n="opt2_comicAuto">本の情報に従う(なければ右綴じ)</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="comicDirection" value="rtl" /> <span data-i18n="opt2_comicRtl">いつも右綴じ(日本の漫画)</span></label>
+              <label><input type="radio" name="comicDirection" value="ltr" /> <span data-i18n="opt2_comicLtr">いつも左綴じ(アメコミなど)</span></label>
+              <p data-i18n="opt2_comicHelp" class="help">本の情報は、CBZ・CBRのComicInfo.xmlと、EPUBのページ送りの向きです。</p>
             </div>
           </div>
           <div class="row">
-            <div class="label">見開きの画像</div>
+            <div data-i18n="opt2_comicSplit" class="label">見開きの画像</div>
             <div class="control">
-              <label class="check"><input type="checkbox" id="comicSplitSpreads" /> 見開きの画像(横長の 1 枚)を 2 ページに分けて表示する<span class="default-mark">初期値</span></label>
-              <p class="help">画像は作り直さず、同じ画像の右半分・左半分を表示するページにします。製本表示で 2 ページが同じ見開きに並ぶよう、必要なら前に白紙のページを入れます。</p>
+              <label class="check"><input type="checkbox" id="comicSplitSpreads" /> <span data-i18n="opt2_comicSplitCheck">横長の見開き画像を2ページに分ける</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <p data-i18n="opt2_comicSplitHelp" class="help">画像は作り直さず、左右の半分ずつ表示します。必要なら先頭に白紙を入れます。</p>
             </div>
           </div>
           <div class="row">
-            <div class="label">パソコン内の本</div>
+            <div data-i18n="opt2_localBook" class="label">パソコン内の本</div>
             <div class="control">
-              <label class="check"><input type="checkbox" id="openLocalEbooks" /> パソコン内の電子書籍・コミック(file:// の EPUB・CBZ など)を開いたとき、製本ビューアで表示する<span class="default-mark">初期値</span></label>
-              <p class="help">「ファイルの URL へのアクセスを許可する」がオンのときに使えます(パソコン内の PDF と同じ)。</p>
+              <label class="check"><input type="checkbox" id="openLocalEbooks" /> <span data-i18n="opt2_localBookCheck">パソコン内の電子書籍・コミックも製本ビューアで開く</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <p data-i18n="opt2_localBookHelp" class="help">「ファイルのURLへのアクセスを許可する」がオンのときだけ使えます。</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="sec-guard">
+          <h3 data-i18n="opt2_guard" id="sec-guard">ダウンロードされるPDF</h3>
+          <p data-i18n="opt2_guardIntro" class="help">「表示せずにダウンロード」を指示するサイトのPDFを、ビューアで開く機能です。</p>
+          <div class="row">
+            <div data-i18n="opt2_guardLabel" class="label">ビューアで開く</div>
+            <div class="control">
+              <label class="check"><input type="checkbox" id="guardEnabled" /> <span data-i18n="opt2_guardCheck">ダウンロードを指示するサイトのPDFも、ビューアで開く</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <p data-i18n="opt2_guardHelp" class="help">PDFと判断できるものだけが対象です。POSTの応答のPDFは対象外です。</p>
+            </div>
+          </div>
+          <div class="row">
+            <label data-i18n="opt2_guardExclude" class="label" for="guardExcludeSites">対象外のサイト</label>
+            <div class="control">
+              <textarea data-i18n-attr="placeholder:options_211" id="guardExcludeSites" rows="3" placeholder="例: bank.example.com" spellcheck="false"></textarea>
+              <p data-i18n="opt2_guardExcludeHelp" class="help">1行に1サイト。これらは、サイトの指示どおりダウンロードします。</p>
+            </div>
+          </div>
+          <div class="row">
+            <div data-i18n="opt2_guardFile" class="label">ダウンロードしたファイル</div>
+            <div class="control radios">
+              <label><input type="radio" name="guardOriginalFile" value="keep" /> <span data-i18n="opt2_guardKeep">残す</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="guardOriginalFile" value="delete" /> <span data-i18n="opt2_guardDelete">削除する(ビューアで開いた後、ファイルと履歴を消す)</span></label>
+              <p data-i18n="opt2_guardFileHelp" class="help">すり抜けて保存されたPDFも、保存後にビューアで開きます。「ファイルのURLへのアクセスを許可する」が必要です。Alt+クリックなど自分で保存したPDFは開きません。</p>
             </div>
           </div>
         </section>
       </div>
 
-      <div class="cat" id="cat-pages" data-cat="pages" hidden>
+      <!-- 2 コピー・収集 -->
+      <div class="cat" id="cat-copy" data-cat="copy" hidden>
         <div class="cat-head">
-          <a class="cat-back" href="#">← 詳細設定のトップ</a>
-          <h2><span class="cat-no">2</span>スキャン・ページ操作</h2>
-          <p class="cat-desc">スキャンを整え、必要なページを取り出す・集める</p>
-          <nav class="subnav" aria-label="スキャン・ページ操作の項目">
-          <a href="#sec-scan">スキャンの整え</a>
-          <a href="#sec-copy">コピー・画像</a>
-          <a href="#sec-collect">ページ収集</a>
+          <a data-i18n="opt2_back" class="cat-back" href="#">← 設定のトップ</a>
+          <h2><span class="cat-no">2</span><span data-i18n="opt2_c2_title">コピー・収集</span></h2>
+          <p data-i18n="opt2_c2_desc" class="cat-desc">ページをコピーする、集める</p>
+          <nav data-i18n-attr="aria-label:opt2_c2_aria" class="subnav" aria-label="コピー・収集の項目">
+            <a data-i18n="opt2_copy" href="#sec-copy">コピー</a>
+            <a data-i18n="opt2_helper" href="#sec-helper">ファイルのコピー補助</a>
+            <a data-i18n="hCollection" href="#sec-collect">ページ収集</a>
           </nav>
         </div>
 
-        <section class="card" aria-labelledby="sec-scan">
-          <h3 id="sec-scan">スキャンの整え</h3>
-          <p class="help">補正は手動で実行します。PDFを開いただけでは検査や補正を行いません。必要なときに ⋮ メニューの「スキャンを整える…」を開き、プレビューで確認して適用してください。保存済みの補正結果も自動では適用しません。</p>
+        <section class="card" aria-labelledby="sec-copy">
+          <h3 data-i18n="opt2_copy" id="sec-copy">コピー</h3>
+          <p data-i18n="opt2_copyHelp" class="help">右クリック、ショートカット、ページ収集のコピーの動きを決めます。</p>
           <div class="row">
-            <div class="label">補正の開始</div>
+            <div data-i18n="opt2_copySingle" class="label">1ページのとき</div>
             <div class="control radios">
-              <label><input type="radio" name="scanArrange" value="off" /> 手動のみ<span class="default-mark">初期値</span></label>
+              <label><input type="radio" name="aiCopySingle" value="clipboard-png" /> <span data-i18n="opt2_copySingleClip">画像をクリップボードへ(そのまま貼り付けられる)</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="aiCopySingle" value="file-pdf" /> <span data-i18n="opt2_copySingleFilePdf">PDFをファイルに保存</span></label>
+              <label><input type="radio" name="aiCopySingle" value="file-png" /> <span data-i18n="opt2_copySingleFilePng">画像をファイルに保存</span></label>
             </div>
           </div>
           <div class="row">
-            <div class="label">余白</div>
+            <div data-i18n="opt2_copyMulti" class="label">複数ページのとき</div>
+            <div class="control radios">
+              <label><input type="radio" name="aiCopyMulti" value="pdf-copy" /> <span data-i18n="opt2_copyMultiPdfCopy">PDFとしてコピー(1つのPDFをファイルとして)</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="aiCopyMulti" value="image-copy" /> <span data-i18n="opt2_copyMultiImgCopy">画像としてコピー(ページごとの画像をファイルとして)</span></label>
+              <label><input type="radio" name="aiCopyMulti" value="pdf" /> <span data-i18n="opt2_copyMultiPdf">1つのPDFとして保存</span></label>
+              <label><input type="radio" name="aiCopyMulti" value="zip" /> <span data-i18n="opt2_copyMultiZip">画像をZIPで保存</span></label>
+              <p data-i18n="opt2_copyMultiHelp" class="help">サムネイルをCtrl+クリックで複数選んだときなどに使います。ファイルとしてコピーするには、下の補助プログラムが必要です。</p>
+            </div>
+          </div>
+          <div class="row">
+            <div data-i18n="opt2_imagesAs" class="label">画像コピーの形式(複数ページ)</div>
+            <div class="control radios">
+              <label><input type="radio" name="copyImagesAs" value="files" /> <span data-i18n="opt2_imagesFiles">ページごとの画像ファイル(まとめて貼り付けられる)</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="copyImagesAs" value="zip" /> <span data-i18n="opt2_imagesZip">ZIPにまとめる</span></label>
+              <p data-i18n="opt2_imagesHelp" class="help">1ページのときは、画像そのものをコピーします。</p>
+            </div>
+          </div>
+          <div class="row">
+            <div data-i18n="opt2_quality" class="label">画像の画質</div>
+            <div class="control radios">
+              <label><input type="radio" name="imageQuality" value="original" /> <span data-i18n="opt2_qOriginal">元データ優先(おすすめ。スキャンは元の解像度、文字・図は600dpi)</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="imageQuality" value="high" /> <span data-i18n="opt2_qHigh">高画質: 300dpi(A4で2480×3508)</span></label>
+              <label><input type="radio" name="imageQuality" value="standard" /> <span data-i18n="opt2_qStandard">標準: 150dpi(A4で1240×1754。軽い)</span></label>
+              <label><input type="radio" name="imageQuality" value="custom" /> <span data-i18n="opt2_qCustom">指定する</span></label>
+              <div class="sub-options" id="imageCustomOptions">
+                <label class="inline-input"><input type="number" id="imageDpi" min="100" max="1200" step="10" /> <span data-i18n="opt2_dpiPre">dpi(A4の長辺 約</span> <span id="imageDpiEcho"></span> <span data-i18n="opt2_dpiPost">px)</span></label>
+              </div>
+              <p data-i18n="opt2_qHelp" class="help">dpiは画像の細かさです。大きいほど細かく、重くなります。元データ優先では、スキャンしたページを元の解像度のPNGにします。保存時、JPEG1枚だけのページは、元のJPEGをそのまま取り出します。クリップボードに入らないときは、解像度を下げて再試行します。PDFのコピー・保存は、この設定に関係なく元の画質です。</p>
+            </div>
+          </div>
+          <div class="row">
+            <div data-i18n="wH_keys" class="label">ショートカット</div>
             <div class="control">
-              <label class="check"><input type="checkbox" id="scanTrim" /> 見開きを分けるとき、スキャンで入った余分なふち(余白・影・本の縁・ごみ)を除いて、ページの大きさをそろえる。「補正」の「余白を除く」のチェックの初期値です<span class="default-mark">初期値</span></label>
-            </div>
-          </div>
-          <div class="row">
-            <div class="label">本を読む向き</div>
-            <div class="control radios">
-              <label><input type="radio" name="scanDirection" value="binding" /> ビューアの綴じ方向(上の「開く・読む」の綴じ方向)に合わせる<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="scanDirection" value="rtl" /> 右から左に読む(縦書きの本。見開きの右のページが先)</label>
-              <label><input type="radio" name="scanDirection" value="ltr" /> 左から右に読む(横書きの本。見開きの左のページが先)</label>
-              <p class="help">スキャンした見開きを分けるとき、どちらのページを先にするか(と、表示する見開きの並び)の初期値です。PDF ごとに「スキャンを整える」の画面で変えられ、変えたものは覚えておきます。</p>
-            </div>
-          </div>
-          <div class="row">
-            <div class="label">PDF の1ページ目</div>
-            <div class="control radios">
-              <label><input type="radio" name="scanFirstPage" value="first" /> 本の最初のほうの見開き(最初から順にスキャンした)<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="scanFirstPage" value="last" /> 本の最後のほうの見開き(最後から順にスキャンした。見開きの順を逆にする)</label>
-            </div>
-          </div>
-          <div class="row">
-            <div class="label">傾き</div>
-            <div class="control radios">
-              <label><input type="radio" name="scanDeskew" value="auto" /> 「補正」の「傾きをまっすぐにする」のチェックを、既定で入れておく<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="scanDeskew" value="off" /> 既定では入れない(手動画面で必要なときに選べます)</label>
-              <p class="help">
-                見開きを分けるときや冊子を並べ替えるときに、ページごとの傾き(約 0.2° 以上)も直します。
-                傾きは、画像を作り直さずに、ページの中身を回して直します(画質は元のまま)。
-              </p>
-            </div>
-          </div>
-          <div class="row">
-            <div class="label">PDF ごとの整え方</div>
-            <div class="control">
-              <p class="help">PDF ごとに選んだ整え方(「元に戻す」を選んだことも含む)を覚えておき、次に開いたときも同じように表示します。</p>
-              <p class="status" id="scanChoicesStatus"></p>
-              <button type="button" class="btn" id="clearScanChoices">覚えている整え方を消す</button>
+              <div class="shortcut-row">
+                <kbd id="aiCopyShortcutView" class="shortcut-view"></kbd>
+                <button data-i18n="options_112" type="button" class="btn small" id="aiCopyShortcutChange">変更…</button>
+                <button data-i18n="options_113" type="button" class="btn small" id="aiCopyShortcutReset">初期値に戻す</button>
+              </div>
+              <p class="status" id="aiCopyShortcutStatus" hidden></p>
+              <p data-i18n="opt2_keyHelp" class="help">押すと、マウス下のページ(サムネイル選択中は選んだページ)をコピーします。Ctrl・Alt付きの組み合わせか、Fキーを使えます。</p>
             </div>
           </div>
         </section>
 
-        <section class="card" aria-labelledby="sec-copy">
-          <h3 id="sec-copy">コピー・画像</h3>
-          <p class="help">右クリックの「コピー」、ショートカット、サムネイルを選んでのコピー、ページ収集の「PDF としてコピー」「画像としてコピー」の動きを決めます。</p>
-          <div class="row">
-            <div class="label">1ページのとき</div>
-            <div class="control radios">
-              <label><input type="radio" name="aiCopySingle" value="clipboard-png" /> 画像をクリップボードへ(チャット欄や文書に貼り付けられる)<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="aiCopySingle" value="file-pdf" /> PDF をファイルに保存(元の文字・図・画像のまま)</label>
-              <label><input type="radio" name="aiCopySingle" value="file-png" /> 画像をファイルに保存</label>
-            </div>
-          </div>
-          <div class="row">
-            <div class="label">複数ページのとき</div>
-            <div class="control radios">
-              <label><input type="radio" name="aiCopyMulti" value="pdf-copy" /> PDF としてコピー(1つの PDF にして、ファイルとしてクリップボードへ)<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="aiCopyMulti" value="image-copy" /> 画像としてコピー(1ページずつ画像にして、ファイルとしてクリップボードへ)</label>
-              <label><input type="radio" name="aiCopyMulti" value="pdf" /> 1つの PDF としてファイルに保存</label>
-              <label><input type="radio" name="aiCopyMulti" value="zip" /> 画像をまとめて ZIP で保存</label>
-              <p class="help">サムネイルを Ctrl+クリックで複数選んでコピーしたときに使います。ファイルとしてクリップボードに入れるには、下の「補助プログラム」が必要です(無いときは、保存したファイルの場所をクリップボードに入れます)。</p>
-            </div>
-          </div>
-          <div class="row">
-            <div class="label">画像としてコピー(複数ページ)</div>
-            <div class="control radios">
-              <label><input type="radio" name="copyImagesAs" value="files" /> 1ページ1枚の画像ファイルにする(チャット欄などにまとめて貼り付けられる)<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="copyImagesAs" value="zip" /> ZIP にまとめる</label>
-              <p class="help">1ページだけのときは、いつも画像そのものをクリップボードに入れます。</p>
-            </div>
-          </div>
-          <div class="row">
-            <div class="label">画像にする画質</div>
-            <div class="control radios">
-              <label><input type="radio" name="imageQuality" value="original" /> 元データ優先(おすすめ。スキャンしたページは元の画像の解像度、文字・図のページは 600dpi)<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="imageQuality" value="high" /> 高画質: 300dpi で描く(A4 で 2480×3508 ピクセル)</label>
-              <label><input type="radio" name="imageQuality" value="standard" /> 標準: 150dpi で描く(A4 で 1240×1754 ピクセル。ファイルが小さい)</label>
-              <label><input type="radio" name="imageQuality" value="custom" /> 指定する:</label>
-              <div class="sub-options" id="imageCustomOptions">
-                <label class="inline-input"><input type="number" id="imageDpi" min="100" max="1200" step="10" /> dpi で描く(A4 の長辺が約 <span id="imageDpiEcho"></span> ピクセル)</label>
-              </div>
-              <p class="help">
-                dpi は、紙の 1 インチを何ピクセルで描くか(画像の細かさ)。ページの大きさからピクセル数が決まります。
-                元データ優先では、スキャンしたページは元の画像と同じ解像度で、劣化しない PNG にします。ファイルに保存するときは、ページが1枚の JPEG 画像だけでできていれば、
-                元の JPEG をそのまま取り出します(作り直さないので、画質も大きさも元と同じ)。画像が大きいと、コピー・保存に少し時間がかかります。
-                クリップボードに入れられなかったときは、自動で解像度を下げて再挑戦し、それでも駄目なら画像ファイルとして保存して知らせます。
-                PDF のコピー・保存は、画質の設定にかかわらず、いつも元の画質のままです(画像を作り直さず、OCR の文字も残ります)。
-              </p>
-            </div>
-          </div>
-          <div class="row">
-            <div class="label">ショートカット</div>
-            <div class="control">
-              <div class="shortcut-row">
-                <kbd id="aiCopyShortcutView" class="shortcut-view"></kbd>
-                <button type="button" class="btn small" id="aiCopyShortcutChange">変更…</button>
-                <button type="button" class="btn small" id="aiCopyShortcutReset">初期値に戻す</button>
-              </div>
-              <p class="status" id="aiCopyShortcutStatus" hidden></p>
-              <p class="help">ビューアで押すと、マウスの下のページ(サムネイルを複数選んでいるときは選んだページ)をコピーします。Ctrl または Alt を含む組み合わせ、または F キーを登録できます。</p>
-            </div>
-          </div>
+        <section class="card" aria-labelledby="sec-helper">
+          <h3 data-i18n="opt2_helper" id="sec-helper">ファイルのコピー補助</h3>
+          <p data-i18n="opt2_helperIntro" class="help">PDFや画像を「ファイル」としてコピーするための補助プログラムです。</p>
           <div class="row" id="helperRow">
-            <div class="label">補助プログラム<br /><span class="label-sub">(ファイルのコピー)</span></div>
+            <div data-i18n="opt2_helperLabel" class="label">補助プログラム</div>
             <div class="control">
-              <p class="status" id="helperStatus">確認中…</p>
+              <p data-i18n="wChecking" class="status" id="helperStatus">確認中…</p>
               <p class="buttons">
-                <button type="button" class="btn primary" id="helperEnable">補助プログラムを使えるようにする…</button>
-                <button type="button" class="btn" id="helperCheck">もう一度確かめる</button>
-                <button type="button" class="btn" id="helperDisable">使うのをやめる</button>
-              </p>
-              <p class="help">
-                ブラウザの決まりで、拡張機能だけではファイル(PDF や画像のファイル)をクリップボードに入れられません。
-                「PDF としてコピー」などで、貼り付けたときにファイルとして貼り付くようにするには、拡張機能のフォルダの <code>helper</code> にある補助プログラムを入れてください。
-                補助プログラムは、製本ビューアから受け取ったファイルを見えない一時フォルダ(Windows では <code>%TEMP%\seihon-viewer-copy</code>)に置いて、クリップボードに入れるだけで、ほかの通信はしません。
-                「ダウンロード」フォルダには何も残らず、ダウンロードの一覧にも出ません。コピーは使い捨てで、次にコピーすると前のコピーのファイルは消えます。
-                補助プログラムが無いときは、「ダウンロード」の「製本ビューア_コピー」に保存して、ファイルの場所を文字でコピーします(このときも、次にコピーすると前のファイルは消えます)。
+                <button data-i18n="opt2_helperEnable" type="button" class="btn primary" id="helperEnable">使えるようにする…</button>
+                <button data-i18n="options_117" type="button" class="btn" id="helperCheck">もう一度確かめる</button>
+                <button data-i18n="options_118" type="button" class="btn" id="helperDisable">使うのをやめる</button>
               </p>
               <ol class="steps">
-                <li>上の「補助プログラムを使えるようにする…」を押し、Chrome の確認で「許可」を押します(「ネイティブ アプリとの通信」の権限)。</li>
-                <li>拡張機能のフォルダの <code>helper</code> を開き、使っているパソコンのものを入れます。
+                <li data-i18n="opt2_helperStep1">「使えるようにする…」を押し、Chromeの確認で許可します。</li>
+                <li><span data-i18n="opt2_helperStep2a">拡張機能のフォルダの</span> <code>helper</code> <span data-i18n="opt2_helperStep2b">を開き、お使いのパソコン用を入れます。</span>
                   <ul>
-                    <li>Windows: <code>helper\windows\install.bat</code> をダブルクリック</li>
-                    <li>Mac: <code>helper/mac/install.command</code> を右クリック →「開く」</li>
-                    <li>Linux: 端末で <code>sh helper/linux/install.sh</code>(xclip または wl-clipboard が必要)</li>
+                    <li data-i18n-html="options_123">Windows: <code>helper\windows\install.bat</code> をダブルクリック</li>
+                    <li data-i18n-html="options_124">Mac: <code>helper/mac/install.command</code> を右クリック →「開く」</li>
+                    <li data-i18n-html="options_125">Linux: 端末で <code>sh helper/linux/install.sh</code>(xclip または wl-clipboard が必要)</li>
                   </ul>
                 </li>
-                <li>「もう一度確かめる」を押して「使えます」と出れば準備完了です。拡張機能のフォルダを移動したときは、もう一度入れ直してください。</li>
+                <li data-i18n="opt2_helperStep3">「もう一度確かめる」で「使えます」と出れば完了です。フォルダを移動したら、入れ直します。</li>
               </ol>
-              <p class="help">補助プログラムが無いときは、保存したファイルの場所(パス)をクリップボードに入れます。ファイルを選ぶ画面の「ファイル名」の欄に貼り付けると、そのファイルを選べます。</p>
+              <p data-i18n-html="opt2_helperHelp" class="help">Chromeの制限で、拡張機能だけではファイルをコピーできません。補助プログラムは、一時フォルダ(Windowsは <code>%TEMP%\seihon-viewer-copy</code>)に置いてコピーするだけで、ほかの通信はしません。次のコピーで、前のファイルは消えます。<br />入れないときは、「ダウンロード」の「製本ビューア_コピー」に保存し、ファイルの場所をコピーします。ファイル選択画面の「ファイル名」欄に貼り付けると選べます。</p>
             </div>
           </div>
         </section>
 
         <section class="card" aria-labelledby="sec-collect">
-          <h3 id="sec-collect">ページ収集</h3>
-          <p class="help">保存・コピー後に空にするか、保存容量の上限。</p>
+          <h3 data-i18n="hCollection" id="sec-collect">ページ収集</h3>
           <div class="row">
-            <div class="label">保存・コピー後</div>
+            <div data-i18n="opt2_collectAfter" class="label">保存・コピー後</div>
             <div class="control">
-              <label class="check"><input type="checkbox" id="collectClearAfterExport" /> 保存・コピーしたら、収集を自動で空にする</label>
-              <p class="help">初期値はオフ(保存・コピーした後も収集は残ります)。</p>
+              <label class="check"><input type="checkbox" id="collectClearAfterExport" /> <span data-i18n="opt2_collectAfterCheck">収集を自動で空にする</span></label>
+              <p data-i18n="opt2_collectAfterHelp" class="help">オフのときは、保存・コピー後も収集は残ります。</p>
             </div>
           </div>
           <div class="row">
-            <label class="label" for="collectLimitMB">保存の上限</label>
+            <label data-i18n="options_132" class="label" for="collectLimitMB">保存の上限</label>
             <div class="control">
-              <div class="inline-input"><input type="number" id="collectLimitMB" min="50" max="20000" step="50" /> MB<span class="default-mark">初期値 1024 MB</span></div>
-              <p class="help">収集には、ページの元になった PDF も保存します(同じ PDF は1回だけ)。上限を超えて追加しようとすると確認します。</p>
-              <p class="status" id="collectUsage">確認中…</p>
-              <p class="buttons"><button type="button" class="btn small danger" id="collectClear">収集を空にする</button></p>
+              <div class="inline-input"><input type="number" id="collectLimitMB" min="50" max="20000" step="50" /> MB<span data-i18n="options_133" class="default-mark">初期値 1024 MB</span></div>
+              <p data-i18n="opt2_collectLimitHelp" class="help">収集したページの元のPDFも保存します。上限を超えるときは確認します。</p>
+              <p data-i18n="wChecking" class="status" id="collectUsage">確認中…</p>
+              <p class="buttons"><button data-i18n="options_135" type="button" class="btn small danger" id="collectClear">収集を空にする</button></p>
             </div>
           </div>
         </section>
       </div>
 
+      <!-- 3 スキャン -->
+      <div class="cat" id="cat-scan" data-cat="scan" hidden>
+        <div class="cat-head">
+          <a data-i18n="opt2_back" class="cat-back" href="#">← 設定のトップ</a>
+          <h2><span class="cat-no">3</span><span data-i18n="opt2_c3_title">スキャン</span></h2>
+          <p data-i18n="opt2_c3_desc" class="cat-desc">スキャンした本を読みやすく整える</p>
+        </div>
+
+        <section class="card" aria-labelledby="sec-scan">
+          <h3 data-i18n="wH_scan" id="sec-scan">スキャンの整え</h3>
+          <p data-i18n="opt2_scanHelp" class="help">補正は手動です。PDFを開いても自動では行いません。⋮メニューの「スキャンを整える…」で、プレビューを確認して適用します。</p>
+          <div class="row">
+            <div data-i18n="opt2_scanStart" class="label">補正の開始</div>
+            <div class="control radios">
+              <label><input type="radio" name="scanArrange" value="off" /> <span data-i18n="options_070">手動のみ</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+            </div>
+          </div>
+          <div class="row">
+            <div data-i18n="opt2_scanTrim" class="label">余白</div>
+            <div class="control">
+              <label class="check"><input type="checkbox" id="scanTrim" /> <span data-i18n="opt2_scanTrimCheck">スキャンの余分なふち(余白・影・ごみ)を除く</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <p data-i18n="opt2_scanTrimHelp" class="help">「スキャンを整える」の「余白を除く」の初期値です。</p>
+            </div>
+          </div>
+          <div class="row">
+            <div data-i18n="opt2_scanDir" class="label">本を読む向き</div>
+            <div class="control radios">
+              <label><input type="radio" name="scanDirection" value="binding" /> <span data-i18n="opt2_scanDirBinding">表示の綴じ方向に合わせる</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="scanDirection" value="rtl" /> <span data-i18n="opt2_scanDirRtl">右から左(縦書きの本)</span></label>
+              <label><input type="radio" name="scanDirection" value="ltr" /> <span data-i18n="opt2_scanDirLtr">左から右(横書きの本)</span></label>
+              <p data-i18n="opt2_scanDirHelp" class="help">見開きを分けるとき、どちらのページを先にするかの初期値です。PDFごとに変えられ、覚えておきます。</p>
+            </div>
+          </div>
+          <div class="row">
+            <div data-i18n="opt2_scanFirst" class="label">PDFの1ページ目</div>
+            <div class="control radios">
+              <label><input type="radio" name="scanFirstPage" value="first" /> <span data-i18n="opt2_scanFirstFirst">本の最初の見開き</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="scanFirstPage" value="last" /> <span data-i18n="opt2_scanFirstLast">本の最後の見開き(順を逆にする)</span></label>
+            </div>
+          </div>
+          <div class="row">
+            <div data-i18n="options_081" class="label">傾き</div>
+            <div class="control radios">
+              <label><input type="radio" name="scanDeskew" value="auto" /> <span data-i18n="opt2_deskewAuto">「傾きをまっすぐにする」を最初からオンにする</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="scanDeskew" value="off" /> <span data-i18n="opt2_deskewOff">最初はオフにする</span></label>
+              <p data-i18n="opt2_deskewHelp" class="help">ページごとの傾き(約0.2°以上)を直します。画像は作り直さず、中身を回すので、画質は変わりません。</p>
+            </div>
+          </div>
+          <div class="row">
+            <div data-i18n="opt2_scanChoices" class="label">覚えた整え方</div>
+            <div class="control">
+              <p data-i18n="opt2_scanChoicesHelp" class="help">PDFごとの整え方を覚えて、次に開いたときも同じにします。</p>
+              <p class="status" id="scanChoicesStatus"></p>
+              <button data-i18n="options_087" type="button" class="btn" id="clearScanChoices">記憶した整え方を削除</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 4 印刷・製本 -->
       <div class="cat" id="cat-print" data-cat="print" hidden>
         <div class="cat-head">
-          <a class="cat-back" href="#">← 詳細設定のトップ</a>
-          <h2><span class="cat-no">3</span>印刷・製本出力</h2>
-          <p class="cat-desc">通常の印刷・PDF保存と、必要な人だけ有効にする製本機能の設定です。印刷ボタンを非表示にしても、メニューと Ctrl+P から使えます。</p>
-          <nav class="subnav" aria-label="印刷・製本出力の項目">
-          <a href="#sec-print">印刷の画質</a>
-          <a href="#sec-bind" data-binding-settings>製本用PDF出力</a>
-          <a href="#sec-bindfiles" data-binding-settings>付属・ファイル名</a>
+          <a data-i18n="opt2_back" class="cat-back" href="#">← 設定のトップ</a>
+          <h2><span class="cat-no">4</span><span data-i18n="opt2_c4_title">印刷・製本</span></h2>
+          <p data-i18n="opt2_c4_desc" class="cat-desc">印刷と、製本用PDFの出力</p>
+          <nav data-i18n-attr="aria-label:opt2_c4_aria" class="subnav" aria-label="印刷・製本の項目">
+            <a data-i18n="opt2_features" href="#sec-output-features">使う機能</a>
+            <a data-i18n="options_139" href="#sec-print">印刷の画質</a>
+            <a data-i18n="hBookletExport" href="#sec-bind" data-binding-settings>製本用PDF出力</a>
+            <a data-i18n="options_140" href="#sec-bindfiles" data-binding-settings>付属・ファイル名</a>
           </nav>
         </div>
 
         <section class="card" aria-labelledby="sec-output-features">
-          <h3 id="sec-output-features">使う機能とボタン表示</h3>
+          <h3 data-i18n="opt2_features" id="sec-output-features">使う機能</h3>
           <div class="row">
-            <div class="label">通常の印刷・PDF保存</div>
+            <div data-i18n="opt2_printSave" class="label">印刷・PDF保存</div>
             <div class="control">
-              <label class="check"><input type="checkbox" id="printButtonVisible" /> ツールバーに印刷ボタンを表示する<span class="default-mark">初期値</span></label>
-              <p class="help">ボタンの表示だけを切り替えます。非表示でもメニューと Ctrl+P から印刷・PDF保存ができます。</p>
+              <label class="check"><input type="checkbox" id="printButtonVisible" /> <span data-i18n="opt2_printButton">ツールバーに印刷ボタンを表示する</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <p data-i18n="opt2_printButtonHelp" class="help">非表示でも、メニューとCtrl+Pから使えます。</p>
             </div>
           </div>
           <div class="row">
-            <div class="label">製本用PDF出力</div>
+            <div data-i18n="hBookletExport" class="label">製本用PDF出力</div>
             <div class="control">
-              <label class="check"><input type="checkbox" id="bindingEnabled" /> 製本機能を使う</label>
-              <p class="help">中綴じの面付けや表紙・帯などの設定を表示します。オフにしても、通常の印刷・PDF保存と、これまでの製本設定・ページ役割は残ります。</p>
+              <label class="check"><input type="checkbox" id="bindingEnabled" /> <span data-i18n="options_145">製本機能を使う</span></label>
+              <p data-i18n="opt2_bindingEnabledHelp" class="help">オンにすると、製本の設定が表示されます。オフにしても、これまでの設定は残ります。</p>
             </div>
           </div>
         </section>
 
         <section class="card" aria-labelledby="sec-print">
-          <h3 id="sec-print">印刷の画質</h3>
+          <h3 data-i18n="options_139" id="sec-print">印刷の画質</h3>
           <div class="row">
-            <div class="label">印刷の画質</div>
+            <div data-i18n="opt2_printQ" class="label">画質</div>
             <div class="control radios">
-              <label><input type="radio" name="printQuality" value="max" /> 元の PDF で印刷(おすすめ。画像は元の解像度、文字は文字のまま)<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="printQuality" value="high" /> 画像として印刷・高画質(ページを 300dpi の画像にして印刷)</label>
-              <label><input type="radio" name="printQuality" value="standard" /> 画像として印刷・標準(ページを 150dpi の画像にして印刷。速く、大きな PDF でも止まりにくい)</label>
-              <label><input type="radio" name="printQuality" value="auto" /> 自動(50ページまでは高画質、それより多いときは標準)</label>
-              <p class="help">
-                元の PDF で印刷 では、Chrome の印刷画面で印刷します(ページを削除したり書き込んだりしていれば、その内容を反映した PDF を印刷します)。
-                印刷画面で「PDF に保存」を選ぶと、元の画質のまま、OCR の文字(スキャンした PDF の検索できる文字)も残った PDF になります。
-                画像として印刷・高画質・標準・自動では、ビューアがページを画像にしてから印刷します(「PDF に保存」すると文字も画像になります)。
-                ブラウザのメニューから印刷したときは、いつも画像にして印刷します(元の PDF で印刷 の設定のときは高画質)。
-              </p>
+              <label><input type="radio" name="printQuality" value="max" /> <span data-i18n="opt2_pqMax">元のPDFで印刷(おすすめ。文字は文字のまま)</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="printQuality" value="high" /> <span data-i18n="opt2_pqHigh">画像で印刷・高画質(300dpi)</span></label>
+              <label><input type="radio" name="printQuality" value="standard" /> <span data-i18n="opt2_pqStandard">画像で印刷・標準(150dpi。速く、軽い)</span></label>
+              <label><input type="radio" name="printQuality" value="auto" /> <span data-i18n="opt2_pqAuto">自動(50ページまでは高画質、超えると標準)</span></label>
+              <p data-i18n="opt2_pqHelp" class="help">「元のPDF」は、Chromeの印刷画面で印刷します。削除や書き込みも反映されます。「PDFに保存」すると、元の画質とOCRの文字が残ります。画像で印刷すると、PDFに保存しても文字は画像になります。ブラウザのメニューから印刷したときは、いつも画像で印刷します。</p>
             </div>
           </div>
         </section>
 
         <section class="card" aria-labelledby="sec-bind" data-binding-settings>
-          <h3 id="sec-bind">製本用PDF出力</h3>
-          <p class="help">ここで決めた内容は、製本用PDF出力の画面を開いたときの初期値になります(画面の「詳細設定」で、その回だけ変えることもできます)。</p>
+          <h3 data-i18n="hBookletExport" id="sec-bind">製本用PDF出力</h3>
+          <p data-i18n="opt2_bindIntro" class="help">製本用PDF出力の画面を開いたときの初期値です。画面で、その回だけ変えられます。</p>
           <div class="row">
-            <div class="label">面付け</div>
+            <div data-i18n="options_153" class="label">面付け</div>
             <div class="control">
-              <label class="check"><input type="checkbox" id="bindImpose" /> 面付けする(中綴じ用。用紙1枚の表裏に4ページ)<span class="default-mark">初期値</span></label>
-              <p class="help">オフにすると、白紙を入れた読む順の PDF を出力します(並べ替えはプリンターの小冊子印刷に任せます)。</p>
+              <label class="check"><input type="checkbox" id="bindImpose" /> <span data-i18n="opt2_imposeCheck">面付けする(中綴じ。用紙1枚の表裏に4ページ)</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <p data-i18n="opt2_imposeHelp" class="help">オフにすると、白紙を入れた読む順のPDFを出力します。並べ替えはプリンターに任せます。</p>
             </div>
           </div>
           <div class="row">
-            <label class="label" for="bindPaper">用紙</label>
+            <label data-i18n="options_156" class="label" for="bindPaper">用紙</label>
             <div class="control">
               <select id="bindPaper" class="select">
-                <option value="auto">自動(元のページから推定)</option>
-                <option value="A3">A3 横</option>
-                <option value="A4">A4 横</option>
-                <option value="A5">A5 横</option>
-                <option value="B4">B4 横(JIS)</option>
-                <option value="B5">B5 横(JIS)</option>
-                <option value="Letter">レター 横</option>
-                <option value="Tabloid">タブロイド 横</option>
-                <option value="double">元のページ2枚分</option>
+                <option data-i18n="opt2_paperAuto" value="auto">自動(ページから決める)</option>
+                <option data-i18n="options_158" value="A3">A3 横</option>
+                <option data-i18n="options_159" value="A4">A4 横</option>
+                <option data-i18n="options_160" value="A5">A5 横</option>
+                <option data-i18n="options_161" value="B4">B4 横(JIS)</option>
+                <option data-i18n="options_162" value="B5">B5 横(JIS)</option>
+                <option data-i18n="options_163" value="Letter">レター 横</option>
+                <option data-i18n="options_164" value="Tabloid">タブロイド 横</option>
+                <option data-i18n="options_165" value="double">元のページ2枚分</option>
               </select>
-              <span class="default-mark">初期値 自動</span>
-              <p class="help">自動では、元のページ2枚を横に並べて収まる用紙を選びます(A5 の本なら A4 横、B5 の本なら B4 横)。</p>
+              <span data-i18n="options_166" class="default-mark">初期値 自動</span>
+              <p data-i18n="opt2_paperHelp" class="help">自動では、元のページ2枚が横に収まる用紙を選びます(A5の本ならA4横)。</p>
             </div>
           </div>
           <div class="row">
-            <div class="label">両面の綴じ方向</div>
+            <div data-i18n="options_168" class="label">両面の綴じ方向</div>
             <div class="control radios">
-              <label><input type="radio" name="bindDuplex" value="short" /> 短辺とじ(横向きの用紙に合う設定)<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="bindDuplex" value="long" /> 長辺とじ(裏面を上下逆に作ります。プリンターが長辺とじしかできない場合)</label>
+              <label><input type="radio" name="bindDuplex" value="short" /> <span data-i18n="opt2_duplexShort">短辺とじ(横向きの用紙向け)</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="bindDuplex" value="long" /> <span data-i18n="opt2_duplexLong">長辺とじ(裏面を上下逆に作る。プリンターが長辺とじだけのとき)</span></label>
             </div>
           </div>
           <div class="row">
-            <div class="label">白紙を入れる位置</div>
+            <div data-i18n="options_171" class="label">白紙を入れる位置</div>
             <div class="control radios">
-              <label><input type="radio" name="bindBlankPosition" value="beforeBack" /> 最後のページ(カバーの裏表紙)の直前<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="bindBlankPosition" value="afterCover" /> 最初のページ(カバーの表紙)の直後</label>
-              <label><input type="radio" name="bindBlankPosition" value="custom" /> 毎回指定する(任意のページの間。複数の場所に分けられる)</label>
-              <p class="help">本体(カバーの表紙+本文+カバーの裏表紙)のページ数が4の倍数になるよう、0〜3枚の白紙を入れます。</p>
+              <label><input type="radio" name="bindBlankPosition" value="beforeBack" /> <span data-i18n="opt2_blankBefore">裏表紙(カバー)の直前</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="bindBlankPosition" value="afterCover" /> <span data-i18n="opt2_blankAfter">表紙(カバー)の直後</span></label>
+              <p data-i18n="opt2_blankHelp" class="help">本体のページ数が4の倍数になるよう、0〜3枚の白紙を入れます。</p>
             </div>
           </div>
           <div class="row">
-            <div class="label">大きさの基準</div>
+            <div data-i18n="opt2_sizeRef" class="label">ページの大きさの基準</div>
             <div class="control radios">
-              <label><input type="radio" name="bindSizeRef" value="mode" /> 最も多い大きさに合わせる<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="bindSizeRef" value="first" /> 最初のページに合わせる</label>
-              <label><input type="radio" name="bindSizeRef" value="page" /> ページ指定(何ページ目かは、製本用PDF出力の画面で PDF ごとに選ぶ)</label>
-              <p class="help">ページの大きさがそろっていないとき、どのページの大きさに合わせて用紙を選び、ほかのページを拡大縮小するかを決めます。</p>
+              <label><input type="radio" name="bindSizeRef" value="mode" /> <span data-i18n="opt2_sizeMode">最も多い大きさ</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="bindSizeRef" value="first" /> <span data-i18n="opt2_sizeFirst">最初のページ</span></label>
+              <label><input type="radio" name="bindSizeRef" value="page" /> <span data-i18n="opt2_sizePage">指定したページ(PDFごとに出力画面で選ぶ)</span></label>
+              <p data-i18n="opt2_sizeHelp" class="help">大きさがそろっていないとき、この大きさで用紙を選び、ほかのページを拡大縮小します。</p>
             </div>
           </div>
           <div class="row">
-            <div class="label">出力ページのプレビュー</div>
+            <div data-i18n="opt2_preview" class="label">プレビュー</div>
             <div class="control">
-              <label class="check"><input type="checkbox" id="bindPreviewSequence" /> 読む順番のプレビューを表示<span class="default-mark">初期値</span></label>
-              <label class="check"><input type="checkbox" id="bindPreviewSheets" /> 製本の配置(面付け)のプレビューを表示<span class="default-mark">初期値</span></label>
-              <p class="help">製本用PDF出力の画面の2つのプレビューのチェックと同じです(画面で変えると、ここも変わります)。サムネイルを作るぶん、画面が開くのが多少遅くなります。</p>
+              <label class="check"><input type="checkbox" id="bindPreviewSheets" /> <span data-i18n="opt2_previewCheck">製本の配置(面付け)のプレビューを表示</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <p data-i18n="opt2_previewHelp" class="help">出力画面のチェックと同じです。表示が少し遅くなります。</p>
             </div>
           </div>
         </section>
 
         <section class="card" aria-labelledby="sec-bindfiles" data-binding-settings>
-          <h3 id="sec-bindfiles">付属・ファイル名</h3>
-          <p class="help">表紙や帯などの付属のページの扱いと、出力するファイルの名前。</p>
+          <h3 data-i18n="options_140" id="sec-bindfiles">付属・ファイル名</h3>
           <div class="row">
-            <div class="label">付属の出力</div>
+            <div data-i18n="options_186" class="label">付属の出力</div>
             <div class="control radios">
-              <label><input type="radio" name="bindObiOutput" value="separate" /> 別の PDF にする<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="bindObiOutput" value="append" /> 本体の PDF の後ろに入れる(面付けはしない)</label>
-              <label><input type="radio" name="bindObiOutput" value="none" /> 出力しない</label>
-              <p class="help">付属は、表紙・裏表紙・帯・表紙の折り返し・裏表紙の折り返し・しおりの役割を付けたページです(カバーの表紙・裏表紙は本体に入ります)。</p>
+              <label><input type="radio" name="bindObiOutput" value="separate" /> <span data-i18n="opt2_obiSeparate">別のPDFにする</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="bindObiOutput" value="append" /> <span data-i18n="opt2_obiAppend">本体の後ろに入れる(面付けなし)</span></label>
+              <label><input type="radio" name="bindObiOutput" value="none" /> <span data-i18n="opt2_obiNone">出力しない</span></label>
+              <p data-i18n="opt2_obiHelp" class="help">付属は、表紙・裏表紙・帯・折り返し・しおりの役割を付けたページです。カバーの表紙・裏表紙は本体に入ります。</p>
             </div>
           </div>
           <div class="row">
-            <div class="label">付属の役割の使い道</div>
+            <div data-i18n="opt2_obiUse" class="label">付属の使い道</div>
             <div class="control">
               <div class="use-grid">
-                <label for="bindUseObiFront">表紙</label>
+                <label data-i18n="roleObiFront" for="bindUseObiFront">表紙</label>
                 <select id="bindUseObiFront" class="select" data-role-use>
-                  <option value="obi">付属として出力</option>
-                  <option value="cover">最初のページ(カバーの表紙)の候補にする</option>
-                  <option value="back">最後のページ(カバーの裏表紙)の候補にする</option>
-                  <option value="none">出力しない</option>
+                  <option data-i18n="opt2_useObi" value="obi">付属として出力</option>
+                  <option data-i18n="opt2_useCover" value="cover">カバーの表紙の候補にする</option>
+                  <option data-i18n="opt2_useBack" value="back">カバーの裏表紙の候補にする</option>
+                  <option data-i18n="opt2_obiNone" value="none">出力しない</option>
                 </select>
-                <label for="bindUseObiBack">裏表紙</label>
+                <label data-i18n="roleObiBack" for="bindUseObiBack">裏表紙</label>
                 <select id="bindUseObiBack" class="select" data-role-use>
-                  <option value="obi">付属として出力</option>
-                  <option value="cover">最初のページ(カバーの表紙)の候補にする</option>
-                  <option value="back">最後のページ(カバーの裏表紙)の候補にする</option>
-                  <option value="none">出力しない</option>
+                  <option data-i18n="opt2_useObi" value="obi">付属として出力</option>
+                  <option data-i18n="opt2_useCover" value="cover">カバーの表紙の候補にする</option>
+                  <option data-i18n="opt2_useBack" value="back">カバーの裏表紙の候補にする</option>
+                  <option data-i18n="opt2_obiNone" value="none">出力しない</option>
                 </select>
-                <label for="bindUseObi">帯</label>
+                <label data-i18n="roleObiShort" for="bindUseObi">帯</label>
                 <select id="bindUseObi" class="select" data-role-use>
-                  <option value="obi">付属として出力</option>
-                  <option value="cover">最初のページ(カバーの表紙)の候補にする</option>
-                  <option value="back">最後のページ(カバーの裏表紙)の候補にする</option>
-                  <option value="none">出力しない</option>
+                  <option data-i18n="opt2_useObi" value="obi">付属として出力</option>
+                  <option data-i18n="opt2_useCover" value="cover">カバーの表紙の候補にする</option>
+                  <option data-i18n="opt2_useBack" value="back">カバーの裏表紙の候補にする</option>
+                  <option data-i18n="opt2_obiNone" value="none">出力しない</option>
                 </select>
-                <label for="bindUseFlapFront">表紙の折り返し</label>
+                <label data-i18n="roleFlapFront" for="bindUseFlapFront">表紙の折り返し</label>
                 <select id="bindUseFlapFront" class="select" data-role-use>
-                  <option value="obi">付属として出力</option>
-                  <option value="cover">最初のページ(カバーの表紙)の候補にする</option>
-                  <option value="back">最後のページ(カバーの裏表紙)の候補にする</option>
-                  <option value="none">出力しない</option>
+                  <option data-i18n="opt2_useObi" value="obi">付属として出力</option>
+                  <option data-i18n="opt2_useCover" value="cover">カバーの表紙の候補にする</option>
+                  <option data-i18n="opt2_useBack" value="back">カバーの裏表紙の候補にする</option>
+                  <option data-i18n="opt2_obiNone" value="none">出力しない</option>
                 </select>
-                <label for="bindUseFlapBack">裏表紙の折り返し</label>
+                <label data-i18n="roleFlapBack" for="bindUseFlapBack">裏表紙の折り返し</label>
                 <select id="bindUseFlapBack" class="select" data-role-use>
-                  <option value="obi">付属として出力</option>
-                  <option value="cover">最初のページ(カバーの表紙)の候補にする</option>
-                  <option value="back">最後のページ(カバーの裏表紙)の候補にする</option>
-                  <option value="none">出力しない</option>
+                  <option data-i18n="opt2_useObi" value="obi">付属として出力</option>
+                  <option data-i18n="opt2_useCover" value="cover">カバーの表紙の候補にする</option>
+                  <option data-i18n="opt2_useBack" value="back">カバーの裏表紙の候補にする</option>
+                  <option data-i18n="opt2_obiNone" value="none">出力しない</option>
                 </select>
-                <label for="bindUseBookmark">しおり</label>
+                <label data-i18n="roleBookmark" for="bindUseBookmark">しおり</label>
                 <select id="bindUseBookmark" class="select" data-role-use>
-                  <option value="obi">付属として出力</option>
-                  <option value="cover">最初のページ(カバーの表紙)の候補にする</option>
-                  <option value="back">最後のページ(カバーの裏表紙)の候補にする</option>
-                  <option value="none">出力しない</option>
+                  <option data-i18n="opt2_useObi" value="obi">付属として出力</option>
+                  <option data-i18n="opt2_useCover" value="cover">カバーの表紙の候補にする</option>
+                  <option data-i18n="opt2_useBack" value="back">カバーの裏表紙の候補にする</option>
+                  <option data-i18n="opt2_obiNone" value="none">出力しない</option>
                 </select>
               </div>
-              <span class="default-mark default-mark-block">初期値 すべて「付属として出力」</span>
-              <p class="help">
-                付属の役割を付けたページを、製本用PDF出力でどう使うかを決めます。初期値では本体には入れず、付属の PDF(上の「付属の出力」)にまとめます。
-                たとえば、カバーではなく本の表紙を本の最初のページにしたい場合は、「表紙」を「最初のページ(カバーの表紙)の候補にする」にすると、
-                出力の画面の「カバーの表紙」の欄で候補として使われます。出力の画面で、その回だけ変えることもできます。
-              </p>
+              <span data-i18n="options_195" class="default-mark default-mark-block">初期値 すべて「付属として出力」</span>
+              <p data-i18n="opt2_obiUseHelp" class="help">役割を付けたページを、出力でどう使うかを選びます。たとえば本の表紙を最初のページにしたいときは、「表紙」を「カバーの表紙の候補にする」にします。出力画面で、その回だけ変えることもできます。</p>
             </div>
           </div>
           <div class="row">
-            <div class="label">出力ファイル名</div>
+            <div data-i18n="options_197" class="label">出力ファイル名</div>
             <div class="control">
-              <div class="inline-input">本体の PDF: 元の名前 +<input type="text" id="bindNameSuffix" class="text-input" maxlength="30" /><span id="bindNameSuffixEcho"></span></div>
-              <div class="inline-input">付属の PDF: 元の名前 +<input type="text" id="bindObiSuffix" class="text-input" maxlength="30" /><span id="bindObiSuffixEcho"></span></div>
-              <p class="help">
-                製本用PDF出力で作る PDF は、<b>本体</b>(本のページを読む順・面付けの順に並べたもの)と、<b>付属</b>(表紙・帯などの付属の役割のページだけを集めたもの)の2種類です。
-                本体はいつも作り、付属は、付属のページがあって「付属の出力」が「別の PDF にする」のときだけ作ります。
-                同じ名前のファイルがあるときは「名前 (1).pdf」のように別の名前で保存します(上書きしません)。
-              </p>
+              <div class="inline-input"><span data-i18n="opt2_nameMain">本体: 元の名前 +</span><input type="text" id="bindNameSuffix" class="text-input" maxlength="30" /><span id="bindNameSuffixEcho"></span></div>
+              <div class="inline-input"><span data-i18n="opt2_nameObi">付属: 元の名前 +</span><input type="text" id="bindObiSuffix" class="text-input" maxlength="30" /><span id="bindObiSuffixEcho"></span></div>
+              <p data-i18n-html="opt2_nameHelp" class="help">出力は、<b>本体</b>(読む順・面付け順のPDF)と、<b>付属</b>(付属ページだけのPDF)です。付属は、付属ページがあり、「別のPDFにする」のときだけ作ります。同じ名前があるときは「名前 (1).pdf」のように保存し、上書きしません。</p>
             </div>
           </div>
           <div class="row">
-            <div class="label">カバー・表紙・帯などの項目</div>
+            <div data-i18n="opt2_roleItems" class="label">役割の項目(カバー・帯など)</div>
             <div class="control">
               <div id="roleItemsEditor"></div>
             </div>
@@ -555,163 +577,132 @@
         </section>
       </div>
 
-      <div class="cat" id="cat-manage" data-cat="manage" hidden>
+      <!-- 5 データ・連携 -->
+      <div class="cat" id="cat-data" data-cat="data" hidden>
         <div class="cat-head">
-          <a class="cat-back" href="#">← 詳細設定のトップ</a>
-          <h2><span class="cat-no">4</span>詳細管理・トラブル対応</h2>
-          <p class="cat-desc">ふだんは触らない設定や、データの管理</p>
-          <nav class="subnav" aria-label="詳細管理・トラブル対応の項目">
-          <a href="#sec-guard">強制ダウンロード対策</a>
-          <a href="#sec-data">データ管理</a>
-          <a href="#sec-perf">動作確認</a>
-          <a href="#sec-about">この拡張について</a>
+          <a data-i18n="opt2_back" class="cat-back" href="#">← 設定のトップ</a>
+          <h2><span class="cat-no">5</span><span data-i18n="opt2_c5_title">データ・連携</span></h2>
+          <p data-i18n="opt2_c5_desc" class="cat-desc">バックアップ、外部アプリとの連携、拡張の情報</p>
+          <nav data-i18n-attr="aria-label:opt2_c5_aria" class="subnav" aria-label="データ・連携の項目">
+            <a data-i18n="opt2_data" href="#sec-data">データ管理</a>
+            <a data-i18n="options_238" href="#sec-tex">TeX Live連携</a>
+            <a data-i18n="options_257" href="#sec-about">この拡張について</a>
           </nav>
         </div>
 
-        <section class="card" aria-labelledby="sec-guard">
-          <h3 id="sec-guard">強制ダウンロード対策</h3>
-          <div class="row">
-            <div class="label">対策</div>
-            <div class="control">
-              <label class="check"><input type="checkbox" id="guardEnabled" /> 「表示せずダウンロード」させるサイトのPDFも、ビューアで表示する<span class="default-mark">初期値</span></label>
-              <p class="help">
-                PDFと判断できるもの(ファイル名やURLが .pdf、または種類が PDF)に限って、ダウンロード指示を外して表示します。
-                PDFと判断できないものには触れません。POST の応答として返るPDFは対象外です。
-              </p>
-            </div>
-          </div>
-          <div class="row">
-            <label class="label" for="guardExcludeSites">対策の対象外にするサイト</label>
-            <div class="control">
-              <textarea id="guardExcludeSites" rows="3" placeholder="例: bank.example.com" spellcheck="false"></textarea>
-              <p class="help">1行に1サイト。ここに書いたサイトでは、サイトの指示どおりダウンロードさせます。</p>
-            </div>
-          </div>
-          <div class="row">
-            <div class="label">保存された元のファイル</div>
-            <div class="control radios">
-              <label><input type="radio" name="guardOriginalFile" value="keep" /> 残す<span class="default-mark">初期値</span></label>
-              <label><input type="radio" name="guardOriginalFile" value="delete" /> 削除する(ビューアで開いた後、ダウンロードしたファイルと履歴を消す)</label>
-              <p class="help">
-                それでもダウンロードが始まった場合(blob: の URL、ページのスクリプトによる保存など)、PDF なら保存されたファイルを製本ビューアで開きます(第3層)。
-                パソコン内のファイルを開くため「ファイルの URL へのアクセス」の許可が必要です。Alt+クリックなど自分で保存した PDF は開きません。
-              </p>
-            </div>
-          </div>
-        </section>
-
         <section class="card" aria-labelledby="sec-data">
-          <h3 id="sec-data">データ管理</h3>
-          <p class="help">保存しているデータの確認・削除と、設定ファイルの保存・読み込み。</p>
+          <h3 data-i18n="opt2_data" id="sec-data">データ管理</h3>
           <div class="row">
-            <div class="label">ページ役割</div>
+            <div data-i18n="opt2_roles" class="label">ページ役割</div>
             <div class="control">
-              <p class="status" id="rolesSummary">確認中…</p>
+              <p data-i18n="wChecking" class="status" id="rolesSummary">確認中…</p>
               <div class="table-wrap" id="rolesTableWrap" hidden>
                 <table class="perf-table roles-table">
-                  <thead><tr><th>PDF</th><th>ページ数</th><th>役割</th><th>更新日時</th><th><span class="visually-hidden">操作</span></th></tr></thead>
+                  <thead><tr><th>PDF</th><th data-i18n="options_220">ページ数</th><th data-i18n="options_221">役割</th><th data-i18n="options_222">更新日時</th><th data-i18n-html="options_223"><span class="visually-hidden">操作</span></th></tr></thead>
                   <tbody id="rolesBody"></tbody>
                 </table>
               </div>
-              <p class="help">
-                ページ役割は、PDF の内容で見分けて PDF ごとに保存しています(同じ PDF を別の場所から開いても元に戻ります)。
-                消した役割は元に戻せません(下の「設定ファイルの保存」で保存したファイルがあれば、読み込みで戻せます)。
-              </p>
-              <p class="buttons"><button type="button" class="btn small danger" id="rolesClearAll">ページ役割をすべて消す</button></p>
+              <p data-i18n="opt2_rolesHelp" class="help">PDFの内容で見分けて、PDFごとに保存しています。消すと元に戻せません。先にバックアップしておくと戻せます。</p>
+              <p class="buttons"><button data-i18n="options_225" type="button" class="btn small danger" id="rolesClearAll">ページ役割をすべて削除</button></p>
             </div>
           </div>
           <div class="row">
-            <div class="label" id="sec-backup">設定ファイルの保存</div>
+            <div data-i18n="opt2_backup" class="label" id="sec-backup">バックアップ</div>
             <div class="control">
-              <label class="check"><input type="checkbox" id="backupIncludeSettings" checked /> 詳細設定(このページのすべての項目)</label>
-              <label class="check"><input type="checkbox" id="backupIncludeRoles" checked /> <span>ページ役割(<span id="backupRolesCount">0</span> 件の PDF)</span></label>
-              <p class="buttons"><button type="button" class="btn primary" id="backupExport">設定をファイルに保存…</button></p>
-              <p class="help">
-                JSON 形式のファイル(<code>製本ビューアの設定_日時.json</code>)を、Chrome のダウンロード先のフォルダに保存します。
-                収集したページと元の PDF、速度ログは含めません。
-              </p>
+              <label class="check"><input type="checkbox" id="backupIncludeSettings" checked /> <span data-i18n="opt2_backupSettings">詳細設定(このページの全項目)</span></label>
+              <label class="check"><input type="checkbox" id="backupIncludeRoles" checked /> <span><span data-i18n="options_228">ページ役割(</span><span id="backupRolesCount">0</span> <span data-i18n="options_229">件の PDF)</span></span></label>
+              <p class="buttons"><button data-i18n="opt2_backupExport" type="button" class="btn primary" id="backupExport">ファイルに保存…</button></p>
+              <p data-i18n-html="opt2_backupHelp" class="help">JSONファイル(<code>製本ビューアの設定_日時.json</code>)を、ダウンロード先に保存します。収集したページ、元のPDF、速度ログは含みません。</p>
             </div>
           </div>
           <div class="row">
-            <div class="label">読み込み</div>
+            <div data-i18n="options_232" class="label">読み込み</div>
             <div class="control">
               <p class="buttons">
-                <button type="button" class="btn" id="backupImportPick">ファイルを選んで読み込む…</button>
+                <button data-i18n="options_233" type="button" class="btn" id="backupImportPick">ファイルを選んで読み込む…</button>
                 <input type="file" id="backupImportFile" accept=".json,application/json" hidden />
               </p>
               <div id="backupPreview" class="backup-preview" hidden>
                 <p class="backup-preview-title" id="backupPreviewTitle"></p>
                 <ul class="backup-preview-list" id="backupPreviewList"></ul>
-                <label class="check"><input type="checkbox" id="importSettings" /> 詳細設定を読み込む(ファイルにある項目を置き換えます)</label>
-                <label class="check"><input type="checkbox" id="importRoles" /> ページ役割を読み込む(同じ PDF の役割は置き換え、ほかの PDF の役割は残します)</label>
+                <label class="check"><input type="checkbox" id="importSettings" /> <span data-i18n="opt2_importSettings">詳細設定を読み込む(ある項目を置き換える)</span></label>
+                <label class="check"><input type="checkbox" id="importRoles" /> <span data-i18n="opt2_importRoles">ページ役割を読み込む(同じPDFは置き換え、ほかは残す)</span></label>
                 <p class="buttons">
-                  <button type="button" class="btn primary" id="backupImportApply">読み込む</button>
-                  <button type="button" class="btn" id="backupImportCancel">やめる</button>
+                  <button data-i18n="options_236" type="button" class="btn primary" id="backupImportApply">読み込む</button>
+                  <button data-i18n="cpCancel" type="button" class="btn" id="backupImportCancel">やめる</button>
                 </p>
               </div>
               <p class="status" id="backupStatus" hidden></p>
-              <p class="help">別のパソコンの Chrome や、入れ直した製本ビューアに、設定とページ役割を移すときに使います。読み込む前に、何が変わるかを確認できます。</p>
+              <p data-i18n="opt2_importHelp" class="help">別のパソコンや、入れ直した拡張機能に移すときに使います。読み込む前に、変更内容を確認できます。</p>
             </div>
           </div>
         </section>
 
         <section class="card" aria-labelledby="sec-tex">
-          <h3 id="sec-tex">TeX Live連携</h3>
-          <p class="help">Windowsで日本語のTeX原稿を組版できます。初回は連携アプリを登録してください。</p>
-          <p class="buttons"><a class="btn" href="../helper/tex-windows/README.txt" target="_blank">連携手順</a>
-            <button type="button" class="btn" id="texLink" disabled>TeX Liveと接続</button></p>
+          <h3 data-i18n="options_238" id="sec-tex">TeX Live連携</h3>
+          <p data-i18n="opt2_texHelp" class="help">WindowsでTeX原稿を組版できます。初回に連携アプリを登録してください。</p>
+          <p class="buttons"><a data-i18n="options_240" class="btn" href="../helper/tex-windows/README.txt" target="_blank">連携手順</a>
+            <button data-i18n="options_241" type="button" class="btn" id="texLink" disabled>TeX Liveと接続</button></p>
           <p id="texStatus" role="status"></p>
         </section>
 
+        <section class="card" aria-labelledby="sec-about">
+          <h3 data-i18n="options_257" id="sec-about">この拡張について</h3>
+          <dl class="about">
+            <dt data-i18n="options_258">バージョン</dt><dd id="aboutVersion">-</dd>
+            <dt data-i18n="options_259">PDF表示エンジン</dt><dd data-i18n="options_260">PDF.js 6.4.299(Mozilla、Apache License 2.0、拡張内に同梱)</dd>
+            <dt data-i18n="options_261">PDF加工</dt><dd data-i18n="options_262">pdf-lib 1.17.1(MIT License、拡張内に同梱)</dd>
+            <dt data-i18n="options_263">保存場所</dt><dd data-i18n="opt2_aboutStore">設定・速度ログはchrome.storage、収集したページ・元のPDF・ページ役割はIndexedDBに保存します。拡張機能を削除すると消えます。</dd>
+            <dt data-i18n="options_265">通信</dt><dd data-i18n-html="opt2_aboutNet">Web上の文書は、元の配信先から取得します。処理と保存は、このパソコンの中で行います。<a href="../privacy.html">プライバシーポリシー</a></dd>
+            <dt data-i18n="options_267">状態</dt><dd id="aboutStatus">-</dd>
+          </dl>
+          <p class="buttons">
+            <a data-i18n="menuWelcome" class="btn" href="../welcome/welcome.html" target="_blank">使い方と初期設定の確認</a>
+            <a data-i18n="options_268" class="btn" href="../THIRD_PARTY_NOTICES.txt" target="_blank">ライセンス表記</a>
+            <button data-i18n="options_269" type="button" class="btn danger" id="resetAll">すべて初期値に戻す</button>
+          </p>
+        </section>
+      </div>
+
+      <!-- 6 上級者向け -->
+      <div class="cat" id="cat-advanced" data-cat="advanced" hidden>
+        <div class="cat-head">
+          <a data-i18n="opt2_back" class="cat-back" href="#">← 設定のトップ</a>
+          <h2><span class="cat-no">6</span><span data-i18n="opt2_c6_title">上級者向け</span></h2>
+          <p data-i18n="opt2_c6_desc" class="cat-desc">ふだんは変えない設定</p>
+        </div>
+
         <section class="card" aria-labelledby="sec-perf">
-          <h3 id="sec-perf">動作確認</h3>
-          <p class="help">速度ログ、記録の確認・消去。</p>
+          <h3 data-i18n="opt2_perf" id="sec-perf">速度とデバッグ</h3>
           <div class="row">
-            <div class="label">速度ログ</div>
+            <div data-i18n="options_244" class="label">速度ログ</div>
             <div class="control">
-              <label class="check"><input type="checkbox" id="perfLog" /> PDFを開くたびに、最初のページが表示されるまでの時間を記録する</label>
-              <p class="help">オンにすると、ビューアの右下に計測結果が表示され、下の一覧に保存されます(この拡張の中にだけ保存。外部には送りません)。</p>
+              <label class="check"><input type="checkbox" id="perfLog" /> <span data-i18n="opt2_perfCheck">PDFを開くたび、最初のページが出るまでの時間を記録する</span></label>
+              <p data-i18n="opt2_perfHelp" class="help">結果をビューアの右下に表示し、下の一覧に保存します。外部には送りません。</p>
             </div>
           </div>
           <div class="row">
-            <div class="label">スキャンの処理の表示</div>
+            <div data-i18n="opt2_scanDebug" class="label">スキャン処理の表示</div>
             <div class="control">
-              <label class="check"><input type="checkbox" id="scanDebugShow" /> スキャンを整えている様子を、ビューアの右下に表示する(開発者向け)</label>
-              <p class="help">いま調べているページ・判定の結果・部分表示と組み直しの進みが見られます。ふだんはオフのままで大丈夫です。</p>
+              <label class="check"><input type="checkbox" id="scanDebugShow" /> <span data-i18n="opt2_scanDebugCheck">スキャンを整える処理の様子を、ビューアの右下に表示する</span></label>
+              <p data-i18n="opt2_scanDebugHelp" class="help">開発者向けです。ふだんはオフで大丈夫です。</p>
             </div>
           </div>
           <div class="row" id="perfLogRow">
-            <div class="label">記録</div>
+            <div data-i18n="options_250" class="label">記録</div>
             <div class="control">
               <div class="table-wrap">
                 <table class="perf-table">
-                  <thead><tr><th>日時</th><th>PDF</th><th>ページ数</th><th>サイズ</th><th>最初のページまで</th></tr></thead>
-                  <tbody id="perfLogBody"><tr><td colspan="5" class="empty">まだ記録はありません</td></tr></tbody>
+                  <thead><tr><th data-i18n="options_251">日時</th><th>PDF</th><th data-i18n="options_220">ページ数</th><th data-i18n="options_252">サイズ</th><th data-i18n="options_253">最初のページまで</th></tr></thead>
+                  <tbody id="perfLogBody"><tr><td data-i18n="options_254" colspan="5" class="empty">まだ記録はありません</td></tr></tbody>
                 </table>
               </div>
               <p class="buttons">
-                <button type="button" class="btn" id="perfCopy">記録をコピー</button>
-                <button type="button" class="btn" id="perfClear">記録を消す</button>
+                <button data-i18n="options_255" type="button" class="btn" id="perfCopy">記録をコピー</button>
+                <button data-i18n="options_256" type="button" class="btn" id="perfClear">記録を削除</button>
               </p>
             </div>
           </div>
-        </section>
-
-        <section class="card" aria-labelledby="sec-about">
-          <h3 id="sec-about">この拡張について</h3>
-          <dl class="about">
-            <dt>バージョン</dt><dd id="aboutVersion">-</dd>
-            <dt>PDF表示エンジン</dt><dd>PDF.js 6.4.299(Mozilla、Apache License 2.0、拡張内に同梱)</dd>
-            <dt>PDF加工</dt><dd>pdf-lib 1.17.1(MIT License、拡張内に同梱)</dd>
-            <dt>保存場所</dt><dd>設定・速度ログは chrome.storage、収集したページと元の PDF・ページ役割はこの拡張の中のデータベース(IndexedDB)。拡張機能を削除すると消えます。</dd>
-            <dt>通信</dt><dd>Web文書は元の配信先から取得します。文書処理と保存はこの端末で行います。<a href="../privacy.html">プライバシーポリシー</a></dd>
-            <dt>状態</dt><dd id="aboutStatus">-</dd>
-          </dl>
-          <p class="buttons">
-            <a class="btn" href="../welcome/welcome.html" target="_blank">使い方と初期設定の確認</a>
-            <a class="btn" href="../THIRD_PARTY_NOTICES.txt" target="_blank">ライセンス表記</a>
-            <button type="button" class="btn danger" id="resetAll">すべて初期値に戻す</button>
-          </p>
         </section>
       </div>
     </main>

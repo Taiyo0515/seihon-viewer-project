@@ -17,12 +17,13 @@ import {
   normalizeRoleItems,
   roleItemLabel,
 } from "../../common/role-items.js";
+import { t } from "../../common/i18n.js";
 
 const USE_LABEL = {
-  obi: "付属として出力",
-  cover: "最初のページの候補",
-  back: "最後のページの候補",
-  none: "出力しない",
+  obi: t("options_192"),
+  cover: t("roleitemse_001"),
+  back: t("roleitemse_002"),
+  none: t("options_189"),
 };
 
 /**
@@ -44,10 +45,10 @@ export function buildRoleItemsEditor(container, { getItems, save, idPrefix = "ri
     table.className = "sh-ri-table";
     const head = document.createElement("tr");
     for (const [text, cls] of [
-      ["表示", "sh-ri-c-show"],
-      ["項目", "sh-ri-c-name"],
-      ["複数", "sh-ri-c-multi"],
-      ["使い道", "sh-ri-c-use"],
+      [t("options_023"), "sh-ri-c-show"],
+      [t("roleitemse_003"), "sh-ri-c-name"],
+      [t("roleitemse_004"), "sh-ri-c-multi"],
+      [t("roleitemse_005"), "sh-ri-c-use"],
       ["", "sh-ri-c-ops"],
     ]) {
       const th = document.createElement("th");
@@ -79,7 +80,7 @@ export function buildRoleItemsEditor(container, { getItems, save, idPrefix = "ri
       show.type = "checkbox";
       show.checked = item.show;
       show.id = `${idPrefix}-show-${item.id}`;
-      show.setAttribute("aria-label", `「${roleItemLabel(item)}」を表示する`);
+      show.setAttribute("aria-label", t("roleitemse_006", roleItemLabel(item)));
       show.addEventListener("change", () => commit(items.map(x => (x.id === item.id ? { ...x, show: show.checked } : x))));
       // 項目の名前
       let name;
@@ -93,11 +94,11 @@ export function buildRoleItemsEditor(container, { getItems, save, idPrefix = "ri
         name.className = "sh-ri-name";
         name.value = item.label;
         name.maxLength = MAX_ROLE_LABEL;
-        name.setAttribute("aria-label", "項目の名前");
+        name.setAttribute("aria-label", t("roleitemse_007"));
         name.addEventListener("change", () => {
           const label = cleanRoleLabel(name.value);
           if (!label || items.some(x => x.id !== item.id && roleItemLabel(x) === label)) {
-            notify?.(label ? `「${label}」はもうあります` : "名前を入れてください");
+            notify?.(label ? t("roleitemse_008", label) : t("roleitemse_009"));
             name.value = item.label;
             return;
           }
@@ -111,19 +112,19 @@ export function buildRoleItemsEditor(container, { getItems, save, idPrefix = "ri
       multi.id = `${idPrefix}-multi-${item.id}`;
       const cover = COVER_IDS.includes(item.id);
       multi.disabled = cover;
-      multi.title = cover ? "本の最初・最後のページなので、1ページだけです" : "製本用PDF出力の画面で、複数のページを選べるようにします";
-      multi.setAttribute("aria-label", `「${roleItemLabel(item)}」で複数のページを選べる`);
+      multi.title = cover ? t("roleitemse_010") : t("roleitemse_011");
+      multi.setAttribute("aria-label", t("roleitemse_012", roleItemLabel(item)));
       multi.addEventListener("change", () => commit(items.map(x => (x.id === item.id ? { ...x, multi: multi.checked } : x))));
       // 使い道(追加した項目だけ。決まった項目は「付属の出力」の欄で変える)
       let use;
       if (builtin) {
         use = document.createElement("span");
         use.className = "sh-ri-muted";
-        use.textContent = cover ? (item.id === "cover" ? "本の最初のページ" : "本の最後のページ") : "「付属の出力」の欄で";
+        use.textContent = cover ? (item.id === "cover" ? t("roleitemse_013") : t("roleitemse_014")) : t("roleitemse_015");
       } else {
         use = document.createElement("select");
         use.className = "sh-select sh-select-small";
-        use.setAttribute("aria-label", `「${item.label}」の使い道`);
+        use.setAttribute("aria-label", t("roleitemse_016", item.label));
         for (const v of ROLE_USE_VALUES) {
           const o = document.createElement("option");
           o.value = v;
@@ -142,7 +143,7 @@ export function buildRoleItemsEditor(container, { getItems, save, idPrefix = "ri
         b.className = "sh-ri-btn";
         b.textContent = delta < 0 ? "↑" : "↓";
         b.title = label;
-        b.setAttribute("aria-label", `「${roleItemLabel(item)}」を${label}`);
+        b.setAttribute("aria-label", t("roleitemse_017", roleItemLabel(item), label));
         const to = index + delta;
         b.disabled = to < 0 || to >= items.length;
         b.addEventListener("click", () => {
@@ -152,20 +153,20 @@ export function buildRoleItemsEditor(container, { getItems, save, idPrefix = "ri
         });
         return b;
       };
-      ops.append(move(-1, "上へ"), move(1, "下へ"));
+      ops.append(move(-1, t("cpUp")), move(1, t("cpDown")));
       if (!builtin) {
         const del = document.createElement("button");
         del.type = "button";
         del.className = "sh-ri-btn sh-ri-del";
-        del.textContent = "削除";
-        del.setAttribute("aria-label", `「${item.label}」を削除`);
+        del.textContent = t("ceDelete");
+        del.setAttribute("aria-label", t("roleitemse_018", item.label));
         del.addEventListener("click", () => {
-          if (!confirm(`「${item.label}」の項目を削除しますか?\nこの項目を付けたページは、役割の無いページ(本文)に戻ります。`)) {
+          if (!confirm(t("roleitemse_019", item.label))) {
             return;
           }
           commit(
             items.filter(x => x.id !== item.id),
-            `「${item.label}」を削除しました`
+            t("roleitemse_020", item.label)
           );
         });
         ops.append(del);
@@ -192,29 +193,29 @@ export function buildRoleItemsEditor(container, { getItems, save, idPrefix = "ri
     input.type = "text";
     input.id = `${idPrefix}-new`;
     input.className = "sh-ri-name";
-    input.placeholder = "新しい項目の名前(例: 口絵)";
+    input.placeholder = t("roleitemse_021");
     input.maxLength = MAX_ROLE_LABEL;
-    input.setAttribute("aria-label", "新しい項目の名前");
+    input.setAttribute("aria-label", t("roleitemse_022"));
     const btn = document.createElement("button");
     btn.type = "button";
     btn.id = `${idPrefix}-add`;
     btn.className = "sh-btn sh-btn-small";
-    btn.textContent = "項目を追加";
+    btn.textContent = t("roleitemse_023");
     const customs = items.filter(x => !isBuiltinRole(x.id)).length;
     btn.disabled = customs >= MAX_CUSTOM_ROLES;
     const doAdd = () => {
       const label = cleanRoleLabel(input.value);
       if (!label) {
-        notify?.("項目の名前を入れてください");
+        notify?.(t("roleitemse_024"));
         input.focus();
         return;
       }
       if (items.some(x => roleItemLabel(x) === label)) {
-        notify?.(`「${label}」はもうあります`);
+        notify?.(t("roleitemse_008", label));
         input.focus();
         return;
       }
-      commit([...items, { id: nextCustomRoleId(items), label, show: true, multi: true, use: "obi" }], `「${label}」を追加しました(付属として出力します)`);
+      commit([...items, { id: nextCustomRoleId(items), label, show: true, multi: true, use: "obi" }], t("roleitemse_025", label));
     };
     btn.addEventListener("click", doAdd);
     input.addEventListener("keydown", e => {
@@ -227,8 +228,8 @@ export function buildRoleItemsEditor(container, { getItems, save, idPrefix = "ri
     const help = document.createElement("p");
     help.className = "sh-ri-help";
     help.textContent =
-      "「表示」を外した項目は、製本用PDF出力の画面や右クリックの「ページ役割」に出しません(すでに付けたページの役割はそのまま使います)。" +
-      "「複数」にした項目は、製本用PDF出力の画面で何ページでも選べます。追加した項目のページは、使い道に合わせて付属などとして出力します。";
+      t("roleitemse_026") +
+      t("roleitemse_027");
     container.append(table, add, help);
   };
   render();

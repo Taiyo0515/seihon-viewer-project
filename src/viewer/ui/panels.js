@@ -4,6 +4,7 @@
 
 import { hydrateIcons } from "../icons.js";
 import { documentFormat } from "../../common/ebook-formats.js";
+import { t } from "../../common/i18n.js";
 
 /** ドラッグ&ドロップで受け付けるファイル */
 const OPENABLE = /\.(pdf|epub|mobi|azw3?|prc|kfx|cbz|cbr|cb7|fb2|zip|rar|7z)$/i;
@@ -111,7 +112,7 @@ export class ErrorPanel {
    *          buttons?: {label: string, primary?: boolean, onClick: Function}[]}} info
    */
   show(info) {
-    this.title.textContent = info.title || "PDFを表示できませんでした";
+    this.title.textContent = info.title || t("viewer_017");
     this.message.textContent = info.message || "";
     this.steps.textContent = "";
     this.steps.hidden = !info.steps?.length;

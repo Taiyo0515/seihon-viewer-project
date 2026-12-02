@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 /**
  * IndexedDB(拡張機能の中だけに保存されるデータベース)の読み書き。
  *
@@ -85,7 +86,7 @@ function txDone(tx) {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error || new DOMException("中断されました", "AbortError"));
+    tx.onabort = () => reject(tx.error || new DOMException(t("db_001"), "AbortError"));
   });
 }
 
@@ -196,7 +197,7 @@ export async function addCollectedClip(name, bytes, limit) {
   await withStores(["pdfs", "collection"], "readwrite", async (pdfs, items) => {
     const [sources, entries] = await Promise.all([promisify(pdfs.getAll()), promisify(items.getAll())]);
     const usage = sources.reduce((n, p) => n + (p.size || 0), 0) + entries.reduce((n, i) => n + (i.thumb?.size || 0), 0);
-    if (usage + data.size > limit) { throw new Error("収集の保存上限を超えます。詳細設定で上限を変更できます"); }
+    if (usage + data.size > limit) { throw new Error(t("db_002")); }
     const order = entries.reduce((n, i) => Math.max(n, i.order), 0) + 1;
     const now = Date.now();
     pdfs.add({ key, name, data, size: data.size, pages: 1, addedAt: now, usedAt: now });
@@ -489,7 +490,7 @@ export async function putScanAnalysisPage(key, pageCount, index, value) {
 export async function editCollectionItem(id, edits) {
   await withStores(["collection"], "readwrite", async s => {
     const item = await promisify(s.get(id));
-    if (!item) { throw new Error("このページは収集から削除されています"); }
+    if (!item) { throw new Error(t("db_003")); }
     s.put({ ...item, edits, thumb: null });
   });
   notifyChange("collection");
@@ -499,7 +500,7 @@ export async function editCollectionItem(id, edits) {
 export async function duplicateCollectionItem(id) {
   const newId = await withStores(["collection"], "readwrite", async s => {
     const item = await promisify(s.get(id));
-    if (!item) { throw new Error("このページは収集から削除されています"); }
+    if (!item) { throw new Error(t("db_003")); }
     const copy = { ...item, order: item.order + 0.5, addedAt: Date.now() };
     delete copy.id;
     return promisify(s.add(copy));

@@ -1,0 +1,62 @@
+/* PDF ツール共通ダイアログ (tool-kit.js) */
+.sh-dialog.sh-kit-dialog {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  padding: 0;
+  color: var(--sh-panel-fg);
+  font: 14px/1.55 var(--sh-font);
+}
+.sh-dialog.sh-kit-dialog.sh-kit-wide { width: min(1100px, calc(100vw - 16px)); height: calc(100dvh - 32px); }
+.sh-kit-dialog[open] { display: flex; flex-direction: column; }
+.sh-kit-dialog > header, .sh-kit-dialog > footer {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 11px 18px;
+}
+.sh-kit-dialog > header { justify-content: space-between; border-bottom: 1px solid var(--sh-menu-sep); }
+.sh-kit-dialog > footer { border-top: 1px solid var(--sh-menu-sep); }
+.sh-kit-dialog h2 { margin: 0; font-size: 17px; }
+.sh-kit-status { flex: 1 1 180px; margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--sh-panel-fg2); }
+.sh-kit-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.sh-kit-actions:empty { display: none; }
+.sh-kit-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+/* 中身は縮めない(一覧などが高さ 0 に潰れないように)。スクロールは本文全体で行う */
+.sh-kit-body > * { flex-shrink: 0; }
+.sh-kit-body > [hidden] { display: none; }
+.sh-kit-help { margin: 0; color: var(--sh-panel-fg2); }
+.sh-kit-drop {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px;
+  border: 1px dashed var(--sh-btn-border); border-radius: 9px; padding: 16px 10px; color: var(--sh-panel-fg2);
+}
+.sh-kit-files { list-style: none; margin: 0; padding: 0; max-height: 30vh; overflow-y: auto; }
+.sh-kit-files[hidden] { display: none; }
+.sh-kit-files li { display: flex; align-items: center; gap: 4px; padding: 6px 0; }
+.sh-kit-files li + li { border-top: 1px solid var(--sh-menu-sep); }
+.sh-kit-files li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sh-kit-files small { display: block; color: var(--sh-panel-fg2); }
+.sh-kit-files .sh-kit-error small { color: var(--sh-danger, #c5221f); }
+.sh-kit-files .sh-btn { min-width: 30px; padding: 3px 7px; }
+.sh-kit-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 10px 14px; }
+.sh-kit-fields label { display: grid; gap: 3px; align-content: start; }
+.sh-kit-fields label[hidden] { display: none; }
+.sh-kit-fields .sh-kit-wide-field { grid-column: 1 / -1; }
+.sh-kit-fields label > span { font-size: 13px; color: var(--sh-panel-fg2); }
+.sh-kit-fields small { font-size: 12px; color: var(--sh-panel-fg2); }
+.sh-kit-fields .sh-kit-check { display: flex; align-items: center; gap: 7px; }
+.sh-kit-fields .sh-kit-check > span { color: inherit; font-size: 14px; }
+.sh-kit-fields input:not([type=checkbox]):not([type=color]), .sh-kit-fields select, .sh-kit-fields textarea {
+  box-sizing: border-box; width: 100%; padding: 6px 9px; color: var(--sh-panel-fg); font: inherit;
+  background: var(--sh-panel-bg); border: 1px solid var(--sh-btn-border); border-radius: 6px;
+}
+.sh-kit-fields input[type=color] { width: 52px; height: 32px; padding: 2px; border: 1px solid var(--sh-btn-border); border-radius: 6px; background: var(--sh-panel-bg); }
+.sh-kit-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 8px; }
+.sh-kit-choices button { display: grid; gap: 2px; text-align: start; padding: 9px 12px; font: inherit; color: inherit;
+  background: var(--sh-panel-bg); border: 1px solid var(--sh-btn-border); border-radius: 9px; cursor: pointer; }
+.sh-kit-choices button small { color: var(--sh-panel-fg2); font-size: 12px; }
+.sh-kit-choices button[aria-pressed="true"] { border-color: var(--sh-accent); box-shadow: inset 0 0 0 1px var(--sh-accent); }
+.sh-kit-choices button:disabled { opacity: .45; cursor: default; }
+.sh-kit-section-title { margin: 4px 0 -4px; font-size: 13px; font-weight: 600; color: var(--sh-panel-fg2); }
+@media (max-height: 420px) {
+  .sh-kit-dialog > header, .sh-kit-dialog > footer { padding-block: 5px; }
+  .sh-kit-drop { padding: 6px; }
+}
+.sh-kit-dialog > footer [hidden] { display: none; }

@@ -19,6 +19,7 @@ import { applyThemePreference, readCachedThemePreference } from "../viewer/theme
 import { hydrateIcons, setIcon } from "../viewer/icons.js";
 import { EbookUnsupportedError, inspectEbook } from "../viewer/ebook/ebook-open.js";
 import { printBook } from "./print-book.js";
+import { t } from "../common/i18n.js";
 
 const LOG = "[製本ビューア]";
 const $ = id => document.getElementById(id);
@@ -86,7 +87,7 @@ function hideLoading() {
 function showError({ title, message, details = "" }) {
   hideLoading();
   $("rdEmpty").hidden = true;
-  $("rdErrorTitle").textContent = title || "本を表示できませんでした";
+  $("rdErrorTitle").textContent = title || t("reader_022");
   $("rdErrorMessage").textContent = message || "";
   $("rdErrorDetails").textContent = details;
   $("rdErrorDetails").hidden = !details;
@@ -216,12 +217,12 @@ function updateColumnsButton() {
   const two = prefs.columns === 2;
   setIcon(btn, two ? "view-spread" : "view-single");
   btn.title = state.vertical
-    ? "縦書きの本は、画面いっぱいに 1 ページで表示します"
+    ? t("reader_045")
     : state.fixed
-      ? "固定レイアウトの本は、本の指定どおりに並べます"
+      ? t("reader_046")
       : two
-        ? "見開き(画面が広いとき2ページ並べる)。押すと単ページ"
-        : "単ページ。押すと見開き(画面が広いとき2ページ並べる)";
+        ? t("reader_047")
+        : t("reader_048");
   btn.setAttribute("aria-pressed", String(two));
 }
 
@@ -238,7 +239,7 @@ async function openInViewer(blob, name, url) {
 async function openBlob(blob, { name = "", url = "" } = {}) {
   $("rdEmpty").hidden = true;
   $("rdError").hidden = true;
-  showLoading(`${name || "本"} を開いています…`);
+  showLoading(t("reader_049", name || t("reader_096")));
   let info;
   try {
     if (documentFormat(name)) {
@@ -249,22 +250,22 @@ async function openBlob(blob, { name = "", url = "" } = {}) {
     info = await inspectEbook(blob, name);
   } catch (e) {
     if (e instanceof EbookUnsupportedError) {
-      showError({ title: e.title, message: e.message, details: `ファイル: ${name}` });
+      showError({ title: e.title, message: e.message, details: t("main_031", name) });
     } else {
-      showError({ message: `ファイルを読めませんでした(${e.message || e})。`, details: `ファイル: ${name}` });
+      showError({ message: t("reader_050", e.message || e), details: t("main_031", name) });
     }
     return;
   }
   if (info.route === "pdf" || info.route === "comic") {
-    showLoading(info.route === "pdf" ? "PDF を製本ビューアで開きます…" : "コミックを製本ビューアで開きます…");
+    showLoading(info.route === "pdf" ? t("reader_051") : t("reader_052"));
     await openInViewer(blob, name, url);
     return;
   }
   if (info.route !== "reader") {
     showError({
-      title: "このファイルは開けません",
-      message: "EPUB・MOBI・AZW・AZW3(と FB2)の本を表示できます。PDF・コミック(CBZ・CBR)は製本ビューアの画面で開きます。",
-      details: `ファイル: ${name}`,
+      title: t("reader_053"),
+      message: t("reader_054"),
+      details: t("main_031", name),
     });
     return;
   }
@@ -286,7 +287,7 @@ async function openBook(blob, { name, url, format }) {
   } catch (e) {
     console.error(LOG, e);
     closeBook();
-    showError({ message: `本を読めませんでした(${e.message || e})。ファイルが壊れているか、対応していない作りの本です。`, details: `ファイル: ${name}` });
+    showError({ message: t("reader_055", e.message || e), details: t("main_031", name) });
     return;
   }
   const { book } = view;
@@ -315,8 +316,8 @@ async function openBook(blob, { name, url, format }) {
     }
   });
 
-  const title = label(book.metadata?.title) || name || "無題";
-  document.title = `${title} - 電子書籍リーダー`;
+  const title = label(book.metadata?.title) || name || t("reader_056");
+  document.title = t("reader_057", title);
   $("rdTitle").textContent = title;
   $("rdTitle").title = name ? `${title}\n${name}` : title;
   $("rdFormat").textContent = formatLabel(format, name);
@@ -333,7 +334,7 @@ async function openBook(blob, { name, url, format }) {
   try {
     if (saved?.cfi) {
       await view.init({ lastLocation: saved.cfi });
-      toast("前回読んだところから表示しています", { duration: 2500 });
+      toast(t("reader_058"), { duration: 2500 });
     } else {
       await view.renderer.next();
     }
@@ -428,7 +429,7 @@ function buildToc(toc) {
       const li = document.createElement("li");
       const a = document.createElement("a");
       a.href = "#";
-      a.textContent = label(item.label).trim() || "(無題)";
+      a.textContent = label(item.label).trim() || t("reader_059");
       a.dataset.href = item.href || "";
       a.addEventListener("click", e => {
         e.preventDefault();
@@ -450,7 +451,7 @@ function buildToc(toc) {
   } else {
     const p = document.createElement("p");
     p.className = "rd-note";
-    p.textContent = "この本には目次がありません。";
+    p.textContent = t("reader_060");
     host.append(p);
   }
 }
@@ -458,16 +459,16 @@ function buildToc(toc) {
 function buildInfo(book) {
   const m = book.metadata || {};
   const rows = [
-    ["題名", label(m.title)],
-    ["著者", label(m.author)],
-    ["出版社", label(m.publisher)],
-    ["発行日", label(m.published)],
-    ["言語", label(m.language)],
-    ["形式", formatLabel(state.format, state.name)],
-    ["ファイル", state.name],
-    ["大きさ", formatBytes(state.file?.size || 0)],
-    ["綴じ方向", book.dir === "rtl" ? "右綴じ(右から左へめくる)" : "左綴じ(左から右へめくる)"],
-    ["レイアウト", state.fixed ? "固定レイアウト" : "リフロー(文字の大きさで並びが変わる)"],
+    [t("reader_061"), label(m.title)],
+    [t("reader_062"), label(m.author)],
+    [t("reader_063"), label(m.publisher)],
+    [t("reader_064"), label(m.published)],
+    [t("reader_065"), label(m.language)],
+    [t("reader_066"), formatLabel(state.format, state.name)],
+    [t("reader_067"), state.name],
+    [t("reader_068"), formatBytes(state.file?.size || 0)],
+    [t("hBindDir"), book.dir === "rtl" ? t("reader_069") : t("reader_070")],
+    [t("reader_071"), state.fixed ? t("reader_072") : t("reader_073")],
   ].filter(([, v]) => v);
   const dl = $("rdInfoList");
   dl.textContent = "";
@@ -522,7 +523,7 @@ async function runSearch(query) {
   const token = {};
   state.searching = token;
   let count = 0;
-  $("rdSearchStatus").textContent = "検索しています…";
+  $("rdSearchStatus").textContent = t("reader_074");
   try {
     for await (const result of view.search({ query: query.trim() })) {
       if (state.searching !== token) {
@@ -532,7 +533,7 @@ async function runSearch(query) {
         break;
       }
       if (result.progress !== undefined && !result.subitems) {
-        $("rdSearchStatus").textContent = `検索しています… ${Math.round(result.progress * 100)}%`;
+        $("rdSearchStatus").textContent = t("reader_075", Math.round(result.progress * 100));
         continue;
       }
       if (result.subitems) {
@@ -555,10 +556,10 @@ async function runSearch(query) {
         }
       }
     }
-    $("rdSearchStatus").textContent = count ? `${count} 件見つかりました` : "見つかりませんでした";
+    $("rdSearchStatus").textContent = count ? t("reader_076", count) : t("reader_077");
   } catch (e) {
     console.warn(LOG, e);
-    $("rdSearchStatus").textContent = "検索できませんでした";
+    $("rdSearchStatus").textContent = t("reader_078");
   }
 }
 
@@ -567,8 +568,8 @@ async function runSearch(query) {
 // ---------------------------------------------------------------------------
 function updateDirectionButtons() {
   const rtl = state.book?.dir === "rtl";
-  $("rdPrev").title = rtl ? "左へ(次のページ)" : "左へ(前のページ)";
-  $("rdNext").title = rtl ? "右へ(前のページ)" : "右へ(次のページ)";
+  $("rdPrev").title = rtl ? t("reader_079") : t("reader_080");
+  $("rdNext").title = rtl ? t("reader_081") : t("reader_082");
 }
 
 const goLeft = () => state.view?.goLeft();
@@ -645,9 +646,9 @@ function openPrintDialog() {
     if (typeof p.breaks === "boolean") $("rdPrintBreak").checked = p.breaks;
   } catch {}
   $("rdPrintNote").textContent = state.fixed
-    ? "固定レイアウトの本です。1 ページずつ紙の大きさに合わせて並べます(文字の大きさ・余白の指定は使いません)。"
+    ? t("reader_083")
     : state.vertical
-      ? "縦書きの本は、縦書きのまま右から左へページが進む形で並べます。"
+      ? t("reader_084")
       : "";
   $("rdPrintStatus").textContent = "";
   $("rdPrintGo").disabled = false;
@@ -678,7 +679,7 @@ async function runPrint() {
     });
   } catch (e) {
     console.error(LOG, e);
-    $("rdPrintStatus").textContent = `印刷の準備ができませんでした(${e.message || e})`;
+    $("rdPrintStatus").textContent = t("reader_085", e.message || e);
     $("rdPrintGo").disabled = false;
   }
 }
@@ -717,7 +718,7 @@ $("rdColumns").addEventListener("click", () => {
   prefs.columns = prefs.columns === 2 ? 1 : 2;
   savePrefs();
   applyLook();
-  toast(prefs.columns === 2 ? "見開き(画面が広いとき 2 ページ並べる)" : "単ページ", { duration: 1500 });
+  toast(prefs.columns === 2 ? t("reader_086") : t("vmSingle"), { duration: 1500 });
 });
 const setFont = delta => {
   prefs.fontScale = Math.min(250, Math.max(60, prefs.fontScale + delta));
@@ -727,12 +728,12 @@ const setFont = delta => {
 $("rdFontMinus").addEventListener("click", () => setFont(-10));
 $("rdFontPlus").addEventListener("click", () => setFont(10));
 const THEME_ORDER = ["light", "sepia", "dark"];
-const THEME_LABEL = { light: "白", sepia: "セピア", dark: "黒" };
+const THEME_LABEL = { light: t("annotate_005"), sepia: t("reader_087"), dark: t("annotate_001") };
 function setTheme(theme) {
   prefs.theme = theme;
   savePrefs();
   applyLook();
-  toast(`背景: ${THEME_LABEL[theme]}`, { duration: 1500 });
+  toast(t("reader_088", THEME_LABEL[theme]), { duration: 1500 });
 }
 $("rdTheme").addEventListener("click", () => setTheme(THEME_ORDER[(THEME_ORDER.indexOf(prefs.theme) + 1) % 3]));
 $("rdProgress").addEventListener("change", e => state.view?.goToFraction(parseFloat(e.target.value)));
@@ -770,9 +771,9 @@ menu.addEventListener("click", async e => {
       }
       const res = await saveBlobAs(new Blob([state.file], { type: "application/octet-stream" }), sanitizeFileName(state.name || "book"));
       if (res.ok) {
-        toast("元のファイルを保存しました");
+        toast(t("reader_089"));
       } else if (!res.canceled) {
-        toast(`保存できませんでした(${res.error || "不明なエラー"})`, { kind: "error" });
+        toast(t("files_003", res.error || t("options_351")), { kind: "error" });
       }
       break;
     }
@@ -847,7 +848,7 @@ async function start() {
   const h = params.get("h");
   const src = params.get("src");
   if (h) {
-    showLoading("本を開いています…");
+    showLoading(t("reader_090"));
     const item = await getHandoff(h).catch(() => null);
     if (item?.blob) {
       await openBlob(item.blob, { name: item.name, url: item.url });
@@ -855,13 +856,13 @@ async function start() {
     }
     hideLoading();
     if (!src) {
-      $("rdEmptyNote").textContent = "開こうとしたファイルが見つかりませんでした(受け渡しから 1 日たつと消えます)。もう一度ファイルを選んでください。";
+      $("rdEmptyNote").textContent = t("reader_091");
       $("rdEmptyNote").hidden = false;
       return;
     }
   }
   if (src && /^(https?|file):/i.test(src)) {
-    showLoading("本を読み込んでいます…");
+    showLoading(t("reader_092"));
     try {
       const res = await fetch(src, { credentials: /^https?:/i.test(src) ? "include" : "same-origin" });
       if (!res.ok) {
@@ -873,10 +874,10 @@ async function start() {
     } catch (e) {
       const fileHelp = /^file:/i.test(src) && !(await chrome.extension.isAllowedFileSchemeAccess().catch(() => false));
       showError({
-        title: "本を読み込めませんでした",
+        title: t("reader_093"),
         message: fileHelp
-          ? "パソコン内のファイル(file://)を開くには、Chrome の拡張機能の設定で「ファイルの URL へのアクセスを許可する」をオンにしてください。今回は「ほかのファイルを選んで開く」で開けます。"
-          : `ファイルを取得できませんでした(${e.message || e})。`,
+          ? t("reader_094")
+          : t("reader_095", e.message || e),
         details: `URL: ${src}`,
       });
     }

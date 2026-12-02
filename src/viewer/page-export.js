@@ -11,6 +11,7 @@
  */
 
 import { repairFreeTextAnnotations } from "./free-text-appearance.js";
+import { t } from "../common/i18n.js";
 
 // ---------------------------------------------------------------------------
 // 指紋
@@ -103,11 +104,11 @@ export async function editedDocumentBytes(doc) {
       },
       transfer
     );
-    if (!bytes?.length) { throw new Error("編集したPDFのデータが空でした"); }
+    if (!bytes?.length) { throw new Error(t("pageexport_001")); }
     return await repairFreeTextAnnotations(bytes, { annotations: [...map.values()] });
   } catch (e) {
     console.error("[製本ビューア] 書き込みを反映した文書を作れませんでした", e);
-    throw new Error("書き込みを保存できませんでした。編集内容を残したまま、保存を中止します。", { cause: e });
+    throw new Error(t("pageexport_002"), { cause: e });
   }
 }
 
@@ -125,13 +126,13 @@ export async function editedDocumentBytes(doc) {
  */
 export async function extractPagesToPdf(hostDoc, pages) {
   if (!pages.length) {
-    throw new Error("ページが選ばれていません");
+    throw new Error(t("pageexport_003"));
   }
   let temporary = null;
   if (!hostDoc) {
     const firstBytes = pages.find(p => p.source !== "current")?.source;
     if (!firstBytes) {
-      throw new Error("文書が開かれていません");
+      throw new Error(t("pageexport_004"));
     }
     temporary = await loadPdfFromBytes(firstBytes);
     hostDoc = temporary;
@@ -154,7 +155,7 @@ export async function extractPagesToPdf(hostDoc, pages) {
       return await repairFreeTextAnnotations(out, { annotations: outputAnnotations });
     }
     if (annotations.length) {
-      throw new Error("編集内容を含めてページを保存できませんでした。編集内容を残したまま、保存を中止します。");
+      throw new Error(t("pageexport_005"));
     }
     // 予備の方法: pdf-lib(暗号化されていない文書のみ)
     return await extractWithPdfLib(hostDoc, pages);
@@ -212,7 +213,7 @@ async function extractWithPdfLib(hostDoc, pages) {
     const [copied] = await out.copyPages(src, [p.pageIndex]);
     out.addPage(copied);
   }
-  out.setProducer("製本ビューア");
+  out.setProducer(t("extShortName"));
   return out.save({ useObjectStreams: true });
 }
 

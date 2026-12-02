@@ -1,7 +1,8 @@
 import { loadPdfFromBytes } from "./page-export.js";
 import { clampScale } from "./image-export.js";
+import { t } from "../common/i18n.js";
 
-export function rewritePdf(id, bytes, password, signal) {
+export function rewritePdf(id, bytes, password, signal, { owner = "", restrict = null } = {}) {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./qpdf-worker.js", import.meta.url));
@@ -11,10 +12,10 @@ export function rewritePdf(id, bytes, password, signal) {
     worker.onerror = e => { stop(); reject(new Error(e.message)); };
     worker.onmessage = ({ data }) => {
       stop();
-      if (data.error) { reject(new Error(data.error)); }
+      if (data.error) { reject(new Error(data.error === "password" ? t("doc_wrong_password") : t("kit_err_qpdf"))); }
       else { resolve({ blob: new Blob([data.bytes], { type: "application/pdf" }), warning: data.warning }); }
     };
-    worker.postMessage({ id, bytes, password }, [bytes.buffer]);
+    worker.postMessage({ id, bytes, password, owner, restrict }, [bytes.buffer]);
   });
 }
 
@@ -24,7 +25,7 @@ function loadOcr() {
     const script = document.createElement("script");
     script.src = chrome.runtime.getURL("vendor/ocr/tesseract.min.js");
     script.onload = () => resolve(window.Tesseract);
-    script.onerror = () => { ocrRuntime = null; script.remove(); reject(new Error("文字認識エンジンを読み込めませんでした")); };
+    script.onerror = () => { ocrRuntime = null; script.remove(); reject(new Error(t("documentpr_001"))); };
     document.head.append(script);
   });
   return ocrRuntime;
@@ -48,7 +49,7 @@ export async function recognizePdf(bytes, { language, textOnly, signal, progress
       langPath: base, workerBlobURL: false, cacheMethod: "none",
       errorHandler: e => cancel(new Error(String(e))),
       logger: m => {
-        if (m.status === "recognizing text") { progress(pageNumber + " / " + doc.numPages + " ページ（" + Math.round(m.progress * 100) + "%）"); }
+        if (m.status === "recognizing text") { progress(pageNumber + " / " + doc.numPages + t("documentpr_002") + Math.round(m.progress * 100) + "%）"); }
       },
     });
     created.then(w => { if (signal.aborted) { w.terminate(); } }, () => {});
@@ -58,7 +59,7 @@ export async function recognizePdf(bytes, { language, textOnly, signal, progress
     const text = [];
     for (; pageNumber <= doc.numPages; pageNumber++) {
       signal.throwIfAborted();
-      progress(pageNumber + " / " + doc.numPages + " ページを準備中…");
+      progress(pageNumber + " / " + doc.numPages + t("documentpr_003"));
       const page = await doc.getPage(pageNumber);
       const basePage = page.getViewport({ scale: 1 });
       const scale = Math.min(clampScale(basePage, 300 / 72), Math.sqrt(12e6 / (basePage.width * basePage.height)));

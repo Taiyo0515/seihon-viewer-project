@@ -1,3 +1,4 @@
+import { t } from "../common/i18n.js";
 /**
  * 0.4: 電子書籍を「PDF に保存」する(Chrome の印刷画面を使う)。
  *
@@ -69,7 +70,7 @@ export async function buildPrintHtml(book, { paper = "A5", fontPt = 10, marginMm
   let i = 0;
   for (const section of sections) {
     i++;
-    onStatus?.(`本を紙に並べています(${i} / ${sections.length})…`);
+    onStatus?.(t("printbook_001", i, sections.length));
     let doc;
     try {
       doc = await loadSectionDocument(section);
@@ -113,7 +114,7 @@ export async function buildPrintHtml(book, { paper = "A5", fontPt = 10, marginMm
     }
   }
   if (!parts.length) {
-    throw new Error("印刷できる章がありませんでした");
+    throw new Error(t("printbook_002"));
   }
   const innerW = W - marginMm * 2;
   const innerH = H - marginMm * 2;
@@ -150,7 +151,7 @@ ${parts.join("\n")}
 /** 印刷画面を開く */
 export async function printBook(book, opts) {
   const { html } = await buildPrintHtml(book, opts);
-  opts.onStatus?.("印刷の準備をしています(画像と文字を読み込んでいます)…");
+  opts.onStatus?.(t("printbook_003"));
   document.querySelector(".rd-print-frame")?.remove();
   const frame = document.createElement("iframe");
   frame.className = "rd-print-frame";

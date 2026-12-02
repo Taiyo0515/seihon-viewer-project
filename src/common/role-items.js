@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 /**
  * 0.5: 製本用PDF出力の「カバー・表紙・帯などのページ」の項目(ページ役割)の並び・表示・複数選択の可否・追加した項目。
  *
@@ -10,14 +11,14 @@
  */
 
 export const BUILTIN_ROLES = Object.freeze([
-  { id: "cover", label: "カバーの表紙", short: "カバー表" },
-  { id: "back", label: "カバーの裏表紙", short: "カバー裏" },
-  { id: "obiFront", label: "表紙", short: "表紙" },
-  { id: "obiBack", label: "裏表紙", short: "裏表紙" },
-  { id: "obi", label: "帯", short: "帯" },
-  { id: "flapFront", label: "表紙の折り返し", short: "表折返" },
-  { id: "flapBack", label: "裏表紙の折り返し", short: "裏折返" },
-  { id: "bookmark", label: "しおり", short: "しおり" },
+  { id: "cover", label: t("roleCover"), short: t("roleCoverShort") },
+  { id: "back", label: t("roleBack"), short: t("roleBackShort") },
+  { id: "obiFront", label: t("roleObiFront"), short: t("roleObiFront") },
+  { id: "obiBack", label: t("roleObiBack"), short: t("roleObiBack") },
+  { id: "obi", label: t("roleObi"), short: t("roleObiShort") },
+  { id: "flapFront", label: t("roleFlapFront"), short: t("roleFlapFrontShort") },
+  { id: "flapBack", label: t("roleFlapBack"), short: t("roleFlapBackShort") },
+  { id: "bookmark", label: t("roleBookmark"), short: t("roleBookmark") },
 ]);
 const BUILTIN_IDS = new Set(BUILTIN_ROLES.map(r => r.id));
 /** 本の最初・最後のページになる項目(1ページだけ。複数選択にはできない) */

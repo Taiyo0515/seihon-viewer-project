@@ -33,6 +33,7 @@ import {
   buildDynamicRules,
   buildRefererRule,
 } from "./dnr-rules.js";
+import { t } from "../common/i18n.js";
 
 const LOG = "[製本ビューア]";
 const LINK_GUARD_ID = "seihon-link-guard";
@@ -542,32 +543,32 @@ function createContextMenus() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: "seihon-open-link",
-      title: "リンク先のPDFを製本ビューアで開く",
+      title: chrome.i18n.getMessage("menuOpenLink"),
       contexts: ["link"],
       targetUrlPatterns: PDF_LINK_PATTERNS,
     });
     // Chrome 標準ビューアで PDF を表示しているタブでだけ見せる(下の updatePageMenu で切り替え)
     chrome.contextMenus.create({
       id: "seihon-open-page",
-      title: "製本ビューアで開く",
+      title: chrome.i18n.getMessage("menuOpenPage"),
       contexts: ["page", "frame"],
       visible: false,
     });
     // 0.4: 電子書籍・コミックへのリンク
     chrome.contextMenus.create({
       id: "seihon-open-ebook-link",
-      title: "リンク先の本・コミックを製本ビューアで開く",
+      title: chrome.i18n.getMessage("menuOpenEbookLink"),
       contexts: ["link"],
       targetUrlPatterns: EBOOK_LINK_PATTERNS,
     });
     chrome.contextMenus.create({
       id: "seihon-open-file",
-      title: "ファイルを開く…(PDF・電子書籍・コミック)",
+      title: chrome.i18n.getMessage("menuOpenFile"),
       contexts: ["action"],
     });
     chrome.contextMenus.create({
       id: "seihon-welcome",
-      title: "使い方と初期設定の確認",
+      title: chrome.i18n.getMessage("menuWelcome"),
       contexts: ["action"],
     });
   });
@@ -837,7 +838,7 @@ function sniffIsPdf(fileUrl) {
       await chrome.offscreen.createDocument({
         url: "offscreen/sniff.html",
         reasons: ["BLOBS"],
-        justification: "ダウンロードされたファイルが PDF かどうかを、ファイルの先頭を読んで確かめるため",
+        justification: t("servicewor_001"),
       });
     }
     try {

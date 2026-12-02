@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 /**
  * ファイルの保存まわりの共通処理: ファイル名、日時の書式、ZIP の作成、ダウンロード。
  */
@@ -120,7 +121,7 @@ export async function createZip(files) {
     const crc = crc32(data);
     const size = data.length;
     if (offset + size > 0xfffffff0) {
-      throw new Error("ZIP が大きすぎます(4GB まで)");
+      throw new Error(t("files_001"));
     }
     const local = new DataView(new ArrayBuffer(30));
     local.setUint32(0, 0x04034b50, true);
@@ -175,7 +176,7 @@ export async function createZip(files) {
 // ---------------------------------------------------------------------------
 
 /** コピー(「PDF としてコピー」など)のためにファイルを保存するフォルダ(ダウンロードフォルダの中) */
-export const COPY_FOLDER = "製本ビューア_コピー";
+export const COPY_FOLDER = t("files_002");
 
 /**
  * ダウンロードが終わるまで待つ。
@@ -250,7 +251,7 @@ export async function saveBlobAndWait(blob, relPath) {
   }
   const result = await waitForDownload(id, url);
   if (!result.ok) {
-    throw new Error(result.error ? `保存できませんでした(${result.error})` : "保存できませんでした");
+    throw new Error(result.error ? t("files_003", result.error) : t("options_310"));
   }
   return { id, path: result.filename };
 }
@@ -273,13 +274,13 @@ export function parentFolderOf(path) {
 const SAVE_TYPES = {
   pdf: ["PDF", "application/pdf"],
   zip: ["ZIP", "application/zip"],
-  cbz: ["コミック(CBZ)", "application/vnd.comicbook+zip"],
-  cbr: ["コミック(CBR)", "application/vnd.comicbook-rar"],
-  cb7: ["コミック(CB7)", "application/x-cb7"],
+  cbz: [t("files_004"), "application/vnd.comicbook+zip"],
+  cbr: [t("files_005"), "application/vnd.comicbook-rar"],
+  cb7: [t("files_006"), "application/x-cb7"],
   epub: ["EPUB", "application/epub+zip"],
-  txt: ["テキスト", "text/plain"],
-  png: ["PNG 画像", "image/png"],
-  jpg: ["JPEG 画像", "image/jpeg"],
+  txt: [t("files_007"), "text/plain"],
+  png: [t("files_008"), "image/png"],
+  jpg: [t("files_009"), "image/jpeg"],
   json: ["JSON", "application/json"],
 };
 
@@ -478,7 +479,7 @@ async function uniqueNameIn(dir, fileName) {
       throw e;
     }
   }
-  throw new Error("同じ名前のファイルが多すぎます");
+  throw new Error(t("files_010"));
 }
 
 /**
@@ -515,7 +516,7 @@ export async function saveFiles(files) {
   }
   // 保存先を選ぶ画面で保存する
   if (rest.length > 1) {
-    const picked = await pickSaveFolder(`${rest.length} 個のファイル`);
+    const picked = await pickSaveFolder(t("files_011", rest.length));
     if (picked?.canceled) {
       return { ok: false, canceled: true, saved };
     }

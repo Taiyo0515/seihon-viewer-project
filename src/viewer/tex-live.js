@@ -1,7 +1,8 @@
+import { t } from "../common/i18n.js";
 const host = "com.seihon_viewer.tex";
 const permission = { permissions: ["nativeMessaging"] };
 const linkedKey = "texLiveLinked";
-const setupHint = "Windowsで helper/tex-windows/install.bat を実行し、TeX Liveと接続してください。";
+const setupHint = t("texlive_001");
 const sample = String.raw`\documentclass[uplatex]{jsarticle}
 \begin{document}
 日本語の組版テスト。\begin{equation}\int_0^1 x\,dx=\frac{1}{2}\end{equation}
@@ -19,7 +20,7 @@ export async function isTexLiveLinked() {
 }
 
 export async function connectTexLive() {
-  if (!await chrome.permissions.request(permission)) throw new Error("TeX Liveとの通信が許可されませんでした。");
+  if (!await chrome.permissions.request(permission)) throw new Error(t("texlive_002"));
   await requestPdf(sample);
   await chrome.storage.local.set({ [linkedKey]: true });
 }
@@ -38,14 +39,14 @@ export async function compileTex(source) {
 
 function requestPdf(source) {
   if (typeof chrome.runtime.connectNative !== "function") {
-    throw new Error("権限を許可した後、拡張機能の設定画面を開き直してTeX Liveと再接続してください。");
+    throw new Error(t("texlive_003"));
   }
-  if (new TextEncoder().encode(source).length > 4 * 1024 * 1024) throw new Error("原稿の上限は4 MBです。");
+  if (new TextEncoder().encode(source).length > 4 * 1024 * 1024) throw new Error(t("texlive_004"));
   return new Promise((resolve, reject) => {
     const port = chrome.runtime.connectNative(host);
     const parts = [];
     let bytes = 0;
-    const timeout = setTimeout(() => finish(new Error("組版がタイムアウトしました。")), 110000);
+    const timeout = setTimeout(() => finish(new Error(t("texlive_005"))), 110000);
     function finish(error, result) {
       clearTimeout(timeout);
       port.disconnect();
@@ -55,7 +56,7 @@ function requestPdf(source) {
     port.onDisconnect.addListener(() => {
       clearTimeout(timeout);
       const message = chrome.runtime.lastError?.message;
-      reject(new Error(message ? setupHint + " " + message : "連携アプリとの接続が終了しました。"));
+      reject(new Error(message ? setupHint + " " + message : t("texlive_006")));
     });
     port.onMessage.addListener(message => {
       try {
@@ -63,12 +64,12 @@ function requestPdf(source) {
         if (message.type === "chunk") {
           const data = Uint8Array.from(atob(message.data), c => c.charCodeAt(0));
           bytes += data.length;
-          if (bytes > 64 * 1024 * 1024) throw new Error("PDFが64 MBを超えています。");
+          if (bytes > 64 * 1024 * 1024) throw new Error(t("texlive_007"));
           parts.push(data);
         } else if (message.type === "done" && message.bytes === bytes && bytes > 0) {
           finish(null, new Blob(parts, { type: "application/pdf" }));
         } else {
-          throw new Error("連携アプリからのPDFを受信できませんでした。");
+          throw new Error(t("texlive_008"));
         }
       } catch (error) { finish(error); }
     });

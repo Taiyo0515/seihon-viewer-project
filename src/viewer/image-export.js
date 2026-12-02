@@ -17,6 +17,7 @@
  */
 
 import { blankPdfBytes } from "./page-export.js";
+import { t } from "../common/i18n.js";
 
 /** 文字・図を描く解像度(元データ優先) */
 export const VECTOR_DPI = 600;
@@ -287,7 +288,7 @@ export async function renderPagePng(pdfDoc, pageNumber, { settings, rotation = 0
       background: "#ffffff",
     }).promise;
     const blob = await new Promise((resolve, reject) =>
-      canvas.toBlob(b => (b ? resolve(b) : reject(new Error("PNG に変換できませんでした"))), "image/png")
+      canvas.toBlob(b => (b ? resolve(b) : reject(new Error(t("imageexpor_001")))), "image/png")
     );
     return { blob, width, height, type: "image/png", pointWidth: base.width * bounds.w, pointHeight: base.height * bounds.h };
   } finally {
@@ -498,11 +499,11 @@ export async function pageImageFile(doc, pageNumber, sourcePageIndex, { settings
 export function qualityLabel(settings) {
   switch (settings.imageQuality) {
     case "original":
-      return "元データ優先";
+      return t("imageexpor_002");
     case "high":
-      return `高画質(${QUALITY_DPI.high}dpi)`;
+      return t("imageexpor_003", QUALITY_DPI.high);
     case "standard":
-      return `標準(${QUALITY_DPI.standard}dpi)`;
+      return t("imageexpor_004", QUALITY_DPI.standard);
     default:
       return `${effectiveImageDpi(settings)}dpi`;
   }

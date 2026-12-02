@@ -1,4 +1,5 @@
 @import url("../common/editorial-palette.css");
+@import url("../common/claude-theme.css");
 
 *{box-sizing:border-box} [hidden]{display:none!important}
 :root{color-scheme:light dark;font:15px/1.5 system-ui,sans-serif;--bg:light-dark(#faf9f6,#202123);--panel:light-dark(white,#292a2d);--line:light-dark(#c5c8cc,#56595d);--ink:light-dark(#172026,#eee);--accent:light-dark(#235d85,#a5d5ff)}

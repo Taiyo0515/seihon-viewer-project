@@ -31,6 +31,7 @@ export const ICONS = {
   "ink-eraser": s('<path d="m3 14 11-11 7 7-10 11H9z M7 10l7 7 M14 21h6"/>'),
   "ink-eraser-filled": s('<path d="m3 14 11-11 7 7-10 11H9z M7 10l7 7 M14 21h6" fill="currentColor"/>'),
   "download": s('<path d="M12 3v12m-5-5 5 5 5-5 M4 16v5h16v-5"/>'),
+  "crop": s('<path d="M6.5 2.5v14h14 M2.5 6.5h14v14"/>'),
   "rotate-cw": s('<path d="M20 9a8 8 0 1 0-.8 9 M20 4v5h-5"/>'),
   // ---- 以下、この拡張用の線画アイコン ----
   "view-book": s('<path d="M12 6.8c-1.8-1.5-4.6-2.3-8-2.3v13c3.4 0 6.2.8 8 2.3 1.8-1.5 4.6-2.3 8-2.3v-13c-3.4 0-6.2.8-8 2.3Z"/><path d="M12 6.8v13"/>'),

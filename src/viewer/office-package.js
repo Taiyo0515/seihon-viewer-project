@@ -1,6 +1,7 @@
 /** Office Open XML の部品を、外部参照を読み込まずに扱う。 */
 import { unzipSync } from "../lib/fflate/fflate.js";
 import { createZip } from "../common/files.js";
+import { t } from "../common/i18n.js";
 
 export const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 export const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -37,7 +38,7 @@ function resolvePart(part, target) {
 }
 
 export async function readOfficePackage(blob) {
-  if (blob.size > MAX_BYTES) { throw new Error("Office ファイルが大きすぎます（384 MB まで）。"); }
+  if (blob.size > MAX_BYTES) { throw new Error(t("officepack_001")); }
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let files;
   let total = 0;
@@ -49,20 +50,20 @@ export async function readOfficePackage(blob) {
       return true;
     } });
   } catch (e) {
-    if (e instanceof RangeError) { throw new Error("展開後の文書が大きすぎます（384 MB まで）。"); }
-    throw new Error("Office ファイルを開けません。パスワードを解除した DOCX・XLSX・PPTX を選んでください。");
+    if (e instanceof RangeError) { throw new Error(t("officepack_002")); }
+    throw new Error(t("officepack_003"));
   }
   const xml = (name, required = true) => {
     if (!Object.hasOwn(files, name)) {
       if (!required) { return null; }
-      throw new Error("文書の構成を読み取れませんでした。");
+      throw new Error(t("officepack_004"));
     }
     const data = files[name];
     const encoding = data[0] === 0xff && data[1] === 0xfe ? "utf-16le" : data[0] === 0xfe && data[1] === 0xff ? "utf-16be" : "utf-8";
     const source = new TextDecoder(encoding).decode(data);
-    if (/<!DOCTYPE/i.test(source)) { throw new Error("文書の XML 形式に対応していません。"); }
+    if (/<!DOCTYPE/i.test(source)) { throw new Error(t("officepack_005")); }
     const result = new DOMParser().parseFromString(source, "application/xml");
-    if (first(result, "parsererror")) { throw new Error("文書内の XML を読み取れませんでした。"); }
+    if (first(result, "parsererror")) { throw new Error(t("officepack_006")); }
     return result;
   };
   const rels = part => {

@@ -8,9 +8,10 @@
  *   入力欄(フォーム)や注釈の文字入力の上でも、通常のメニュー(貼り付けなど)を出す。
  */
 
-import { ROLES, ROLE_LABEL } from "../roles.js";
+import { ROLES } from "../roles.js";
 import { openContextMenu } from "./popup.js";
 
+import { t } from "../../common/i18n.js";
 export function shortcutLabel(spec) {
   const isMac = /Mac/i.test(navigator.platform);
   return isMac ? spec.replace(/Ctrl\+/g, "⌘").replace(/Shift\+/g, "⇧").replace(/Alt\+/g, "⌥") : spec;
@@ -55,43 +56,31 @@ export class ViewerContextMenu {
     const collected = await this.inCollection(pageNumber);
     const copyHint =
       s.aiCopySingle === "file-pdf"
-        ? "このページを PDF で保存します(詳細設定で変更できます)"
+        ? t("cmSavePdfHint")
         : s.aiCopySingle === "file-png"
-          ? "このページを画像で保存します(詳細設定で変更できます)"
-          : "このページを画像にしてクリップボードに入れます。チャット欄や文書に貼り付けられます";
+          ? t("cmSavePngHint")
+          : t("cmCopyHint");
     return [
       {
-        label: s.aiCopySingle === "file-pdf" ? "PDFを保存…" : s.aiCopySingle === "file-png" ? "画像を保存…" : "コピー",
+        label: s.aiCopySingle === "file-pdf" ? t("cmSavePdf") : s.aiCopySingle === "file-png" ? t("cmSaveImage") : t("cmCopy"),
         icon: "copy",
         shortcut: shortcutLabel(s.aiCopyShortcut),
         hint: copyHint,
         onSelect: () => this.pageCopy.copySinglePage(pageNumber),
       },
-      { label: "画像を保存…", icon: "file-png", onSelect: () => this.pageCopy.savePageImage(pageNumber) },
-      { label: "ページの一部分を選択…", icon: "present", onSelect: () => this.regionCapture.start(pageNumber) },
+      { label: t("cmSaveImage"), icon: "file-png", onSelect: () => this.pageCopy.savePageImage(pageNumber) },
+      { label: t("cmSelectRegion"), icon: "present", onSelect: () => this.regionCapture.start(pageNumber) },
       { separator: true },
       collected
-        ? { label: "収集から外す", icon: "collect-remove", onSelect: () => this.collection.removeCurrentPage(pageNumber) }
-        : { label: "収集に追加", icon: "collect", onSelect: () => this.collection.addCurrentPages([pageNumber]) },
-      {
-        label: this.collection.count ? `収集を表示(${this.collection.count}ページ)` : "収集を表示",
-        icon: "list-alt",
-        onSelect: () => this.collectPanel.open(),
-      },
-      ...(s.bindingEnabled ? [
-        { separator: true },
-        {
-          label: `ページ役割: ${ROLE_LABEL[this.roles.get(pageNumber)] || "なし"}`,
-          icon: "label",
-          shortcut: "▸",
-          onSelect: () => this.openRoleMenu([pageNumber]),
-        },
-      ] : []),
+        ? { label: t("cmRemoveFromCollection"), icon: "collect-remove", onSelect: () => this.collection.removeCurrentPage(pageNumber) }
+        : { label: t("cmAddToCollection"), icon: "collect", onSelect: () => this.collection.addCurrentPages([pageNumber]) },
+      // 0.19.4: 「収集を表示」「ページ役割」は右クリックメニューから外した
+      // (収集はツールバーの収集ボタン、役割はページ役割の一覧・製本用PDF出力の画面から)
       ...(this.pageEditor
         ? [
             { separator: true },
             {
-              label: "このページを削除",
+              label: t("cmDeletePage"),
               icon: "delete",
               disabled: (this.app.pdfViewer?.pagesCount || 0) <= 1,
               onSelect: () => this.pageEditor.deletePages([pageNumber]),
@@ -117,7 +106,7 @@ export class ViewerContextMenu {
     const current = pages.map(n => this.roles.get(n));
     const all = id => current.every(r => r === id);
     const items = [
-      { header: pages.length === 1 ? `${pages[0]}ページ目の役割` : `選んだ${pages.length}ページの役割` },
+      { header: pages.length === 1 ? t("cmRoleOfPage", pages[0]) : t("cmRoleOfPages", pages.length) },
       // 0.5: 詳細設定で隠した項目は出さない(選んだページに付いていれば出す)
       ...ROLES.filter(r => r.visible || current.includes(r.id)).map(r => ({
         label: r.label,
@@ -126,8 +115,8 @@ export class ViewerContextMenu {
         onSelect: () => this.roles.set(pages, r.id),
       })),
       { separator: true },
-      { label: "役割を外す", disabled: current.every(r => !r), onSelect: () => this.roles.set(pages, null) },
-      { label: "ページ役割の一覧を開く", onSelect: () => this.rolesPanel.open() },
+      { label: t("cmClearRole"), disabled: current.every(r => !r), onSelect: () => this.roles.set(pages, null) },
+      { label: t("cmOpenRoleList"), onSelect: () => this.rolesPanel.open() },
     ];
     openContextMenu(items, x, y);
   }
@@ -150,21 +139,21 @@ export class ViewerContextMenu {
     const items = [];
     if (text.trim()) {
       items.push(
-        { label: "選択した文字をコピー", icon: "text-cursor", shortcut: shortcutLabel("Ctrl+C"), onSelect: () => this.copyText(text) },
+        { label: t("cmCopySelectedText"), icon: "text-cursor", shortcut: shortcutLabel("Ctrl+C"), onSelect: () => this.copyText(text) },
         { separator: true }
       );
     }
     if (link && /^(https?|mailto):/i.test(link.href)) {
       items.push(
-        { label: "リンクを新しいタブで開く", onSelect: () => window.open(link.href, "_blank", "noopener,noreferrer") },
-        { label: "リンクのアドレスをコピー", onSelect: () => this.copyText(link.href) },
+        { label: t("cmOpenLinkNewTab"), onSelect: () => window.open(link.href, "_blank", "noopener,noreferrer") },
+        { label: t("cmCopyLinkAddress"), onSelect: () => this.copyText(link.href) },
         { separator: true }
       );
     }
     items.push(...(await this.pageItems(pageNumber)));
     items.push(
       { separator: true },
-      { label: "Chrome のメニューを出すには Shift+右クリック", icon: "info", disabled: true }
+      { label: t("cmShiftForChromeMenu"), icon: "info", disabled: true }
     );
     openContextMenu(items, x, y);
   }
@@ -183,8 +172,8 @@ export class ViewerContextMenu {
     if (sel.size > 1 && sel.has(pageNumber)) {
       const pages = sel.pages();
       const format = this.getSettings().aiCopyMulti;
-      const multi = { "pdf-copy": "PDF", "image-copy": "画像", pdf: "PDF", zip: "画像ZIP" }[format] || "PDF";
-      const action = format === "pdf" || format === "zip" ? `選んだ${pages.length}ページを${multi}で保存…` : `選んだ${pages.length}ページをコピー(${multi})`;
+      const multi = { "pdf-copy": "PDF", "image-copy": t("cmImage"), pdf: "PDF", zip: t("cmImageZip") }[format] || "PDF";
+      const action = format === "pdf" || format === "zip" ? t("cmSaveNPagesAs", pages.length, multi) : t("cmCopyNPagesAs", pages.length, multi);
       items = [
         {
           label: action,
@@ -193,21 +182,20 @@ export class ViewerContextMenu {
           onSelect: () => this.pageCopy.copyPages(pages),
         },
         {
-          label: `選んだ${pages.length}ページを PDF としてコピー`,
+          label: t("cmCopyNPagesPdf", pages.length),
           icon: "file-pdf",
           onSelect: () => this.pageCopy.copyPdf(this.pageCopy.currentPages(pages)),
         },
         {
-          label: `選んだ${pages.length}ページを画像としてコピー`,
+          label: t("cmCopyNPagesImage", pages.length),
           icon: "file-png",
           onSelect: () => this.pageCopy.copyImages(this.pageCopy.currentPages(pages)),
         },
-        { label: `選んだ${pages.length}ページを収集に追加`, icon: "collect", onSelect: () => this.collection.addCurrentPages(pages) },
-        ...(this.getSettings().bindingEnabled ? [{ label: `選んだ${pages.length}ページに役割を付ける`, icon: "label", shortcut: "▸", onSelect: () => this.openRoleMenu(pages) }] : []),
+        { label: t("cmAddNPagesToCollection", pages.length), icon: "collect", onSelect: () => this.collection.addCurrentPages(pages) },
         ...(this.pageEditor
           ? [
               {
-                label: `選んだ${pages.length}ページを削除`,
+                label: t("cmDeleteNPages", pages.length),
                 icon: "delete",
                 disabled: pages.length >= (this.app.pdfViewer?.pagesCount || 0),
                 onSelect: () => this.pageEditor.deletePages(pages),
@@ -215,13 +203,13 @@ export class ViewerContextMenu {
             ]
           : []),
         { separator: true },
-        { label: "選択を解除", icon: "select-off", onSelect: () => sel.clear() },
+        { label: t("cmClearSelection"), icon: "select-off", onSelect: () => sel.clear() },
       ];
     } else {
       items = await this.pageItems(pageNumber);
       items.push(
         { separator: true },
-        { label: "まとめて選ぶには、サイドバーの「選択」か Ctrl+クリック", icon: "info", disabled: true }
+        { label: t("cmMultiSelectTip"), icon: "info", disabled: true }
       );
     }
     openContextMenu(items, x, y);

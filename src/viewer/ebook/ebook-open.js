@@ -10,6 +10,7 @@
 import { unzipSync, strFromU8 } from "../../lib/fflate/fflate.js";
 import { mobiHasDrm, readHead, sniffFormat, unsupportedMessage } from "../../common/ebook-formats.js";
 import { naturalCompare, pickImageNames } from "./comic-names.js";
+import { t } from "../../common/i18n.js";
 
 const LOG = "[製本ビューア]";
 
@@ -322,11 +323,11 @@ async function extractArchive(blob, onStatus) {
   try {
     if ((await archive.hasEncryptedData()) === true) {
       throw new EbookUnsupportedError({
-        title: "パスワード付きの書庫は開けません",
-        message: "この書庫(RAR・7z)にはパスワードがかかっています。パスワードを外したファイルを開いてください。",
+        title: t("ebookopen_001"),
+        message: t("ebookopen_002"),
       });
     }
-    onStatus?.("書庫から画像を取り出しています…");
+    onStatus?.(t("ebookopen_003"));
     const tree = await archive.extractFiles();
     const out = [];
     const walk = (node, prefix) => {
@@ -372,7 +373,7 @@ function runWorker(message, transfer, onProgress) {
       if (data.type === "done") {
         resolve({ ...data, bytes: new Uint8Array(data.bytes) });
       } else {
-        reject(new Error(data.message || "PDF を作れませんでした"));
+        reject(new Error(data.message || t("pageedit_016")));
       }
     };
     const onError = e => {
@@ -380,7 +381,7 @@ function runWorker(message, transfer, onProgress) {
       w.removeEventListener("error", onError);
       worker = null;
       w.terminate();
-      reject(new Error(e.message || "PDF を作る処理が止まりました"));
+      reject(new Error(e.message || t("ebookopen_004")));
     };
     w.addEventListener("message", onMessage);
     w.addEventListener("error", onError);
@@ -419,19 +420,19 @@ export async function buildComicPdf(blob, info, { baseName, direction = "auto", 
     const infoName = info.listing.names.find(n => /(^|\/)comicinfo\.xml$/i.test(n));
     meta = readComicInfo(infoName ? info.listing.texts[infoName] : "");
     if (!names.length) {
-      throw new EbookUnsupportedError({ title: "画像が見つかりません", message: "この書庫には、ページにできる画像(JPEG・PNG・WebP など)が入っていません。" });
+      throw new EbookUnsupportedError({ title: t("ebookopen_005"), message: t("ebookopen_006") });
     }
     count = names.length;
     message = { type: "build-zip", zip: info.bytes.buffer, names };
     transfer = [info.bytes.buffer];
   } else {
-    status("書庫を開いています…");
+    status(t("ebookopen_007"));
     const files = await extractArchive(blob, status);
     const names = pickImageNames(files.map(f => f.name));
     const infoFile = files.find(f => /(^|\/)comicinfo\.xml$/i.test(f.name));
     meta = readComicInfo(infoFile ? await infoFile.file.text() : "");
     if (!names.length) {
-      throw new EbookUnsupportedError({ title: "画像が見つかりません", message: "この書庫には、ページにできる画像(JPEG・PNG・WebP など)が入っていません。" });
+      throw new EbookUnsupportedError({ title: t("ebookopen_005"), message: t("ebookopen_006") });
     }
     const byName = new Map(files.map(f => [f.name, f.file]));
     const images = [];
@@ -444,7 +445,7 @@ export async function buildComicPdf(blob, info, { baseName, direction = "auto", 
   }
   const dir = direction === "auto" ? meta.direction || fallback : direction;
   const title = meta.title || baseName;
-  status(`画像を PDF にまとめています(0 / ${count})…`);
+  status(t("ebookopen_008", count));
   if (message.blanks) {
     // 白紙のページ(画像の無いページ)の位置
     message.order = message.blanks;
@@ -453,7 +454,7 @@ export async function buildComicPdf(blob, info, { baseName, direction = "auto", 
   const result = await runWorker(
     { ...message, options: { title, direction: dir, splitSpreads, toc } },
     transfer,
-    (done, total) => status(`画像を PDF にまとめています(${done} / ${total})…`)
+    (done, total) => status(t("ebookopen_009", done, total))
   );
   return { bytes: result.bytes, title, direction: dir, pages: result.pages, images: count, skipped: result.skipped, split: result.split, padded: result.padded || 0 };
 }

@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "製本ビューア",
-  "short_name": "製本ビューア",
-  "version": "0.16.6",
-  "description": "PDFを見開きで読み、必要なページを収集・編集して保存するビューア。電子書籍や原稿のプレビュー、印刷・製本にも対応します。",
+  "name": "__MSG_extName__",
+  "short_name": "__MSG_extShortName__",
+  "version": "0.20.0",
+  "default_locale": "en",
+  "description": "__MSG_extDescription__",
   "minimum_chrome_version": "128",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqF1qN85jmrT0v3TcpKNv3ybB2yZx4voFA60QEldR5gcR0XKJLVC55czUlk8aOKZf2uuHxbNUoSNpiAeOJRgSM6ryK0YkSxz9nwgacj84FYczkYtjYDZd+UTXiAgnn9eClTBFgn5ASTuSVnvR2J/ki3xIWql8PSH0SuappL/ugoPR9ikOsRnA6h7okntKxTklf/KIsSWS92AHXShIfaDuVHSFJGKI1RPiHis+mKkj1uEuc7i70Wzek0+udx4BIfYNLVccUCujHndGtSTonxbdOuFDfN/29a2cQRrrNVelhnGfXGYi+XrYz4d5OqY8ENWRspeRWPzo52gH/1Kl37NYowIDAQAB",
   "icons": {
@@ -13,7 +14,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "製本ビューアで開く",
+    "default_title": "__MSG_actionTitle__",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"

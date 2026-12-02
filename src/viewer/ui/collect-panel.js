@@ -6,13 +6,14 @@ import { editedCollectionPdf } from "../collection-edit.js";
  * 一覧・並べ替え(ドラッグ、または ↑↓ ボタン)・削除・全消去・範囲指定での追加・保存ができる。
  */
 
-import { clearCollection, getPdfBytes, removeCollectionItems, reorderCollection, setCollectionThumb, storageUsage } from "../../common/db.js";
+import { clearCollection, editCollectionItem, getPdfBytes, removeCollectionItems, reorderCollection, setCollectionThumb, storageUsage } from "../../common/db.js";
 import { formatBytes } from "../../common/files.js";
 import { hydrateIcons } from "../icons.js";
 import { loadPdfFromBytes } from "../page-export.js";
 import { parsePageRanges } from "../collection.js";
 import { confirmDialog } from "./dialog.js";
 
+import { t } from "../../common/i18n.js";
 const THUMB_WIDTH = 56; // CSS px
 
 export class CollectPanel {
@@ -55,9 +56,21 @@ export class CollectPanel {
     editButton.type = "button";
     editButton.id = "shCollectEdit";
     editButton.className = "sh-btn";
-    editButton.textContent = "編集・拡大表示";
+    editButton.textContent = t("cpEditZoom");
     editButton.addEventListener("click", () => this.editor.run(() => this.editor.open()));
-    this.panel.querySelector(".sh-collect-foot").prepend(editButton);
+    // 0.19: 本格的に編集・印刷・製本するときは、ビューアで開く
+    const viewerButton = document.createElement("button");
+    viewerButton.type = "button";
+    viewerButton.id = "shCollectViewer";
+    viewerButton.className = "sh-btn";
+    viewerButton.textContent = t("coll2_viewer");
+    viewerButton.title = t("coll2_viewer_title");
+    viewerButton.addEventListener("click", () => this.collection.openInViewer());
+    const row = document.createElement("div");
+    row.className = "sh-collect-open-row";
+    row.append(editButton, viewerButton);
+    this.panel.querySelector(".sh-collect-foot").prepend(row);
+    this.viewerButton = viewerButton;
     this.bind();
     collection.onChange(() => this.update());
     this.update();
@@ -93,15 +106,15 @@ export class CollectPanel {
         return;
       }
       const ok = await confirmDialog({
-        title: "収集を空にしますか?",
-        message: `収集した ${this.collection.count} ページをすべて消します。元に戻せません。`,
-        okLabel: "すべて消す",
-        cancelLabel: "やめる",
+        title: t("cpClearConfirm"),
+        message: t("cpClearBody", this.collection.count),
+        okLabel: t("cpClearAll"),
+        cancelLabel: t("cpCancel"),
         danger: true,
       });
       if (ok) {
         await clearCollection();
-        this.toast.show("収集を空にしました");
+        this.toast.show(t("cpCleared"));
       }
     });
     this.panel.addEventListener("keydown", e => {
@@ -213,7 +226,7 @@ export class CollectPanel {
     const count = this.collection.count;
     this.badge.textContent = count > 999 ? "999+" : String(count);
     this.badge.hidden = count === 0;
-    this.button.title = count ? `ページ収集(${count}ページ)` : "ページ収集";
+    this.button.title = count ? t("cpTitleN", count) : t("hCollection");
     this.button.setAttribute("aria-label", this.button.title);
     const hasDoc = !!this.app.pdfDocument;
     for (const id of ["shCollectAddRange", "shCollectAddAll", "shCollectRegion"]) {
@@ -223,9 +236,9 @@ export class CollectPanel {
     if (!this.isOpen) {
       return;
     }
-    this.countEl.textContent = count ? `${count}ページ` : "";
+    this.countEl.textContent = count ? t("rlNPages", count) : "";
     this.empty.hidden = count > 0;
-    for (const id of ["shCollectExportPdf", "shCollectExportZip", "shCollectCopyPdf", "shCollectCopyImages", "shCollectClear"]) {
+    for (const id of ["shCollectExportPdf", "shCollectExportZip", "shCollectCopyPdf", "shCollectCopyImages", "shCollectClear", "shCollectViewer"]) {
       document.getElementById(id).disabled = count === 0;
     }
     this.renderList();
@@ -236,7 +249,7 @@ export class CollectPanel {
     try {
       const usage = await storageUsage();
       const limit = this.getSettings().collectLimitMB * 1024 * 1024;
-      this.usageEl.textContent = `保存容量 ${formatBytes(usage.total)} / 上限 ${formatBytes(limit)}`;
+      this.usageEl.textContent = t("cpStorage", formatBytes(usage.total), formatBytes(limit));
       this.usageEl.classList.toggle("sh-over", usage.total > limit);
     } catch {
       this.usageEl.textContent = "";
@@ -265,7 +278,7 @@ export class CollectPanel {
       const handle = document.createElement("span");
       handle.className = "sh-collect-handle";
       handle.dataset.icon = "drag";
-      handle.title = "ドラッグで並べ替え";
+      handle.title = t("cpDragToReorder");
 
       const thumb = document.createElement("div");
       thumb.className = "sh-collect-thumb";
@@ -282,10 +295,10 @@ export class CollectPanel {
       text.className = "sh-collect-text";
       const page = document.createElement("div");
       page.className = "sh-collect-page";
-      page.textContent = `${index + 1}. ${item.sourceType === "image" ? "画像" : `${item.pageIndex + 1}ページ目`}${item.label ? `(${item.label})` : ""}`;
+      page.textContent = `${index + 1}. ${item.sourceType === "image" ? t("ceImage") : t("cePageN", item.pageIndex + 1)}${item.label ? `(${item.label})` : ""}`;
       const name = document.createElement("div");
       name.className = "sh-collect-name";
-      name.textContent = item.name || "(名前なし)";
+      name.textContent = item.name || t("cpNoName");
       name.title = item.name || "";
       text.append(page, name);
 
@@ -297,15 +310,20 @@ export class CollectPanel {
         b.className = "sh-icon-btn sh-small";
         b.dataset.icon = icon;
         b.title = label;
-        b.setAttribute("aria-label", `${label}(${index + 1}番目)`);
+        b.setAttribute("aria-label", t("cpItemLabel", label, index + 1));
         b.disabled = disabled;
         b.addEventListener("click", onClick);
         return b;
       };
+      // 0.19: ちょっとした手直し(回転・切り取り)は、一覧からその場でできる
+      const rotate = () => editCollectionItem(item.id, { ...item.edits, rotation: ((item.edits?.rotation || 0) + 90) % 360 });
+      const crop = () => this.editor.run(() => this.editor.openItem(item.id, { crop: true }));
       buttons.append(
-        mk("arrow-up", "上へ", () => this.move(index, -1), index === 0),
-        mk("arrow-down", "下へ", () => this.move(index, 1), index === items.length - 1),
-        mk("delete", "収集から外す", () => removeCollectionItems([item.id]))
+        mk("arrow-up", t("cpUp"), () => this.move(index, -1), index === 0),
+        mk("rotate-cw", t("ceRotateRight"), rotate),
+        mk("arrow-down", t("cpDown"), () => this.move(index, 1), index === items.length - 1),
+        mk("crop", t("ceCrop"), crop),
+        mk("delete", t("cmRemoveFromCollection"), () => removeCollectionItems([item.id]))
       );
       li.append(handle, thumb, text, buttons);
       this.list.append(li);
@@ -364,7 +382,7 @@ export class CollectPanel {
           item.pdfKey,
           getPdfBytes(item.pdfKey).then(bytes => {
             if (!bytes) {
-              throw new Error("元の PDF がありません");
+              throw new Error(t("cpNoSource"));
             }
             return loadPdfFromBytes(bytes);
           })

@@ -17,6 +17,7 @@
 import { listRoles, putRoles } from "./db.js";
 import { isCustomRoleId } from "./role-items.js";
 import { DEFAULT_SETTINGS, SETTING_LABELS, loadSettings, normalizeSettings, saveSettings } from "./settings.js";
+import { t } from "./i18n.js";
 
 export const BACKUP_FORMAT = "seihon-viewer-backup";
 export const BACKUP_VERSION = 1;
@@ -65,13 +66,13 @@ export function parseBackup(text) {
   try {
     data = JSON.parse(String(text).replace(/^﻿/, ""));
   } catch {
-    return { ok: false, error: "JSON として読み取れませんでした。製本ビューアで書き出したファイルを選んでください。" };
+    return { ok: false, error: t("backup_001") };
   }
   if (!data || typeof data !== "object" || data.format !== BACKUP_FORMAT) {
-    return { ok: false, error: "製本ビューアの設定ファイルではありません。製本ビューアの詳細設定で書き出したファイルを選んでください。" };
+    return { ok: false, error: t("backup_002") };
   }
   if (typeof data.formatVersion !== "number" || data.formatVersion > BACKUP_VERSION) {
-    return { ok: false, error: "新しい版の製本ビューアで書き出されたファイルのため、読み込めません。製本ビューアを更新してから読み込んでください。" };
+    return { ok: false, error: t("backup_003") };
   }
   const result = {
     ok: true,
@@ -118,8 +119,8 @@ export function parseBackup(text) {
     return {
       ok: false,
       error: result.skippedRoles
-        ? "読み込める設定もページ役割もありませんでした(ファイルの中身が壊れている可能性があります)。"
-        : "このファイルには、設定もページ役割も入っていません。",
+        ? t("backup_004")
+        : t("backup_005"),
     };
   }
   return result;

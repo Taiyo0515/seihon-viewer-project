@@ -1,3 +1,4 @@
+import { t } from "../common/i18n.js";
 /**
  * 速度ログ。
  *
@@ -21,12 +22,12 @@ export class PerfLog {
     this.panel = document.getElementById("shPerfPanel");
     this.info = {};
     const bus = app.eventBus;
-    bus.on("documentinit", () => this.mark("文書の初期化"));
-    bus.on("pagesinit", () => this.mark("ページ構成の確定"));
+    bus.on("documentinit", () => this.mark(t("perf_001")));
+    bus.on("pagesinit", () => this.mark(t("perf_002")));
     bus.on("pagerendered", ({ pageNumber, isDetailView }) => {
       if (!this.done && !isDetailView) {
         this.done = true;
-        this.mark(`最初のページ表示(${pageNumber}ページ目)`);
+        this.mark(t("perf_003", pageNumber));
         this.finish();
       }
     });
@@ -48,13 +49,13 @@ export class PerfLog {
   /** 新しい文書を開くたびに呼ぶ */
   startDocument(label) {
     this.done = false;
-    if (this.marks.length > 1 && this.marks.some(([n]) => n.startsWith("最初のページ表示"))) {
+    if (this.marks.length > 1 && this.marks.some(([n]) => n.startsWith(t("perf_004")))) {
       // 2つ目以降の文書は、開く操作の時点から測り直す
       this.marks.length = 0;
       this.origin = performance.now();
     }
     this.info = { label, startedAt: performance.now() };
-    this.mark("PDFの読み込み開始");
+    this.mark(t("perf_005"));
   }
 
   async finish() {
@@ -73,7 +74,7 @@ export class PerfLog {
   }
 
   summary() {
-    const first = this.marks.find(([n]) => n.startsWith("最初のページ表示"));
+    const first = this.marks.find(([n]) => n.startsWith(t("perf_004")));
     return {
       date: new Date().toISOString(),
       label: this.info.label || "",
@@ -89,11 +90,11 @@ export class PerfLog {
     this.panel.textContent = "";
     const head = document.createElement("div");
     head.className = "sh-perf-head";
-    head.textContent = `速度ログ: 最初のページまで ${s.firstPageMs ?? "-"} ms`;
+    head.textContent = t("perf_006", s.firstPageMs ?? "-");
     const close = document.createElement("button");
     close.type = "button";
     close.textContent = "×";
-    close.title = "閉じる";
+    close.title = t("ceClose");
     close.addEventListener("click", () => (this.panel.hidden = true));
     head.append(close);
     const table = document.createElement("table");
@@ -113,11 +114,11 @@ export class PerfLog {
     const foot = document.createElement("div");
     foot.className = "sh-perf-foot";
     const size = !s.bytes
-      ? "サイズ不明"
+      ? t("perf_007")
       : s.bytes >= 1048576
         ? `${(s.bytes / 1048576).toFixed(1)} MB`
         : `${Math.max(1, Math.round(s.bytes / 1024))} KB`;
-    foot.textContent = `${s.pages ?? "?"} ページ / ${size}`;
+    foot.textContent = t("perf_008", s.pages ?? "?", size);
     this.panel.append(head, table, foot);
     this.panel.hidden = false;
     console.table(s.marks.map(([name, ms]) => ({ 段階: name, 経過ms: ms })));

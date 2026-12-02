@@ -1,8 +1,9 @@
 import { baseName, saveBlobAs } from "../../common/files.js";
 import { loadPdfFromBytes } from "../page-export.js";
+import { t } from "../../common/i18n.js";
 
 export const FORM_TOOLS = [{
-  id: "form-designer", title: "入力フォームを作成", description: "ページをドラッグしてテキスト欄やチェック欄を配置", category: "編集",
+  id: "form-designer", title: t("formdesign_001"), description: t("formdesign_002"), category: t("kitcat_edit"),
 }];
 
 /** 元ページの座標で保存し、表示の回転やCropBoxの原点を引き継ぐ。 */
@@ -12,18 +13,18 @@ export async function addFormFields(bytes, placements) {
   const acroName = PDFName.of("AcroForm");
   const existing = doc.catalog.lookupMaybe(acroName, PDFDict);
   if (existing?.has(PDFName.of("XFA"))) {
-    throw new Error("このPDFはXFAフォームです。通常のPDFフォームを選んでください。");
+    throw new Error(t("formdesign_003"));
   }
   const form = doc.getForm(), pages = doc.getPages();
   const existingNames = new Set(form.getFields().map(f => f.getName()));
   for (const { pageNumber, name, type, rect } of placements) {
     const page = pages[pageNumber - 1];
     if (!page || !name || existingNames.has(name) || !["text", "check"].includes(type)) {
-      throw new Error("ページ番号・欄名・欄の種類を確認してください。");
+      throw new Error(t("formdesign_004"));
     }
     existingNames.add(name);
     const [x, y, width, height] = rect;
-    if (!rect.every(Number.isFinite) || width <= 0 || height <= 0) { throw new Error("欄をもう少し大きく描いてください。"); }
+    if (!rect.every(Number.isFinite) || width <= 0 || height <= 0) { throw new Error(t("formdesign_005")); }
     const field = type === "check" ? form.createCheckBox(name) : form.createTextField(name);
     field.addToPage(page, { x, y, width, height, backgroundColor: undefined, borderColor: rgb(.35, .37, .4), borderWidth: .8 });
     // pdf-lib の枠線幅による余白・回転による位置ずれを除き、ドラッグした四辺に合わせる。
@@ -42,19 +43,7 @@ export function runFormTool(id) {
   dialog.id = "shFormDesigner";
   dialog.className = "sh-dialog sh-form-designer";
   dialog.setAttribute("aria-labelledby", "shFormDesignerTitle");
-  dialog.innerHTML = `<header><h2 id="shFormDesignerTitle">入力フォームを作成</h2>
-    <button type="button" class="sh-btn" data-close>閉じる</button></header>
-    <div class="sh-form-tools"><button class="sh-btn" type="button" data-choose>PDFを選ぶ…</button>
-    <button class="sh-btn" type="button" data-current>開いているPDFを使う</button><input type="file" accept="application/pdf,.pdf" hidden>
-    <span data-filename></span></div>
-    <div class="sh-form-tools"><label>種類 <select class="sh-select" data-kind><option value="text">テキスト欄</option><option value="check">チェック欄</option></select></label>
-    <label>欄名 <input type="text" data-name maxlength="100" placeholder="自動で付ける"></label>
-    <button class="sh-btn" type="button" data-center>中央に追加</button>
-    <button class="sh-btn" type="button" data-undo>最後の欄を取り消す</button></div>
-    <div class="sh-form-stage"><div class="sh-form-sheet" hidden><canvas></canvas><div class="sh-form-marks"></div></div></div>
-    <footer><div><label>ページ <input type="number" data-page min="1" step="1" value="1"></label> / <span data-total>–</span></div>
-    <span role="status" aria-live="polite">PDFを選んでください</span>
-    <button class="sh-btn sh-btn-primary" type="button" data-save>フォーム付きPDFを作成</button></footer>`;
+  dialog.innerHTML = t("formdesign_006");
   const q = selector => dialog.querySelector(selector);
   const choose = q("[data-choose]"), current = q("[data-current]"), picker = q("input[type=file]");
   const fileName = q("[data-filename]"), kind = q("[data-kind]"), nameInput = q("[data-name]");
@@ -75,8 +64,8 @@ export function runFormTool(id) {
   };
   const invalidate = () => {
     result = null;
-    save.textContent = "フォーム付きPDFを作成";
-    status.textContent = placements.length ? `追加した欄は ${placements.length} 件です` : "ページ上で欄を置く範囲をドラッグしてください";
+    save.textContent = t("formdesign_007");
+    status.textContent = placements.length ? t("formdesign_008", placements.length) : t("formdesign_009");
     controls();
   };
   function mark(start, end, label) {
@@ -103,17 +92,17 @@ export function runFormTool(id) {
     const p = viewport.convertToPdfPoint(a.x * viewport.width, a.y * viewport.height);
     const t = viewport.convertToPdfPoint(b.x * viewport.width, b.y * viewport.height);
     const width = Math.abs(p[0] - t[0]), height = Math.abs(p[1] - t[1]);
-    if (width < 2 || height < 2) { status.textContent = "始点からドラッグして欄の大きさを指定してください"; return; }
+    if (width < 2 || height < 2) { status.textContent = t("formdesign_010"); return; }
     const taken = new Set([...existingNames, ...placements.map(f => f.name)]);
     const conflicts = n => taken.has(n) || [...taken].some(other => other.startsWith(n + "."));
     let name = nameInput.value.trim();
     if (!name) {
-      const prefix = kind.value === "text" ? "入力欄" : "チェック欄";
+      const prefix = kind.value === "text" ? t("formdesign_011") : t("formdesign_012");
       let number = 1;
       while (conflicts(prefix + number)) { number++; }
       name = prefix + number;
     }
-    if (name.includes(".") || conflicts(name)) { status.textContent = "重複しない欄名を指定してください。ピリオドは使えません。"; return; }
+    if (name.includes(".") || conflicts(name)) { status.textContent = t("formdesign_013"); return; }
     placements.push({ type: kind.value, name, pageNumber, rect: [Math.min(p[0], t[0]), Math.min(p[1], t[1]), width, height] });
     nameInput.value = ""; drawMarks(); invalidate();
   }
@@ -168,19 +157,19 @@ export function runFormTool(id) {
     if (busy) { return; }
     busy = true; controls();
     try { await fn(); } catch (e) {
-      if (dialog.open) { status.textContent = /password|encrypted/i.test(e.message) ? "パスワード保護を解除したPDFを選んでください" : (e.message || String(e)); }
+      if (dialog.open) { status.textContent = /password|encrypted/i.test(e.message) ? t("formdesign_014") : (e.message || String(e)); }
     } finally { busy = saving = false; controls(); }
   }
   function load(source) {
     return guarded(async () => {
-      if (placements.length && !window.confirm("追加した欄を破棄して別のPDFを開きますか？")) { return; }
+      if (placements.length && !window.confirm(t("formdesign_015"))) { return; }
       const active = ++version;
-      status.textContent = "PDFを読み込んでいます…";
+      status.textContent = t("formdesign_016");
       let next;
       try {
-        if (source === "current" && candidate !== info.app.pdfDocument) { throw new Error("表示中のPDFが変わりました。ツールを開き直してください"); }
+        if (source === "current" && candidate !== info.app.pdfDocument) { throw new Error(t("formdesign_017")); }
         const nextBytes = source === "current" ? await info.pageEditor.buildEditedBytes(candidate) : new Uint8Array(await source.arrayBuffer());
-        if (source === "current" && candidate !== info.app.pdfDocument) { throw new Error("表示中のPDFが変わりました"); }
+        if (source === "current" && candidate !== info.app.pdfDocument) { throw new Error(t("formdesign_018")); }
         next = await loadPdfFromBytes(nextBytes.slice());
         const fields = await next.getFieldObjects();
         if (!dialog.open || active !== version) { return; }
@@ -204,14 +193,14 @@ export function runFormTool(id) {
   };
   save.onclick = () => guarded(async () => {
     if (!result) {
-      status.textContent = "入力フォームを作成しています…";
+      status.textContent = t("formdesign_019");
       result = new Blob([await addFormFields(bytes, placements)], { type: "application/pdf" });
-      save.textContent = "保存先を選ぶ…"; status.textContent = "フォーム付きPDFを作成しました";
+      save.textContent = t("outputdial_011"); status.textContent = t("formdesign_020");
       return;
     }
     saving = true; controls();
-    const saved = await saveBlobAs(result, sourceName + "_フォーム.pdf");
-    status.textContent = saved.ok ? "フォーム付きPDFを保存しました" : saved.canceled ? "保存をキャンセルしました" : (saved.error || "保存できませんでした");
+    const saved = await saveBlobAs(result, sourceName + t("formdesign_021"));
+    status.textContent = saved.ok ? t("formdesign_022") : saved.canceled ? t("regioncapt_020") : (saved.error || t("options_310"));
   });
   q("[data-close]").onclick = () => dialog.close();
   dialog.addEventListener("cancel", e => { if (saving) { e.preventDefault(); } });

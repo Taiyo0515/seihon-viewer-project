@@ -9,6 +9,7 @@ import { hasPdf, putPdf, storageUsage } from "../common/db.js";
 import { baseName, formatBytes } from "../common/files.js";
 import { blankPdfBytes, computePdfKey } from "./page-export.js";
 import { confirmDialog } from "./ui/dialog.js";
+import { t } from "../common/i18n.js";
 
 export class DocSource {
   /**
@@ -147,13 +148,13 @@ export class DocSource {
     const usage = await storageUsage();
     if (usage.total + bytes.length > limitBytes) {
       const ok = await confirmDialog({
-        title: "収集の保存上限を超えます",
+        title: t("docsource_001"),
         message:
-          `収集には元の PDF も保存します。このPDF(${formatBytes(bytes.length)})を加えると、` +
-          `保存容量が上限(${formatBytes(limitBytes)})を超えます(現在 ${formatBytes(usage.total)})。\n` +
-          "追加してよいですか? 上限は詳細設定で変えられます。不要になった収集は書き出したあと消すと空きます。",
-        okLabel: "追加する",
-        cancelLabel: "やめる",
+          t("docsource_002", formatBytes(bytes.length)) +
+          t("docsource_003", formatBytes(limitBytes), formatBytes(usage.total)) +
+          t("docsource_004"),
+        okLabel: t("docsource_005"),
+        cancelLabel: t("cpCancel"),
       });
       if (!ok) {
         return null;

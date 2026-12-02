@@ -890,6 +890,9 @@ body.sh-no-document #viewsManagerToggleButton {
 
 .pdfViewer {
   padding-top: 4px;
+  /* 0.19.1: ページの間の隙間は表示の倍率に合わせて小さくする(縮小しても隙間だけが目立たないように)。
+     --sh-page-gap は main.js が倍率の変更のたびに入れる */
+  --page-margin: 0 auto var(--sh-page-gap, 8px);
 }
 .pdfViewer .page {
   box-shadow: var(--sh-page-shadow);
@@ -898,7 +901,7 @@ body.sh-no-document #viewsManagerToggleButton {
   margin: 0;
 }
 .pdfViewer .spread .page {
-  margin: 0 1px 8px;
+  margin: 0 1px var(--sh-page-gap, 8px);
 }
 
 /* 製本表示: 単独で並ぶページの隣の空き枠(大きさは JavaScript で隣のページに合わせる) */
@@ -909,7 +912,7 @@ body.sh-no-document #viewsManagerToggleButton {
   --scale-round-y: 1px;
   display: inline-block;
   vertical-align: middle;
-  margin: 0 1px 8px;
+  margin: 0 1px var(--sh-page-gap, 8px);
   visibility: hidden;
 }
 /* 右綴じ: 見開きの左右を入れ替える。
@@ -1956,8 +1959,18 @@ body.sh-has-error #viewerContainer {
 }
 .sh-collect-buttons {
   flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, 28px);
+  align-content: start;
+}
+/* 0.19: 「拡大表示・編集」と「ビューアで開く」を並べる */
+.sh-collect-open-row {
   display: flex;
-  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.sh-collect-open-row .sh-btn {
+  flex: 1;
 }
 .sh-collect-buttons .sh-icon-btn {
   width: 28px;
@@ -3030,3 +3043,96 @@ select.sh-select option:disabled {
 .sh-output-field input, .sh-output-field select { flex: 1; min-width: 160px; padding: 8px; color: inherit; background: var(--sh-side-bg); border: 1px solid var(--sh-side-border); border-radius: 4px; font: inherit; }
 .sh-output-dialog .sh-dialog-buttons { flex-wrap: wrap; margin-top: 16px; }
 #shBindPrintTarget { max-width: 120px; padding: 6px; font: inherit; color: inherit; background: var(--sh-side-bg); }
+
+/* ---- 製本用PDF出力(0.18: 初めての人向けの画面) ---- */
+.sh-bind-dialog.sh-bind2 { width: min(900px, calc(100vw - 32px)); }
+.sh-bind2-questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px 18px;
+  margin: 6px 0 12px;
+}
+.sh-bind2-q { display: grid; gap: 6px; align-content: start; }
+.sh-bind2-q[hidden] { display: none; }
+.sh-bind2-qlabel { font-size: 13px; font-weight: 500; color: var(--sh-panel-fg2); }
+.sh-bind2-q .sh-select { width: 100%; }
+.sh-bind2-seg { display: flex; border: 1px solid var(--sh-btn-border); border-radius: 8px; overflow: hidden; }
+.sh-bind2-seg label { flex: 1; position: relative; cursor: pointer; display: flex; }
+.sh-bind2-seg label + label { border-inline-start: 1px solid var(--sh-btn-border); }
+.sh-bind2-seg input { position: absolute; opacity: 0; pointer-events: none; }
+/* 説明の小さい字が無い選択肢も、枠いっぱいの高さにする */
+.sh-bind2-seg label > span { flex: 1; display: grid; align-content: center; gap: 1px; padding: 6px 10px; text-align: center; line-height: 1.3; }
+.sh-bind2-seg b { font-weight: 500; font-size: 13.5px; }
+.sh-bind2-seg small { font-size: 11px; color: var(--sh-panel-fg2); }
+.sh-bind2-seg input:checked + span { background: color-mix(in srgb, var(--sh-accent) 16%, transparent); box-shadow: inset 0 0 0 1.5px var(--sh-accent); }
+.sh-bind2-seg input:focus-visible + span { outline: 2px solid var(--sh-accent); outline-offset: -4px; }
+.sh-bind2-covers { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0 0 10px; }
+.sh-bind2-covers[hidden] { display: none; }
+.sh-bind2-covers p.sh-bind-help { flex-basis: 100%; margin: 0; }
+.sh-bind2-pick { display: grid; gap: 6px; }
+.sh-bind2-pick-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.sh-bind2-pick-btn {
+  display: grid; justify-items: center; gap: 3px; padding: 5px; font: inherit; font-size: 11.5px; color: inherit;
+  background: none; border: 1px solid var(--sh-btn-border); border-radius: 8px; cursor: pointer;
+}
+.sh-bind2-pick-btn .sh-bind-thumb { width: 56px; }
+.sh-bind2-pick-btn[aria-pressed="true"] { border-color: var(--sh-accent); box-shadow: inset 0 0 0 1.5px var(--sh-accent); }
+.sh-bind2-bookhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.sh-bind2-bookhead h3 { margin-bottom: 4px; }
+.sh-bind2-blanktools { display: flex; flex-wrap: wrap; gap: 4px; }
+.sh-bind2-blanktools [hidden] { display: none; }
+.sh-bind2-book {
+  display: flex; flex-wrap: wrap; gap: 14px 18px; padding: 10px; max-height: 340px; overflow-y: auto;
+  border: 1px solid var(--sh-menu-sep); border-radius: 8px;
+}
+.sh-bind2-book.sh-rtl { flex-direction: row-reverse; }
+.sh-bind2-spread { display: flex; gap: 1px; }
+.sh-bind2-book .sh-bind-page { width: 64px; }
+.sh-bind2-book .sh-bind-thumb { width: 64px; font-size: 11px; }
+.sh-bind2-book .sh-bind-label { max-width: 66px; }
+.sh-bind2-empty .sh-bind-thumb, .sh-bind2-empty { visibility: hidden; }
+.sh-bind2-book .sh-bind-page.sh-blank { cursor: grab; }
+.sh-bind2-book .sh-bind-page.sh-blank:focus-visible { outline: 2px solid var(--sh-accent); outline-offset: 2px; border-radius: 2px; }
+.sh-bind2-book .sh-dragging { opacity: .4; }
+.sh-bind2-book .sh-drop-left .sh-bind-thumb { box-shadow: -4px 0 0 0 var(--sh-accent), 0 0 0 1px rgba(128, 128, 128, .5); }
+.sh-bind2-book .sh-drop-right .sh-bind-thumb { box-shadow: 4px 0 0 0 var(--sh-accent), 0 0 0 1px rgba(128, 128, 128, .5); }
+.sh-bind2-inline { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0; }
+.sh-bind2-inline label { display: inline; margin: 0; }
+.sh-bind2-sub { display: block; margin: 8px 0 2px; color: var(--sh-panel-fg2); }
+.sh-bind2-normal { padding: 10px 0 4px; }
+/* このダイアログでは hidden を必ず効かせる(display を指定した部品も隠す) */
+#shBindDialog [hidden] { display: none !important; }
+@media (max-width: 560px) {
+  .sh-bind2 .sh-bind-field { grid-template-columns: 1fr; gap: 4px; }
+}
+/* 狭い画面では、ボタンの文字を折り返さずにボタンごと次の行へ送る */
+#shBindDialog .sh-bind-foot .sh-dialog-buttons { flex-wrap: wrap; justify-content: flex-end; }
+#shBindDialog .sh-bind-foot .sh-btn { white-space: nowrap; }
+/* 0.19: 紙への収め方の知らせ */
+.sh-bind2-fit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--sh-accent) 8%, transparent); font-size: 13px; }
+.sh-bind2-fit label { display: inline-flex; align-items: center; gap: 6px; }
+/* 0.19: 紙の形で見る */
+.sh-bind2-sheetview { margin-top: 10px; padding: 10px; border: 1px solid var(--sh-menu-sep); border-radius: 8px; }
+.sh-bind2-sheetbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 10px; }
+.sh-bind2-sheettitle { min-width: 9em; text-align: center; font-weight: 500; }
+.sh-bind2-seg-small label > span { padding: 3px 12px; }
+.sh-bind2-sheetbar #shBindSheetClose { margin-inline-start: auto; }
+.sh-bind2-sheetstage { display: flex; justify-content: center; }
+.sh-bind2-paper { position: relative; width: min(100%, 640px); background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.sh-bind2-cell { position: absolute; overflow: hidden; outline: 1px dashed rgba(128, 128, 128, .35); outline-offset: -1px; }
+.sh-bind2-cellpage { position: absolute; background: #fff center / 100% 100% no-repeat; box-shadow: 0 0 0 1px rgba(128, 128, 128, .4); }
+.sh-bind2-celllabel, .sh-bind2-cellblank { position: absolute; left: 4px; top: 3px; padding: 0 5px; border-radius: 4px; font-size: 11px; color: #fff; background: rgba(0, 0, 0, .45); }
+.sh-bind2-cellblank { inset: 0; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(135deg, #fff 0 8px, #f3f4f5 8px 16px); color: #80868b; font-size: 13px; border-radius: 0; padding: 0; }
+.sh-bind2-fold { position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed #d93025; }
+.sh-bind2-book .sh-bind-page:not(.sh-blank):not(.sh-bind2-empty) { cursor: zoom-in; }
+
+/* 0.19.1: ペンで描いている途中の線(描き終えるとページごとの注釈になる) */
+.sh-pen-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 60;
+  overflow: visible;
+}

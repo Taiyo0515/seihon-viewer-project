@@ -1,124 +1,125 @@
 <!doctype html>
-<html lang="ja" data-ui-theme="original">
+<html lang="ja" data-i18n-lang data-ui-theme="original">
   <head>
     <script type="module" src="../common/ui-theme.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
-    <title>製本ビューア - はじめに</title>
+    <title data-i18n="wTitle">製本ビューア - はじめに</title>
     <link rel="icon" type="image/png" href="/icons/icon32.png" />
     <link rel="stylesheet" href="../common/page.css" />
+    <script src="../common/i18n.js" type="module"></script>
     <script src="welcome.js" type="module"></script>
   </head>
   <body>
     <header class="page-header">
       <img src="/icons/icon128.png" alt="" width="56" height="56" />
       <div>
-        <h1>製本ビューアへようこそ</h1>
-        <p class="sub">インストールありがとうございます。最初に、次の設定を確認してください(1〜2分で終わります)。</p>
+        <h1 data-i18n="wH1">製本ビューアへようこそ</h1>
+        <p class="sub" data-i18n="wSub">インストールありがとうございます。最初に、次の設定を確認してください(1〜2分で終わります)。</p>
       </div>
     </header>
 
     <main>
       <section class="card" aria-labelledby="sec-check">
-        <h2 id="sec-check">はじめに確認すること</h2>
+        <h2 id="sec-check" data-i18n="wSecCheck">はじめに確認すること</h2>
         <ul class="check-list">
           <li id="checkChrome">
             <span class="mark">…</span>
             <div>
-              <h3>Chrome のバージョン</h3>
-              <p class="detail">確認中…</p>
+              <h3 data-i18n="wChromeVer">Chrome のバージョン</h3>
+              <p class="detail" data-i18n="wChecking">確認中…</p>
             </div>
           </li>
           <li id="checkFile">
             <span class="mark">…</span>
             <div>
-              <h3>パソコン内のPDF(file://)を開くための許可</h3>
-              <p class="detail">確認中…</p>
+              <h3 data-i18n="wFileAccess">パソコン内のPDF(file://)を開くための許可</h3>
+              <p class="detail" data-i18n="wChecking">確認中…</p>
               <ol class="steps" hidden>
-                <li>下の「拡張機能の設定を開く」を押します。</li>
-                <li>「ファイルの URL へのアクセスを許可する」をオンにします。</li>
-                <li>オンにすると拡張機能が再読み込みされ、このページは閉じます(もう一度開くには、拡張機能のアイコンを右クリック →「使い方と初期設定の確認」)。</li>
+                <li data-i18n="wStep1">下の「拡張機能の設定を開く」を押します。</li>
+                <li data-i18n="wStep2">「ファイルの URL へのアクセスを許可する」をオンにします。</li>
+                <li data-i18n="wStep3">オンにすると拡張機能が再読み込みされ、このページは閉じます(もう一度開くには、拡張機能のアイコンを右クリック →「使い方と初期設定の確認」)。</li>
               </ol>
-              <p class="buttons" hidden><button type="button" class="btn primary" id="openExtSettings">拡張機能の設定を開く</button></p>
+              <p class="buttons" hidden><button type="button" class="btn primary" id="openExtSettings" data-i18n="wOpenExtSettings">拡張機能の設定を開く</button></p>
             </div>
           </li>
           <li id="checkPdfSetting">
             <span class="mark warn">!</span>
             <div>
-              <h3>Chrome の「PDF ドキュメント」の設定</h3>
-              <p>
+              <h3 data-i18n="wPdfSetting">Chrome の「PDF ドキュメント」の設定</h3>
+              <p data-i18n-html="wPdfSettingBody">
                 Chrome の設定で、PDF の扱いが「<b>PDF をダウンロードする</b>」になっていると、PDF がビューアで開かず保存されてしまいます。
                 「<b>Chrome で PDF を開く</b>」になっていることを確認してください(ここからは自動で確認できないため、目で確認をお願いします)。
               </p>
-              <p class="buttons"><button type="button" class="btn" id="openPdfSettings">Chrome の PDF 設定を開く</button></p>
+              <p class="buttons"><button type="button" class="btn" id="openPdfSettings" data-i18n="wOpenPdfSettings">Chrome の PDF 設定を開く</button></p>
             </div>
           </li>
         </ul>
       </section>
 
       <section class="card" aria-labelledby="sec-data">
-        <h2 id="sec-data">文書と閲覧データの扱い</h2>
-        <p>Web上のPDFを判別するため、ページのURLと応答の種類を確認します。文書を開き直す際には元のサイトに接続します。収集したページ、元の文書、閲覧位置はこの端末に保存します。</p>
-        <p><a href="../privacy.html">プライバシーポリシーを読む</a></p>
+        <h2 id="sec-data" data-i18n="wSecData">文書と閲覧データの扱い</h2>
+        <p data-i18n="wDataBody">Web上のPDFを判別するため、ページのURLと応答の種類を確認します。文書を開き直す際には元のサイトに接続します。収集したページ、元の文書、閲覧位置はこの端末に保存します。</p>
+        <p><a href="../privacy.html" data-i18n="wPrivacy">プライバシーポリシーを読む</a></p>
       </section>
 
       <section class="card" aria-labelledby="sec-try">
-        <h2 id="sec-try">試してみる</h2>
-        <p>同梱のサンプル(12ページ)を製本表示で開きます。表紙(1ページ目)が右側に単独で、2ページ目以降が見開きで表示されれば正常です。</p>
-        <p class="buttons"><a class="btn primary" id="openSample" href="#">サンプルPDFを開く</a></p>
+        <h2 id="sec-try" data-i18n="wSecTry">試してみる</h2>
+        <p data-i18n="wTryBody">同梱のサンプル(12ページ)を製本表示で開きます。表紙(1ページ目)が右側に単独で、2ページ目以降が見開きで表示されれば正常です。</p>
+        <p class="buttons"><a class="btn primary" id="openSample" href="#" data-i18n="wOpenSample">サンプルPDFを開く</a></p>
       </section>
 
       <section class="card" aria-labelledby="sec-how">
-        <h2 id="sec-how">使い方</h2>
+        <h2 id="sec-how" data-i18n="wSecHow">使い方</h2>
         <div class="how-to">
           <div>
-            <h3>PDFを開く</h3>
-            <p>Webサイトや手元のPDFを開くと、自動で製本ビューアに切り替わります。ビューアにファイルをドラッグ&amp;ドロップしても開けます。</p>
+            <h3 data-i18n="wH_open">PDFを開く</h3>
+            <p data-i18n="wP_open">Webサイトや手元のPDFを開くと、自動で製本ビューアに切り替わります。ビューアにファイルをドラッグ&amp;ドロップしても開けます。</p>
           </div>
           <div>
-            <h3>製本表示</h3>
-            <p>ツールバーの表示モードのアイコンを押し、「単ページ」「製本表示」「見開き」から選びます。その右のボタンで、綴じ方向(左綴じ・右綴じ)を切り替えます。幅が狭いときは「その他の操作」からも選べます。</p>
+            <h3 data-i18n="wH_book">製本表示</h3>
+            <p data-i18n="wP_book">ツールバーの表示モードのアイコンを押し、「単ページ」「製本表示」「見開き」から選びます。その右のボタンで、綴じ方向(左綴じ・右綴じ)を切り替えます。幅が狭いときは「その他の操作」からも選べます。</p>
           </div>
           <div>
-            <h3>Chrome 標準で開く</h3>
-            <p>ツールバー右側の「Chrome標準で開く」で、同じPDFを Chrome 標準のビューアで開きます。戻るときは拡張機能のアイコンを押します。</p>
+            <h3 data-i18n="wH_std">Chrome 標準で開く</h3>
+            <p data-i18n="wP_std">ツールバー右側の「Chrome標準で開く」で、同じPDFを Chrome 標準のビューアで開きます。戻るときは拡張機能のアイコンを押します。</p>
           </div>
           <div>
-            <h3>コピー</h3>
-            <p>ページを右クリック →「コピー」(Ctrl+Shift+C)で、ページが元の画質の画像としてコピーされます。チャット欄や文書にそのまま貼り付けられます。</p>
+            <h3 data-i18n="wH_copy">コピー</h3>
+            <p data-i18n="wP_copy">ページを右クリック →「コピー」(Ctrl+Shift+C)で、ページが元の画質の画像としてコピーされます。チャット欄や文書にそのまま貼り付けられます。</p>
           </div>
           <div>
-            <h3>ページ収集</h3>
-            <p>右クリック →「収集に追加」で、いろいろな PDF のページを溜めておけます。ツールバーの収集ボタンから、まとめて「PDF としてコピー」「画像としてコピー」したり、1つの PDF に保存したりできます。</p>
+            <h3 data-i18n="wH_collect">ページ収集</h3>
+            <p data-i18n="wP_collect">右クリック →「収集に追加」で、いろいろな PDF のページを溜めておけます。ツールバーの収集ボタンから、まとめて「PDF としてコピー」「画像としてコピー」したり、1つの PDF に保存したりできます。</p>
           </div>
           <div>
-            <h3>製本用PDF出力</h3>
-            <p>詳細設定で「製本機能を使う」をオンにすると、「印刷・PDF保存」から製本用PDF出力へ進めます。ツールバーの「製本PDF」(中央に折り目のある用紙のアイコン)からも、中綴じの本を印刷するための PDF(白紙の挿入・面付け)を作れます。カバー・表紙・帯などのページは、出力の画面の「カバー・表紙・帯などのページ」か、サイドバーの「選択」から指定します。</p>
+            <h3 data-i18n="wH_bind">製本用PDF出力</h3>
+            <p data-i18n="wP_bind">詳細設定で「製本機能を使う」をオンにすると、「印刷・PDF保存」から製本用PDF出力へ進めます。ツールバーの「製本PDF」(中央に折り目のある用紙のアイコン)からも、中綴じの本を印刷するための PDF(白紙の挿入・面付け)を作れます。カバー・表紙・帯などのページは、出力の画面の「カバー・表紙・帯などのページ」か、サイドバーの「選択」から指定します。</p>
           </div>
           <div>
-            <h3>スキャンの整え</h3>
-            <p>補正は手動です。PDFを開いたときは元のまま表示し、勝手に検査や補正を始めません。必要なときに ⋮ メニューの「スキャンを整える…」を開くと、見開きの分割・余白や傾きの補正・冊子の並べ替えをプレビューで確認して適用できます。画質は元のままです。</p>
+            <h3 data-i18n="wH_scan">スキャンの整え</h3>
+            <p data-i18n="wP_scan">補正は手動です。PDFを開いたときは元のまま表示し、勝手に検査や補正を始めません。必要なときに ⋮ メニューの「スキャンを整える…」を開くと、見開きの分割・余白や傾きの補正・冊子の並べ替えをプレビューで確認して適用できます。画質は元のままです。</p>
           </div>
           <div>
-            <h3>電子書籍・コミック</h3>
-            <p>EPUB・MOBI・AZW・AZW3 は電子書籍リーダーで表示します(縦書き・右から左へめくる・目次・検索・「印刷・PDF保存」)。コミック(CBZ・CBR)と画像の EPUB は、画像をそのまま並べた PDF にして表示します。PDF は、保存ボタンの「ほかの形式に変換して保存」で、画像(ZIP)・CBZ・EPUB・テキストにできます。KFX と DRM 付きの本は表示できません。</p>
+            <h3 data-i18n="wH_ebook">電子書籍・コミック</h3>
+            <p data-i18n="wP_ebook">EPUB・MOBI・AZW・AZW3 は電子書籍リーダーで表示します(縦書き・右から左へめくる・目次・検索・「印刷・PDF保存」)。コミック(CBZ・CBR)と画像の EPUB は、画像をそのまま並べた PDF にして表示します。PDF は、保存ボタンの「ほかの形式に変換して保存」で、画像(ZIP)・CBZ・EPUB・テキストにできます。KFX と DRM 付きの本は表示できません。</p>
           </div>
           <div>
-            <h3>ページの削除と保存</h3>
-            <p>☰ のサイドバーで、サムネイルの右上の ✕ でページを削除、「選択」でまとめて削除・役割の指定ができます。編集すると「保存」ボタンが出て、保存先を選んで新しい PDF として保存します(元のファイルは上書きしません)。</p>
+            <h3 data-i18n="wH_del">ページの削除と保存</h3>
+            <p data-i18n="wP_del">☰ のサイドバーで、サムネイルの右上の ✕ でページを削除、「選択」でまとめて削除・役割の指定ができます。編集すると「保存」ボタンが出て、保存先を選んで新しい PDF として保存します(元のファイルは上書きしません)。</p>
           </div>
           <div>
-            <h3>設定を移す</h3>
-            <p>詳細設定で設定とページ役割をファイルに保存すると、別のパソコンや入れ直した製本ビューアに読み込めます。</p>
+            <h3 data-i18n="wH_move">設定を移す</h3>
+            <p data-i18n="wP_move">詳細設定で設定とページ役割をファイルに保存すると、別のパソコンや入れ直した製本ビューアに読み込めます。</p>
           </div>
           <div>
-            <h3>ショートカット</h3>
-            <p>Ctrl+F 検索 / Ctrl+P 印刷 / Ctrl+S 保存 / Ctrl+O ファイルを開く / Ctrl+[ ] 回転 / Ctrl+\ 幅・ページに合わせる / Ctrl+Shift+C コピー / 右綴じでは ← が次のページ</p>
+            <h3 data-i18n="wH_keys">ショートカット</h3>
+            <p data-i18n="wP_keys">Ctrl+F 検索 / Ctrl+P 印刷 / Ctrl+S 保存 / Ctrl+O ファイルを開く / Ctrl+[ ] 回転 / Ctrl+\ 幅・ページに合わせる / Ctrl+Shift+C コピー / 右綴じでは ← が次のページ</p>
           </div>
         </div>
         <p class="buttons">
-          <button type="button" class="btn" id="openOptions">詳細設定を開く</button>
+          <button type="button" class="btn" id="openOptions" data-i18n="wOpenOptions">詳細設定を開く</button>
         </p>
       </section>
     </main>

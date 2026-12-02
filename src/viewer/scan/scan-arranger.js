@@ -34,6 +34,7 @@ import {
 } from "./scan-analysis.js";
 import { ScanSource, arrangedId, buildArrangedPdf } from "./scan-pages.js";
 import { ReadAhead } from "./read-ahead.js";
+import { t } from "../../common/i18n.js";
 
 /** PDF ごとに選んだ整え方(chrome.storage.local) */
 const CHOICES_KEY = "scanChoices";
@@ -59,7 +60,7 @@ const REFRESH_MIN_INTERVAL = 2500;
 const REFRESH_MIN_PAGES = 3;
 const REFRESH_QUIET_MS = 450;
 
-export const MODE_SUFFIX = Object.freeze({ spread: "_分割", booklet: "_並べ替え", straighten: "_傾き補正", trim: "_余白" });
+export const MODE_SUFFIX = Object.freeze({ spread: t("scanarrang_001"), booklet: t("scanarrang_002"), straighten: t("scanarrang_003"), trim: t("scanarrang_004") });
 
 /** 整えた PDF のファイル名に付ける言葉(0.8: モードと補正から決める。構成の無い「傾き補正」「余白」は補正の名を使う) */
 export function fileNameSuffix(options) {
@@ -417,12 +418,12 @@ const idle = (timeout = 350) =>
   });
 
 const PLAN_ERRORS = {
-  noskew: "傾いているページが見つかりませんでした(角度を指定して直すこともできます)。",
-  odd: "スキャンの枚数が奇数のため、冊子の順に並べ替えられません(両面スキャンした冊子なら偶数になります)。",
-  unsplit: "縦長のページなど、2つに分けられないページがあるため、冊子の順に並べ替えられません。",
-  mapping: "冊子の順に並べ替えられませんでした。",
-  empty: "分けられるページがありませんでした。",
-  notrim: "余白を除けるページがありませんでした(紙がページいっぱいに写っているものなど)。",
+  noskew: t("scanarrang_005"),
+  odd: t("scanarrang_006"),
+  unsplit: t("scanarrang_007"),
+  mapping: t("scanarrang_008"),
+  empty: t("scanarrang_009"),
+  notrim: t("scanarrang_010"),
 };
 
 // ---------------------------------------------------------------------------
@@ -495,7 +496,7 @@ export class ScanArranger {
       if (this.isArranged && this.arranged.partial && this.hasAssignedRoles()) {
         if (!this.base.rolesNotified) {
           this.base.rolesNotified = true;
-          this.toast.show("ページ役割の指定を保つため、補正の表示更新を止めています。残りの検査は続けます", { duration: 7000 });
+          this.toast.show(t("scanarrang_011"), { duration: 7000 });
         }
       } else {
         if (this.base) { this.base.rolesNotified = false; }
@@ -784,13 +785,13 @@ export class ScanArranger {
     if (!choice) {
       const message =
         base.kind === "spread"
-          ? "スキャンした見開きのようです。1ページずつに分けて、余白を除いて表示できます"
-          : "2ページ分が並んだスキャン(ばらした冊子など)のようです。分けて、表紙から順に並べ替えられます";
+          ? t("scanarrang_012")
+          : t("scanarrang_013");
       this.suggestToast = this.toast.show(message, {
         duration: 10000,
         actions: [
-          { label: base.kind === "spread" ? "分けて表示" : "並べ替える", onClick: () => this.arrange(this.defaultOptions()) },
-          { label: "整え方…", onClick: () => this.openDialog?.() },
+          { label: base.kind === "spread" ? t("scanarrang_014") : t("scanarrang_015"), onClick: () => this.arrange(this.defaultOptions()) },
+          { label: t("scanarrang_016"), onClick: () => this.openDialog?.() },
         ],
       });
     }
@@ -885,11 +886,11 @@ export class ScanArranger {
       // 0.9.1: 待っている間、解析は止まっていることを記録する(デバッグ表示で様子を分かるように)
       this.debugNote(`整え方を待っています。残りのページ(約 ${base.pageCount - base.scans.filter(Boolean).length}ページ)は、整え方を選ぶまで調べません`);
       if (!choice) {
-        this.suggestToast = this.toast.show("見開きを横に置いてスキャンしたようです。回して、1ページずつに分けて表示できます", {
+        this.suggestToast = this.toast.show(t("scanarrang_017"), {
           duration: 10000,
           actions: [
-            { label: "回して分ける", onClick: () => this.arrange(this.defaultOptions("turned")) },
-            { label: "整え方…", onClick: () => this.openDialog?.() },
+            { label: t("scanarrang_018"), onClick: () => this.arrange(this.defaultOptions("turned")) },
+            { label: t("scanarrang_016"), onClick: () => this.openDialog?.() },
           ],
         });
       }
@@ -922,11 +923,11 @@ export class ScanArranger {
     // 0.9.1: 待っている間、解析は止まっていることを記録する
     this.debugNote(`整え方を待っています。残りのページ(約 ${base.pageCount - base.scans.filter(Boolean).length}ページ)は、整え方を選ぶまで調べません`);
     if (!choice) {
-      this.suggestToast = this.toast.show(`傾いたスキャンのようです(約 ${Math.abs(sum.median)}° ${sum.median > 0 ? "反時計回り" : "時計回り"}に傾いています)。まっすぐにして表示できます`, {
+      this.suggestToast = this.toast.show(t("scanarrang_019", Math.abs(sum.median), sum.median > 0 ? t("scanarrang_045") : t("scanarrang_046")), {
         duration: 10000,
         actions: [
-          { label: "まっすぐにする", onClick: () => this.arrange(this.defaultOptions("skewed")) },
-          { label: "整え方…", onClick: () => this.openDialog?.() },
+          { label: t("scanarrang_020"), onClick: () => this.arrange(this.defaultOptions("skewed")) },
+          { label: t("scanarrang_016"), onClick: () => this.openDialog?.() },
         ],
       });
     }
@@ -963,11 +964,11 @@ export class ScanArranger {
     }
     this.setState("suggest");
     if (!choice) {
-      this.suggestToast = this.toast.show("紙が背景の中に小さく写っているようです(写真など)。余白を除いて表示できます", {
+      this.suggestToast = this.toast.show(t("scanarrang_021"), {
         duration: 10000,
         actions: [
-          { label: "余白を除く", onClick: () => this.arrange(this.defaultOptions()) },
-          { label: "整え方…", onClick: () => this.openDialog?.() },
+          { label: t("scanarrang_022"), onClick: () => this.arrange(this.defaultOptions()) },
+          { label: t("scanarrang_016"), onClick: () => this.openDialog?.() },
         ],
       });
     }
@@ -1399,7 +1400,7 @@ export class ScanArranger {
       return true;
     }
     if (!(await this.prepareSource(base))) {
-      throw new Error("PDF を読み込めませんでした");
+      throw new Error(t("scanarrang_023"));
     }
     const total = base.pageCount;
     // 0.8.2: 次に調べるページは、そのつど「いま見ているページから前方」で選び直す。
@@ -1628,7 +1629,7 @@ export class ScanArranger {
         this.setState("suggest");
         return false;
       }
-      if (!(await this.pageEditor.guard("スキャンを整える"))) {
+      if (!(await this.pageEditor.guard(t("viewer_038")))) {
         return false;
       }
     }
@@ -1649,11 +1650,11 @@ export class ScanArranger {
       ].filter(Boolean).join("・")}`
     );
     const before = this.state;
-    this.setState("busy", "調べています…");
+    this.setState("busy", t("scanarrang_024"));
     this.suggestToast?.();
     this.suggestToast = null;
     this.busyToast?.();
-    this.busyToast = auto ? this.toast.show("スキャンを整えています…", { duration: 0 }) : null;
+    this.busyToast = auto ? this.toast.show(t("scanarrang_025"), { duration: 0 }) : null;
     try {
       // 0.6.7: 保存しておいた整えの結果(計画と出来上がりの PDF)で済むときは、もう調べ直さない
       this.debugNote("保存した整えの結果を確認します");
@@ -1713,7 +1714,7 @@ export class ScanArranger {
       }
       if (!base.analyzed) {
         const ok = await this.analyzeAll(base, (done, total) => {
-          const text = `スキャンを調べています(${done}/${total})…`;
+          const text = t("scanarrang_026", done, total);
           this.setState("busy", text);
           this.busyToast?.update?.(text);
         });
@@ -1728,8 +1729,8 @@ export class ScanArranger {
         this.setState(before === "busy" ? "suggest" : before);
         return false;
       }
-      this.setState("busy", "PDF を作っています…");
-      this.busyToast?.update?.("PDF を作っています…");
+      this.setState("busy", t("scanarrang_027"));
+      this.busyToast?.update?.(t("scanarrang_027"));
       const id = await arrangedId(this.plannedSeed(base, options));
       // 調べるのに読み込んだ pdf-lib の文書があれば、作るのに使う(読み直さずに済む。作ると中身が変わるので、使うのは1回だけ)
       const pdf = base.source?.pdf || null;
@@ -1741,7 +1742,7 @@ export class ScanArranger {
       return await this.presentArranged(base, options, plan.pages, bytes, { auto, remember, fromStart });
     } catch (e) {
       console.error("[製本ビューア] スキャンを整えられませんでした", e);
-      this.toast.show(`スキャンを整えられませんでした(${e?.message || e})`, { kind: "error", duration: 9000 });
+      this.toast.show(t("scanarrang_028", e?.message || e), { kind: "error", duration: 9000 });
       if (this.alive(base) && this.state === "busy") {
         this.setState(this.isArranged ? "arranged" : base.kind ? "suggest" : "none");
       }
@@ -1874,8 +1875,8 @@ export class ScanArranger {
     const arrangedCount = pages.filter(p => !p.pending).length;
     this.debugNote(`部分表示の PDF を作ります(整え${arrangedCount}ページ+そのまま${pages.length - arrangedCount}ページ)`);
     this.debugNote(`部分表示に切り替えます(解析できている ${arrangedCount} ページ)`);
-    this.setState("busy", "PDF を作っています…");
-    this.busyToast?.update?.("PDF を作っています…");
+    this.setState("busy", t("scanarrang_027"));
+    this.busyToast?.update?.(t("scanarrang_027"));
     try {
       const id = await arrangedId(this.plannedSeed(base, options));
       // 調べるのに読み込んだ pdf-lib の文書があれば、作るのに使う(読み直さずに済む。作ると中身が変わるので、使うのは1回だけ)
@@ -1969,7 +1970,7 @@ export class ScanArranger {
       }
       // 組み直しに使う pdf-lib の文書はもう要らない(開いた文書の記憶(元に戻す)には使わない)
       base.source = null;
-      const text = "保存しておいた整えを開いています…";
+      const text = t("scanarrang_029");
       this.setState("busy", text);
       this.busyToast?.update?.(text);
       let opened = false;
@@ -2136,11 +2137,11 @@ export class ScanArranger {
     if (quiet) { return; }
     if (partial) {
       // 0.8: 部分表示の途中(残りのページを調べて、すぐ組み直して開き直す)
-      this.toast.show("近くのページを整えました。読む向きに合わせて先のページも調べます", {
+      this.toast.show(t("scanarrang_030"), {
         duration: auto ? 9000 : 5000,
         actions: [
-          { label: "元に戻す", onClick: () => this.restore({ remember: true }) },
-          { label: "整え方…", onClick: () => this.openDialog?.() },
+          { label: t("hUndo"), onClick: () => this.restore({ remember: true }) },
+          { label: t("scanarrang_016"), onClick: () => this.openDialog?.() },
         ],
       });
       return;
@@ -2148,20 +2149,20 @@ export class ScanArranger {
     const what =
       options.mode === "none"
         ? options.deskew
-          ? `傾きをまっすぐにして表示しています(${skewed}ページ)${options.trim ? "(余白も除きました)" : ""}`
-          : "余白を除いて表示しています"
+          ? t("scanarrang_031", skewed, options.trim ? t("scanarrang_047") : "")
+          : t("scanarrang_032")
         : options.turn !== "none" && this.arranged.pages.some(p => p.turn)
-          ? `横に置いてスキャンした見開きを、回して1ページずつに分けて表示しています${options.trim ? "(余白も除きました)" : ""}${options.deskew && skewed ? "(傾きも直しました)" : ""}`
+          ? t("scanarrang_033", options.trim ? t("scanarrang_047") : "", options.deskew && skewed ? t("scanarrang_037") : "")
           : (options.mode === "booklet"
-              ? "冊子を、表紙から順に並べ替えて表示しています"
+              ? t("scanarrang_034")
               : options.trim
-                ? "見開きを1ページずつに分け、余白を除いて表示しています"
-                : "見開きを1ページずつに分けて表示しています") + (options.deskew && skewed ? `(傾きも直しました)` : "");
-    this.toast.show(`${what}(画質は元のまま)`, {
+                ? t("scanarrang_035")
+                : t("scanarrang_036")) + (options.deskew && skewed ? t("scanarrang_037") : "");
+    this.toast.show(t("scanarrang_038", what), {
       duration: auto ? 9000 : 5000,
       actions: [
-        { label: "元に戻す", onClick: () => this.restore({ remember: true }) },
-        { label: "整え方…", onClick: () => this.openDialog?.() },
+        { label: t("hUndo"), onClick: () => this.restore({ remember: true }) },
+        { label: t("scanarrang_016"), onClick: () => this.openDialog?.() },
       ],
     });
   }
@@ -2187,7 +2188,7 @@ export class ScanArranger {
       this.setState(base.kind ? "suggest" : "none");
       return;
     }
-    if (this.pageEditor.dirty && !(await this.pageEditor.guard("元のスキャンに戻す"))) {
+    if (this.pageEditor.dirty && !(await this.pageEditor.guard(t("scanarrang_039")))) {
       return;
     }
     if (!base.bytes) {
@@ -2205,7 +2206,7 @@ export class ScanArranger {
     this.app.initialBookmark = viewing > 0 ? `page=${viewing + 1}` : null;
     this.restoreViewMode();
     this.arranged = null;
-    this.setState("busy", "元に戻しています…");
+    this.setState("busy", t("scanarrang_040"));
     // PDF.js は渡したデータを Worker に移すので、写しを渡す(元のデータは、また整えるときに使う)
     const opened = await this.openDocument({
       data: base.bytes.slice(),
@@ -2224,7 +2225,7 @@ export class ScanArranger {
     }
     base.doc = doc;
     this.setState(base.kind ? "suggest" : "none");
-    this.toast.show("元のスキャンを表示しています", { duration: 3500 });
+    this.toast.show(t("scanarrang_041"), { duration: 3500 });
   }
 
   /**
@@ -2258,9 +2259,9 @@ export class ScanArranger {
     const ok = await this.arrange({ ...this.arranged.options, direction }, { remember: true });
     if (ok && direction === "rtl" && this.arranged?.options.mode === "spread" && !this.arranged.options.reverse) {
       // 0.4.1: 右綴じの本を、横書きの本と同じ向きにめくってスキャンしたものは、最後のページから始まる
-      this.toast.show("右綴じの順に並べ直しました。最後のページから始まってしまうときは、ツールバーの「分割表示」→「ページの順を逆にする」を押してください", {
+      this.toast.show(t("scanarrang_042"), {
         duration: 9000,
-        action: { label: "ページの順を逆にする", onClick: () => this.arrange({ ...this.arranged.options, reverse: true }, { remember: true, fromStart: true }) },
+        action: { label: t("scanarrang_043"), onClick: () => this.arrange({ ...this.arranged.options, reverse: true }, { remember: true, fromStart: true }) },
       });
     }
   }
@@ -2273,12 +2274,12 @@ export class ScanArranger {
     const data = await this.app.pdfDocument.getData();
     const res = await saveBlobAs(new Blob([data], { type: "application/pdf" }), this.arranged.fileName);
     if (res.ok) {
-      this.toast.show("整えた PDF を保存しました(画質は元のまま)", {
+      this.toast.show(t("scanarrang_044"), {
         duration: 6000,
-        action: res.id ? { label: "フォルダを開く", onClick: () => chrome.downloads.show(res.id) } : undefined,
+        action: res.id ? { label: t("main_018"), onClick: () => chrome.downloads.show(res.id) } : undefined,
       });
     } else if (!res.canceled) {
-      this.toast.show(`保存できませんでした(${res.error || "不明なエラー"})`, { kind: "error", duration: 8000 });
+      this.toast.show(t("files_003", res.error || t("options_351")), { kind: "error", duration: 8000 });
     }
   }
 
@@ -2290,7 +2291,7 @@ export class ScanArranger {
     }
     const res = await saveBlobAs(new Blob([base.bytes], { type: "application/pdf" }), base.fileName);
     if (!res.ok && !res.canceled) {
-      this.toast.show(`保存できませんでした(${res.error || "不明なエラー"})`, { kind: "error", duration: 8000 });
+      this.toast.show(t("files_003", res.error || t("options_351")), { kind: "error", duration: 8000 });
     }
   }
 
@@ -2325,14 +2326,14 @@ export class ScanArranger {
     // 部分表示(0.8)中は、状態を変えずに裏で調べを続ける(表示が「整えています…」に変わらないように)
     const trackState = this.state !== "arranged";
     if (trackState) {
-      this.setState("busy", "調べています…");
+      this.setState("busy", t("scanarrang_024"));
     }
     let ok;
     try {
       base.cancel = false;
       ok = await this.analyzeAll(base, (done, total) => {
         if (trackState) {
-          this.setState("busy", `スキャンを調べています(${done}/${total})…`);
+          this.setState("busy", t("scanarrang_026", done, total));
         }
         onProgress?.(done, total);
       });

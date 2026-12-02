@@ -1,3 +1,4 @@
+import { t } from "../common/i18n.js";
 /**
  * 製本用 PDF の組み立ての計画(計算だけ。PDF の作成は bookbinding-export.js)。
  *
@@ -54,10 +55,10 @@ export const ROLE_USE_SETTING = Object.freeze({
 export const ROLE_USES = Object.freeze(["obi", "cover", "back", "none"]);
 export const DEFAULT_ROLE_USE = Object.freeze(Object.fromEntries(BUILTIN_ACCESSORY_ROLES.map(r => [r, "obi"])));
 export const ROLE_USE_LABEL = Object.freeze({
-  obi: "付属として出力",
-  cover: "最初のページの候補",
-  back: "最後のページの候補",
-  none: "出力しない",
+  obi: t("options_192"),
+  cover: t("roleitemse_001"),
+  back: t("roleitemse_002"),
+  none: t("options_189"),
 });
 
 /** 設定から使い道の割り当てを作る */
@@ -86,13 +87,13 @@ export function useOfRole(role, roleUse = DEFAULT_ROLE_USE) {
 
 /** 横向きの用紙(幅 > 高さ、単位 pt) */
 export const PAPERS = Object.freeze({
-  A3: { label: "A3 横", width: 1190.55, height: 841.89 },
-  A4: { label: "A4 横", width: 841.89, height: 595.28 },
-  A5: { label: "A5 横", width: 595.28, height: 419.53 },
-  B4: { label: "B4 横(JIS)", width: 1031.81, height: 728.5 },
-  B5: { label: "B5 横(JIS)", width: 728.5, height: 515.91 },
-  Letter: { label: "レター 横", width: 792, height: 612 },
-  Tabloid: { label: "タブロイド 横", width: 1224, height: 792 },
+  A3: { label: t("options_158"), width: 1190.55, height: 841.89 },
+  A4: { label: t("options_159"), width: 841.89, height: 595.28 },
+  A5: { label: t("options_160"), width: 595.28, height: 419.53 },
+  B4: { label: t("options_161"), width: 1031.81, height: 728.5 },
+  B5: { label: t("options_162"), width: 728.5, height: 515.91 },
+  Letter: { label: t("options_163"), width: 792, height: 612 },
+  Tabloid: { label: t("options_164"), width: 1224, height: 792 },
 });
 
 /**
@@ -102,7 +103,7 @@ export const PAPERS = Object.freeze({
  * @param {Map<number,string>} o.roles 0始まりのページ番号 → 役割
  * @param {number|null} [o.coverIndex] 使う表紙(0始まり)。null なら自動
  * @param {number|null} [o.backIndex] 使う裏表紙(0始まり)。null なら自動
- * @param {{mode:"beforeBack"|"afterCover"|"custom", after?:number[]}} [o.blank] 白紙の位置。after は「何ページ目の後ろ」(0は先頭、1以上は元ページ番号、重複可)
+ * @param {{mode:"beforeBack"|"afterCover"|"custom", after?:number[], extra?:number}} [o.blank] 白紙の位置。after は「何ページ目の後ろ」(0は先頭、1以上は元ページ番号、重複可)
  * @param {Object<string,string>} [o.roleUse] 付属の役割のページの使い道
  */
 export function planBook({ numPages, roles = new Map(), coverIndex = null, backIndex = null, blank = { mode: "beforeBack" }, roleUse = DEFAULT_ROLE_USE }) {
@@ -138,8 +139,9 @@ export function planBook({ numPages, roles = new Map(), coverIndex = null, backI
   // ---- 本文(役割の無いページ。表紙・裏表紙に使ったページは除く) ----
   const body = unassigned.filter(i => i !== cover && i !== back);
   // 付属(元のページの順)
-  const obi = all.filter(i => ACCESSORY_ROLES.includes(roleOf(i)) && useOf(i) === "obi");
-  const omitted = all.filter(i => useOf(i) === "none");
+  // 表紙・裏表紙に選んだページは、付属・出力しないページには入れない
+  const obi = all.filter(i => i !== cover && i !== back && ACCESSORY_ROLES.includes(roleOf(i)) && useOf(i) === "obi");
+  const omitted = all.filter(i => i !== cover && i !== back && useOf(i) === "none");
 
   const sequence = [];
   if (cover !== null) {
@@ -153,11 +155,12 @@ export function planBook({ numPages, roles = new Map(), coverIndex = null, backI
   }
   const n0 = sequence.length;
   if (!n0) {
-    return { error: "出力できるページがありません", warnings, sequence: [], N: 0, blanks: 0, obi, omitted, cover, back, body, coverCandidates, backCandidates };
+    return { error: t("bookbindin_092"), warnings, sequence: [], N: 0, blanks: 0, obi, omitted, cover, back, body, coverCandidates, backCandidates };
   }
 
   // ---- 白紙 ----
-  let blanks = (4 - (n0 % 4)) % 4;
+  // 0.18: extra は利用者が足した白紙(4枚単位)
+  let blanks = (4 - (n0 % 4)) % 4 + Math.max(0, Math.floor((blank.extra || 0) / 4) * 4);
   // 0は先頭への明示挿入。元が4の倍数でも、指定分を確保して4の倍数へそろえる。
   const leading = blank.mode === "custom" && Array.isArray(blank.after) ? blank.after.filter(n => n === 0).length : 0;
   while (blanks < leading) { blanks += 4; }
@@ -170,11 +173,11 @@ export function planBook({ numPages, roles = new Map(), coverIndex = null, backI
     for (const pageNumber of positions) {
       const inBook = pageNumber === 0 || sequence.some(s => s.pageIndex === pageNumber - 1);
       if (!inBook) {
-        warnings.push(`${pageNumber}ページ目は本体に含まれないため、その後ろには白紙を入れられません`);
+        warnings.push(t("bookbindin_093", pageNumber));
         continue;
       }
       if (!remaining) {
-        warnings.push(`白紙は ${blanks} 枚で足りるため、${pageNumber}ページ目の後ろには入れません`);
+        warnings.push(t("bookbindin_094", blanks, pageNumber));
         continue;
       }
       afterCount.set(pageNumber - 1, (afterCount.get(pageNumber - 1) || 0) + 1);
@@ -220,22 +223,62 @@ export function planBook({ numPages, roles = new Map(), coverIndex = null, backI
 }
 
 /**
- * 中綴じの面付け。position は本体の並び(白紙を含む)での 1始まりの位置。
- * @returns {Array<{sheet:number, front:[number,number], back:[number,number]}>} [左, 右]
+ * 0.19: 紙の半分(枠)にページを置くときの大きさと位置。出力とプレビューで共通に使う。
+ * fit "fit" 収める(比率を保って枠に収める・余白が出る) / "fill" 紙いっぱい(比率を保って枠を埋め、はみ出しは切る) /
+ * "actual" 元の大きさ(拡大縮小しない。はみ出しは切る)
+ * @returns {{s:number, x:number, y:number, clip:boolean}} x, y は枠の左下からの位置
  */
-export function imposition(N, direction = "ltr") {
-  if (N % 4 !== 0) {
-    throw new Error("ページ数が4の倍数ではありません");
+export function placeInCell(dw, dh, cellW, cellH, fit = "fit") {
+  const s = fit === "fill" ? Math.max(cellW / dw, cellH / dh) : fit === "actual" ? 1 : Math.min(cellW / dw, cellH / dh);
+  const x = (cellW - dw * s) / 2;
+  const y = (cellH - dh * s) / 2;
+  return { s, x, y, clip: dw * s > cellW + 0.5 || dh * s > cellH + 0.5 };
+}
+
+/** 余白の大きさ(mm)。収めるときに、枠の左右・上下にできる余白の片側分 */
+export function fitMarginMm(dw, dh, cellW, cellH) {
+  const { s, x, y } = placeInCell(dw, dh, cellW, cellH, "fit");
+  const mm = v => Math.round((v * 25.4) / 72);
+  return { side: mm(Math.max(0, x)), top: mm(Math.max(0, y)), scale: s };
+}
+
+/** 分冊の数(signatureSheets が 0 以下なら 1 冊)。N は 4 の倍数 */
+export function signatureCount(N, signatureSheets = 0) {
+  const per = 4 * Math.floor(signatureSheets || 0);
+  if (!(per > 0) || N <= 0) {
+    return N > 0 ? 1 : 0;
   }
+  return Math.ceil(N / per);
+}
+
+/**
+ * 中綴じの面付け。position は本体の並び(白紙を含む)での 1始まりの位置。
+ * 分冊(signatureSheets > 0): 並びを 4 * signatureSheets ページずつに区切り、それぞれを 1 冊の中綴じとして面付けする
+ * (最後の冊は余り)。position は全体の並びでの位置のまま。
+ * @param {number} N
+ * @param {"ltr"|"rtl"} [direction]
+ * @param {{signatureSheets?:number}} [opts]
+ * @returns {Array<{sheet:number, front:[number,number], back:[number,number], signature:number, sheetInSignature:number}>} [左, 右]
+ */
+export function imposition(N, direction = "ltr", { signatureSheets = 0 } = {}) {
+  if (N % 4 !== 0) {
+    throw new Error(t("bookbindin_095"));
+  }
+  const per = Math.floor(signatureSheets || 0) > 0 ? 4 * Math.floor(signatureSheets) : N;
   const sheets = [];
-  for (let k = 1; k <= N / 4; k++) {
-    let front = [N - 2 * (k - 1), 2 * k - 1];
-    let back = [2 * k, N - 2 * k + 1];
-    if (direction === "rtl") {
-      front = [front[1], front[0]];
-      back = [back[1], back[0]];
+  let signature = 0;
+  for (let start = 0; start < N; start += per) {
+    const n = Math.min(per, N - start); // この冊のページ数(4 の倍数)
+    signature++;
+    for (let k = 1; k <= n / 4; k++) {
+      let front = [start + n - 2 * (k - 1), start + 2 * k - 1];
+      let back = [start + 2 * k, start + n - 2 * k + 1];
+      if (direction === "rtl") {
+        front = [front[1], front[0]];
+        back = [back[1], back[0]];
+      }
+      sheets.push({ sheet: sheets.length + 1, front, back, signature, sheetInSignature: k });
     }
-    sheets.push({ sheet: k, front, back });
   }
   return sheets;
 }
@@ -335,7 +378,7 @@ export function estimatePaper(pageWidth, pageHeight) {
 
 /** 元のページ2枚分の大きさの用紙 */
 export function doublePaper(pageWidth, pageHeight) {
-  return { id: "double", label: "元のページ2枚分", width: pageWidth * 2, height: pageHeight, scale: 1 };
+  return { id: "double", label: t("options_165"), width: pageWidth * 2, height: pageHeight, scale: 1 };
 }
 
 /** 用紙の指定(設定値)から用紙を決める */
@@ -378,7 +421,7 @@ export function parseBlankPositions(text) {
   for (const token of s.split(/\s+/)) {
     const m = token.match(/^(\d+)(?:[x×*](\d+))?$/i);
     if (!m) {
-      return { after: [], error: `「${token}」を読み取れません(例: 5, 12 / 5x2 は5ページ目の後ろに2枚)`, truncated: false };
+      return { after: [], error: t("bookbindin_096", token), truncated: false };
     }
     const count = m[2] ? Number(m[2]) : 1;
     if (count > 3) {
