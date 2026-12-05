@@ -15851,6 +15851,27 @@ class PDFThumbnailViewer {
       this.#pageNumberToRemove = NaN;
     }
   }
+  // ---- seihon-viewer patch (0.22.0) ここから ---------------------------------
+  // 並びをまとめて置き換え、サムネイル・本文を並べ替えと同じ経路で更新する(製本ビューアの「元に戻す」から使う)。
+  // PDF.js を更新したら、この関数と pdf.mjs の PagesMapper.seihonSetOrder を入れ直すこと。
+  seihonSetOrder(order) {
+    const pagesMapper = this.#pagesMapper;
+    const currentPageNumber = this._currentPageNumber;
+    if (!pagesMapper?.seihonSetOrder?.(order)) {
+      return false;
+    }
+    this._thumbnails[currentPageNumber - 1]?.toggleCurrent(false);
+    this._currentPageNumber = -1;
+    this.#updateCurrentPage(this.#updateThumbnails(currentPageNumber));
+    this.#thumbnailsPositions = null;
+    this.eventBus.dispatch("pagesedited", {
+      source: this,
+      pagesMapper,
+      type: "move"
+    });
+    return true;
+  }
+  // ---- seihon-viewer patch ここまで ------------------------------------------
   #clearSelection() {
     for (const pageNumber of this.#selectedPages) {
       this._thumbnails[pageNumber - 1].toggleSelected(false);

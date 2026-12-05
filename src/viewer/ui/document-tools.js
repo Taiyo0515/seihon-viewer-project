@@ -20,7 +20,8 @@ export function runDocumentTool(id) {
   const help = { ocr: t("doc_help_ocr"), protect: t("doc_help_protect"), unlock: t("doc_help_unlock"), repair: t("doc_help_repair") }[id];
   const kit = toolDialog({ title: tool.title, help });
   // パスワードは開いている PDF からは使えない(画面上の文書は解除済みのことがあるため、元のファイルを選ぶ)
-  const intake = fileIntake(kit, { multiple: id !== "unlock" && id !== "protect", current: id === "ocr" || id === "repair", pageCount: id !== "unlock" });
+  // 0.22.3: 修復は壊れた PDF を受け付けるのが目的なので、足したときにページ数を数えない(数えられないファイルをはじいていた)
+  const intake = fileIntake(kit, { multiple: id !== "unlock" && id !== "protect", current: id === "ocr" || id === "repair", pageCount: id !== "unlock" && id !== "repair" });
   const defs = {
     ocr: [
       { key: "lang", label: t("doc_ocr_lang"), type: "select", choices: [["jpn+eng", t("doc_ocr_lang_ja")], ["eng", t("doc_ocr_lang_en")]] },
@@ -48,6 +49,7 @@ export function runDocumentTool(id) {
     }
     const outputs = [];
     let warned = false;
+    let rebuiltPages = 0;
     for (const [index, entry] of intake.entries.entries()) {
       signal.throwIfAborted();
       const prefix = intake.entries.length > 1 ? `${index + 1}/${intake.entries.length} ` : "";
@@ -60,11 +62,12 @@ export function runDocumentTool(id) {
           owner: v.owner, restrict: id === "protect" ? { print: v.print, modify: v.modify, extract: v.extract } : null,
         });
       warned ||= !!output.warning;
+      if (output.rebuilt) { rebuiltPages += output.pages; }
       const suffix = { ocr: "OCR", protect: t("documentto_014"), unlock: t("documentto_015"), repair: t("documentto_016") }[id];
       outputs.push({ blob: output.blob, fileName: outputName(entry.name, suffix, textOnly ? "txt" : "pdf") });
     }
     const result = await bundle(outputs, outputName(intake.entries[0].name, tool.title, "zip"));
-    return { ...result, message: `${result.fileName}（${formatBytes(result.blob.size)}）` + (warned ? " " + t("documentto_018") : "") };
+    return { ...result, message: `${result.fileName}（${formatBytes(result.blob.size)}）` + (warned ? " " + t("documentto_018") : "") + (rebuiltPages ? ` ${t("doc_rebuilt")} (${t("kit_pages", rebuiltPages)})` : "") };
   };
   kit.open();
 }

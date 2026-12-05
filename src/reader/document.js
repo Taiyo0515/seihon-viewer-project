@@ -2,7 +2,7 @@ import { getHandoff } from "../common/handoff.js";
 import { documentFormat } from "../common/ebook-formats.js";
 import { saveBlobAs } from "../common/files.js";
 import { decodeDocument, encodeDocument, renderText, renderSvg, renderTable } from "./document-formats.mjs";
-import { connectTexLive, isTexLiveLinked, compileTex, disconnectTexLive } from "../viewer/tex-live.js";
+import { connectTexLive, isTexLiveLinked, compileTex, disconnectTexLive, TEX_ENABLED } from "../viewer/tex-live.js";
 import { showCompiledPdf } from "./tex-preview.js";
 import { t } from "../common/i18n.js";
 
@@ -163,6 +163,8 @@ async function init() {
   if (!item?.blob) throw new Error(t("document_025"));
   name = item.name; format = documentFormat(name);
   if (!format) throw new Error(t("document_026"));
+  // 0.22.0: TeX 組版連携を止めているあいだは、TeX の原稿もテキストとして表示・編集する
+  if (format === "tex" && !TEX_ENABLED) format = "txt";
   encoding = decodeDocument(new Uint8Array(await item.blob.arrayBuffer()));
   source = saved = encoding.text;
   newline = /\r\n|\r|\n/.exec(source)?.[0] || "\n";

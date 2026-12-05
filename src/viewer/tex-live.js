@@ -2,6 +2,11 @@ import { t } from "../common/i18n.js";
 const host = "com.seihon_viewer.tex";
 const permission = { permissions: ["nativeMessaging"] };
 const linkedKey = "texLiveLinked";
+/**
+ * 0.22.0: TeX 組版連携は画面から外した(表面上の廃止)。処理は残すが、このスイッチで使えなくしている。
+ * 戻すときは true にし、詳細設定の欄(options.html の sec-tex)と、文書ビューアの .tex の扱いを戻す。
+ */
+export const TEX_ENABLED = false;
 const setupHint = t("texlive_001");
 const sample = String.raw`\documentclass[uplatex]{jsarticle}
 \begin{document}
@@ -9,6 +14,9 @@ const sample = String.raw`\documentclass[uplatex]{jsarticle}
 \end{document}`;
 
 export async function isTexLiveLinked() {
+  if (!TEX_ENABLED) {
+    return false;
+  }
   const state = await chrome.storage.local.get([linkedKey, "clipboardHelperEnabled"]);
   const granted = await chrome.permissions.contains(permission);
   // Before TeX support this permission exclusively represented clipboard opt-in.
@@ -20,6 +28,7 @@ export async function isTexLiveLinked() {
 }
 
 export async function connectTexLive() {
+  if (!TEX_ENABLED) throw new Error(setupHint);
   if (!await chrome.permissions.request(permission)) throw new Error(t("texlive_002"));
   await requestPdf(sample);
   await chrome.storage.local.set({ [linkedKey]: true });

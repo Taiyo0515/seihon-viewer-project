@@ -59,7 +59,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
    * 複数ページのとき: "pdf-copy" PDF をクリップボードへ(ファイルとして) / "image-copy" 画像をクリップボードへ(ファイルとして) /
    * "pdf" PDFを保存 / "zip" 画像をまとめて ZIP で保存
    */
-  aiCopyMulti: "pdf-copy",
+  // 0.22.0: 初期値を「自動」に(補助プログラムがあれば PDF としてコピー、なければ1つの PDF として保存)。
+  // 今の利用者の保存済みの値は変えない(新しく入れた人だけ)
+  aiCopyMulti: "auto",
   /** 「画像としてコピー」で複数ページのとき: "files" 1ページ1枚の画像ファイル / "zip" ZIP にまとめる */
   copyImagesAs: "files",
   /**
@@ -70,10 +72,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   imageQuality: "original",
   /** 「指定する」のときに描く dpi(100〜1200。A4 で 300dpi = 2480×3508 ピクセル) */
   imageDpi: 300,
-  /** 廃止(0.7.0 で dpi に統一。0.6.8 に戻したときのために値だけ残す) */
-  pngMode: "longside",
-  pngLongSide: 2400,
-  pngScale: 3,
   /** コピーのショートカット(ビューア内) */
   aiCopyShortcut: "Ctrl+Shift+C",
 
@@ -97,8 +95,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
    * "page" ページを指定する(0.5。何ページ目かは製本用PDF出力の画面で、PDF ごとに選ぶ)
    */
   bindSizeRef: "mode",
-  /** 0.5: 製本用PDF出力の画面で、出力するページのプレビュー(サムネイル)を出さない */
-  bindHidePreview: true,
   /** 0.5: 「カバー・表紙・帯などのページ」の項目(並び・表示・複数選択・追加した項目。common/role-items.js) */
   bindRoleItems: DEFAULT_ROLE_ITEMS,
   /** 付属(表紙・裏表紙・帯・折り返し・しおり)の出力: "separate" 別の PDF / "append" 本体の後ろに同梱 / "none" 出力しない */
@@ -132,8 +128,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
    * 写真だけの面には掛けない(図表・写真の色を変えないため)。
    */
   bindRasterTone: "standard",
-  /** 0.9: 製本用PDF出力の画面で、読む順番のプレビュー(サムネイル)を出す */
-  bindPreviewSequence: true,
   /** 0.9: 製本用PDF出力の画面で、面付けの配置(用紙ごとの表裏)のプレビューを出す */
   bindPreviewSheets: true,
   /** 0.18: 両面印刷できないプリンター用に、表面と裏面を別の PDF にする(手で裏返して印刷する) */
@@ -150,12 +144,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   bindFit: "fit",
 
   // ---- スキャンの整え(0.3) ----
-  /**
-   * スキャンした見開き(本・ノートを開いてスキャンしたもの)を開いたとき:
-   * 現在は手動のみ。旧auto/askも読み込み時にoffへ統一する。
-   * PDFごとの整え方や検査結果は保持するが、開いただけでは適用しない。
-   */
-  scanArrange: "off",
   /** 分けるときに、スキャンで入った余分なふち(余白・影・本の縁・ごみ)を除いて、ページの大きさをそろえる(「補正」のチェックの初期値) */
   scanTrim: true,
   /**
@@ -189,13 +177,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   /** 速度ログ(画面右下の計測表示とログの保存) */
   perfLog: false,
 
-  // ---- 普段の画面のボタン(0.9.3) ----
-  /**
-   * 普段の画面に「印刷」「製本用PDF出力」のボタンを出す(詳細設定の分類3のカードのスイッチ)。
-   * オフのときはボタンが隠れる(印刷そのものは Ctrl+P・⋮ メニューの「Chrome標準ビューアで開いて印刷」で使える)。
-   * 0.9.3 で「初期値オフ」にした(使わない人のツールバーを減らす)。
-   */
-  printBindVisible: false,
+  // ---- 普段の画面のボタン(0.9.3。0.12 で印刷と製本の2つの設定に分けた) ----
   /** 製本用PDF出力を使う。通常の印刷とPDF保存はオフでも使える。 */
   bindingEnabled: false,
   /** ツールバーに印刷・PDF保存ボタンを表示する。メニューとCtrl+Pは常に使える。 */
@@ -225,9 +207,6 @@ export const SETTING_LABELS = Object.freeze({
   copyImagesAs: t("options_100"),
   imageQuality: t("options_104"),
   imageDpi: t("settings_007"),
-  pngMode: t("settings_008"),
-  pngLongSide: t("settings_009"),
-  pngScale: t("settings_010"),
   aiCopyShortcut: t("settings_011"),
   collectClearAfterExport: t("settings_012"),
   collectLimitMB: t("settings_013"),
@@ -236,7 +215,6 @@ export const SETTING_LABELS = Object.freeze({
   bindPaper: t("settings_014"),
   bindDuplex: t("options_168"),
   bindSizeRef: t("options_176"),
-  bindHidePreview: t("options_181"),
   bindRoleItems: t("options_201"),
   bindObiOutput: t("options_186"),
   bindUseObiFront: t("settings_015"),
@@ -250,7 +228,6 @@ export const SETTING_LABELS = Object.freeze({
   bindPrintQuality: t("settings_023"),
   bindRasterDpi: t("settings_024"),
   bindRasterTone: t("settings_025"),
-  bindPreviewSequence: t("settings_026"),
   bindPreviewSheets: t("settings_027"),
   bindManualDuplex: t("bind2_manual"),
   bindReverseBacks: t("bind2_reverse"),
@@ -258,7 +235,6 @@ export const SETTING_LABELS = Object.freeze({
   bindFoldMarks: t("bind2_fold"),
   bindGutterMm: t("bind2_gutter"),
   bindFit: t("bind2_fit_label"),
-  scanArrange: t("settings_028"),
   scanTrim: t("settings_029"),
   scanDirection: t("settings_030"),
   scanFirstPage: t("settings_031"),
@@ -268,7 +244,6 @@ export const SETTING_LABELS = Object.freeze({
   comicSplitSpreads: t("settings_033"),
   openLocalEbooks: t("settings_034"),
   perfLog: t("options_244"),
-  printBindVisible: t("settings_035"),
   bindingEnabled: t("options_145"),
   printButtonVisible: t("options_143"),
 });
@@ -283,7 +258,7 @@ const ENUMS = {
   printQuality: ["max", "auto", "standard", "high"],
   guardOriginalFile: ["keep", "delete"],
   aiCopySingle: ["clipboard-png", "file-pdf", "file-png"],
-  aiCopyMulti: ["pdf-copy", "image-copy", "pdf", "zip"],
+  aiCopyMulti: ["auto", "pdf-copy", "image-copy", "pdf", "zip"],
   copyImagesAs: ["files", "zip"],
   imageQuality: ["original", "high", "standard", "custom"],
   bindBlankPosition: ["beforeBack", "afterCover", "custom"],
@@ -300,7 +275,6 @@ const ENUMS = {
   bindUseFlapFront: ["obi", "cover", "back", "none"],
   bindUseFlapBack: ["obi", "cover", "back", "none"],
   bindUseBookmark: ["obi", "cover", "back", "none"],
-  scanArrange: ["auto", "ask", "off"],
   scanDirection: ["binding", "rtl", "ltr"],
   scanFirstPage: ["first", "last"],
   scanDeskew: ["auto", "off"],
@@ -310,8 +284,6 @@ const ENUMS = {
 /** 数値設定の範囲(範囲外は初期値に戻す) */
 const NUMBER_RANGES = {
   imageDpi: [100, 1200],
-  pngLongSide: [800, 12000],
-  pngScale: [1, 8],
   collectLimitMB: [50, 20000],
   bindRasterDpi: [50, 1200],
   bindSignatureSheets: [0, 50],
@@ -405,18 +377,10 @@ export function normalizeSettings(stored) {
     if (!("bindingEnabled" in src)) { out.bindingEnabled = src.printBindVisible; }
     if (!("printButtonVisible" in src)) { out.printButtonVisible = src.printBindVisible; }
   }
-  // 0.9: プレビューを2種(読む順・面付けの配置)に分けた。旧の「プレビューを出さない」を引き継ぐ
-  if ("bindHidePreview" in src) {
-    const show = src.bindHidePreview === false;
-    if (!("bindPreviewSequence" in src)) {
-      out.bindPreviewSequence = show;
-    }
-    if (!("bindPreviewSheets" in src)) {
-      out.bindPreviewSheets = show;
-    }
+  // 0.9: 旧の「プレビューを出さない」を、面付けの配置のプレビューの設定に引き継ぐ
+  if ("bindHidePreview" in src && !("bindPreviewSheets" in src)) {
+    out.bindPreviewSheets = src.bindHidePreview === false;
   }
-  // 0.12.2: 旧版やバックアップに自動設定が残っていても、補正は手動のみ。
-  out.scanArrange = "off";
   out.bindRoleItems = normalizeRoleItems(out.bindRoleItems);
   return out;
 }
@@ -454,6 +418,7 @@ export function migrateSettings(stored, previousVersion) {
     }
   }
   // 0.7.0: 画像にする画質を「dpi」を基本とした選び方に(元データ優先/300dpi/150dpi/指定するdpi)。
+  // 旧の設定(pngMode・pngLongSide・pngScale)は、保存されている値をここで読むだけ(0.20.2 で設定の一覧から外した)
   // 旧の選び方を、dpi に換算して引き継ぐ(倍率1 = 96dpi。長辺px は A4 の長辺 297mm = 11.69in で換算する)
   if (next.imageQuality === "max") {
     next.imageQuality = "original";
@@ -497,7 +462,16 @@ export async function loadSettings() {
 }
 
 /** 設定の一部を書き換えて保存し、保存後の設定を返す */
-export async function saveSettings(patch) {
+// 0.22.0: 続けて保存したとき、後の保存が前の保存を消さないように、同じ画面の中では1つずつ順に保存する
+// (どちらも保存前の設定を読んでから書くので、すばやく2つ変えると1つ目の変更が消えていた)
+let saveQueue = Promise.resolve();
+export function saveSettings(patch) {
+  const run = saveQueue.then(() => saveSettingsNow(patch));
+  saveQueue = run.catch(() => {});
+  return run;
+}
+
+async function saveSettingsNow(patch) {
   const current = await loadSettings();
   // 旧形式のバックアップや旧画面からの変更も、新しい二つの設定へ引き継ぐ。
   const update = { ...patch };

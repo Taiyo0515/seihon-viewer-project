@@ -6,7 +6,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
-    <title data-i18n="options_001">製本ビューア - 詳細設定</title>
+    <title data-i18n="options_001">製本ビューア - 設定</title>
     <link rel="icon" type="image/png" href="/icons/icon32.png" />
     <link rel="stylesheet" href="../common/page.css" />
     <script src="options.js" type="module"></script>
@@ -15,11 +15,18 @@
     <header class="page-header">
       <img src="/icons/icon48.png" alt="" width="32" height="32" />
       <div>
-        <h1 data-i18n="options_002">製本ビューア 詳細設定</h1>
+        <h1 data-i18n="options_002">製本ビューア 設定</h1>
         <p data-i18n="opt2_sub" class="sub">変更は自動で保存され、次に開くPDFから反映されます。</p>
       </div>
     </header>
 
+    <!-- 0.22.0: 初めての人向けに、よく使う設定だけを最初に出す(項目は options.js の EASY_SETTINGS) -->
+    <section class="card easy-home" id="easyHome" aria-labelledby="easyTitle">
+      <h2 data-i18n="opt2_easyTitle" id="easyTitle">かんたん設定</h2>
+      <p data-i18n="opt2_easyHelp" class="help">よく使う設定です。ほかの設定は、下の「細かい設定」の分類から開けます。</p>
+      <div id="easyRows"></div>
+    </section>
+    <h2 data-i18n="opt2_detailTitle" class="cat-home-title" id="catHomeTitle">細かい設定</h2>
     <nav data-i18n-attr="aria-label:opt2_home_aria" class="cat-home" id="catHome" aria-label="設定の分類">
       <a class="cat-card" href="#read">
         <span class="cat-no">1</span>
@@ -49,7 +56,7 @@
         <span class="cat-no">5</span>
         <span class="cat-text"><span data-i18n="opt2_c5_title" class="cat-title">データ・連携</span>
           <span data-i18n="opt2_c5_desc" class="cat-desc">バックアップ、外部アプリとの連携、拡張の情報</span>
-          <span data-i18n="opt2_c5_items" class="cat-items">ページ役割・バックアップ・TeX Live・この拡張について</span></span>
+          <span data-i18n="opt2_c5_items" class="cat-items">ページ役割・バックアップ・この拡張について</span></span>
       </a>
       <a class="cat-card" href="#advanced">
         <span class="cat-no">6</span>
@@ -241,7 +248,8 @@
           <div class="row">
             <div data-i18n="opt2_copyMulti" class="label">複数ページのとき</div>
             <div class="control radios">
-              <label><input type="radio" name="aiCopyMulti" value="pdf-copy" /> <span data-i18n="opt2_copyMultiPdfCopy">PDFとしてコピー(1つのPDFをファイルとして)</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="aiCopyMulti" value="auto" /> <span data-i18n="opt2_copyMultiAuto">自動(補助プログラムがあればPDFとしてコピー、なければ1つのPDFとして保存)</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
+              <label><input type="radio" name="aiCopyMulti" value="pdf-copy" /> <span data-i18n="opt2_copyMultiPdfCopy">PDFとしてコピー(1つのPDFをファイルとして)</span></label>
               <label><input type="radio" name="aiCopyMulti" value="image-copy" /> <span data-i18n="opt2_copyMultiImgCopy">画像としてコピー(ページごとの画像をファイルとして)</span></label>
               <label><input type="radio" name="aiCopyMulti" value="pdf" /> <span data-i18n="opt2_copyMultiPdf">1つのPDFとして保存</span></label>
               <label><input type="radio" name="aiCopyMulti" value="zip" /> <span data-i18n="opt2_copyMultiZip">画像をZIPで保存</span></label>
@@ -344,12 +352,6 @@
           <h3 data-i18n="wH_scan" id="sec-scan">スキャンの整え</h3>
           <p data-i18n="opt2_scanHelp" class="help">補正は手動です。PDFを開いても自動では行いません。⋮メニューの「スキャンを整える…」で、プレビューを確認して適用します。</p>
           <div class="row">
-            <div data-i18n="opt2_scanStart" class="label">補正の開始</div>
-            <div class="control radios">
-              <label><input type="radio" name="scanArrange" value="off" /> <span data-i18n="options_070">手動のみ</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
-            </div>
-          </div>
-          <div class="row">
             <div data-i18n="opt2_scanTrim" class="label">余白</div>
             <div class="control">
               <label class="check"><input type="checkbox" id="scanTrim" /> <span data-i18n="opt2_scanTrimCheck">スキャンの余分なふち(余白・影・ごみ)を除く</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
@@ -383,7 +385,7 @@
           <div class="row">
             <div data-i18n="opt2_scanChoices" class="label">覚えた整え方</div>
             <div class="control">
-              <p data-i18n="opt2_scanChoicesHelp" class="help">PDFごとの整え方を覚えて、次に開いたときも同じにします。</p>
+              <p data-i18n="opt2_scanChoicesHelp" class="help">PDFごとに選んだ整え方を覚えて、次に「スキャンを整える…」を開いたときの初めの選択にします(開いただけでは整えません)。</p>
               <p class="status" id="scanChoicesStatus"></p>
               <button data-i18n="options_087" type="button" class="btn" id="clearScanChoices">記憶した整え方を削除</button>
             </div>
@@ -400,7 +402,7 @@
           <nav data-i18n-attr="aria-label:opt2_c4_aria" class="subnav" aria-label="印刷・製本の項目">
             <a data-i18n="opt2_features" href="#sec-output-features">使う機能</a>
             <a data-i18n="options_139" href="#sec-print">印刷の画質</a>
-            <a data-i18n="hBookletExport" href="#sec-bind" data-binding-settings>製本用PDF出力</a>
+            <a data-i18n="hBookletExport" href="#sec-bind" data-binding-settings>製本PDF</a>
             <a data-i18n="options_140" href="#sec-bindfiles" data-binding-settings>付属・ファイル名</a>
           </nav>
         </div>
@@ -408,14 +410,14 @@
         <section class="card" aria-labelledby="sec-output-features">
           <h3 data-i18n="opt2_features" id="sec-output-features">使う機能</h3>
           <div class="row">
-            <div data-i18n="opt2_printSave" class="label">印刷・PDF保存</div>
+            <div data-i18n="opt2_printSave" class="label">印刷</div>
             <div class="control">
               <label class="check"><input type="checkbox" id="printButtonVisible" /> <span data-i18n="opt2_printButton">ツールバーに印刷ボタンを表示する</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
               <p data-i18n="opt2_printButtonHelp" class="help">非表示でも、メニューとCtrl+Pから使えます。</p>
             </div>
           </div>
           <div class="row">
-            <div data-i18n="hBookletExport" class="label">製本用PDF出力</div>
+            <div data-i18n="hBookletExport" class="label">製本PDF</div>
             <div class="control">
               <label class="check"><input type="checkbox" id="bindingEnabled" /> <span data-i18n="options_145">製本機能を使う</span></label>
               <p data-i18n="opt2_bindingEnabledHelp" class="help">オンにすると、製本の設定が表示されます。オフにしても、これまでの設定は残ります。</p>
@@ -438,8 +440,8 @@
         </section>
 
         <section class="card" aria-labelledby="sec-bind" data-binding-settings>
-          <h3 data-i18n="hBookletExport" id="sec-bind">製本用PDF出力</h3>
-          <p data-i18n="opt2_bindIntro" class="help">製本用PDF出力の画面を開いたときの初期値です。画面で、その回だけ変えられます。</p>
+          <h3 data-i18n="hBookletExport" id="sec-bind">製本PDF</h3>
+          <p data-i18n="opt2_bindIntro" class="help">製本PDFの画面を開いたときの初期値です。画面で、その回だけ変えられます。</p>
           <div class="row">
             <div data-i18n="options_153" class="label">面付け</div>
             <div class="control">
@@ -466,7 +468,7 @@
             </div>
           </div>
           <div class="row">
-            <div data-i18n="options_168" class="label">両面の綴じ方向</div>
+            <div data-i18n="options_168" class="label">裏面の向き</div>
             <div class="control radios">
               <label><input type="radio" name="bindDuplex" value="short" /> <span data-i18n="opt2_duplexShort">短辺とじ(横向きの用紙向け)</span><span data-i18n="options_015" class="default-mark">初期値</span></label>
               <label><input type="radio" name="bindDuplex" value="long" /> <span data-i18n="opt2_duplexLong">長辺とじ(裏面を上下逆に作る。プリンターが長辺とじだけのとき)</span></label>
@@ -585,7 +587,7 @@
           <p data-i18n="opt2_c5_desc" class="cat-desc">バックアップ、外部アプリとの連携、拡張の情報</p>
           <nav data-i18n-attr="aria-label:opt2_c5_aria" class="subnav" aria-label="データ・連携の項目">
             <a data-i18n="opt2_data" href="#sec-data">データ管理</a>
-            <a data-i18n="options_238" href="#sec-tex">TeX Live連携</a>
+            <a data-i18n="options_238" href="#sec-tex" hidden>TeX Live連携</a>
             <a data-i18n="options_257" href="#sec-about">この拡張について</a>
           </nav>
         </div>
@@ -609,7 +611,7 @@
           <div class="row">
             <div data-i18n="opt2_backup" class="label" id="sec-backup">バックアップ</div>
             <div class="control">
-              <label class="check"><input type="checkbox" id="backupIncludeSettings" checked /> <span data-i18n="opt2_backupSettings">詳細設定(このページの全項目)</span></label>
+              <label class="check"><input type="checkbox" id="backupIncludeSettings" checked /> <span data-i18n="opt2_backupSettings">設定(このページの全項目)と、電子書籍の表示・読んだ位置・スキャンの覚えた整え方・変換の前回の選択</span></label>
               <label class="check"><input type="checkbox" id="backupIncludeRoles" checked /> <span><span data-i18n="options_228">ページ役割(</span><span id="backupRolesCount">0</span> <span data-i18n="options_229">件の PDF)</span></span></label>
               <p class="buttons"><button data-i18n="opt2_backupExport" type="button" class="btn primary" id="backupExport">ファイルに保存…</button></p>
               <p data-i18n-html="opt2_backupHelp" class="help">JSONファイル(<code>製本ビューアの設定_日時.json</code>)を、ダウンロード先に保存します。収集したページ、元のPDF、速度ログは含みません。</p>
@@ -625,7 +627,7 @@
               <div id="backupPreview" class="backup-preview" hidden>
                 <p class="backup-preview-title" id="backupPreviewTitle"></p>
                 <ul class="backup-preview-list" id="backupPreviewList"></ul>
-                <label class="check"><input type="checkbox" id="importSettings" /> <span data-i18n="opt2_importSettings">詳細設定を読み込む(ある項目を置き換える)</span></label>
+                <label class="check"><input type="checkbox" id="importSettings" /> <span data-i18n="opt2_importSettings">設定を読み込む(ある項目を置き換える)</span></label>
                 <label class="check"><input type="checkbox" id="importRoles" /> <span data-i18n="opt2_importRoles">ページ役割を読み込む(同じPDFは置き換え、ほかは残す)</span></label>
                 <p class="buttons">
                   <button data-i18n="options_236" type="button" class="btn primary" id="backupImportApply">読み込む</button>
@@ -638,7 +640,7 @@
           </div>
         </section>
 
-        <section class="card" aria-labelledby="sec-tex">
+        <section class="card" aria-labelledby="sec-tex" hidden>
           <h3 data-i18n="options_238" id="sec-tex">TeX Live連携</h3>
           <p data-i18n="opt2_texHelp" class="help">WindowsでTeX原稿を組版できます。初回に連携アプリを登録してください。</p>
           <p class="buttons"><a data-i18n="options_240" class="btn" href="../helper/tex-windows/README.txt" target="_blank">連携手順</a>
@@ -661,6 +663,7 @@
             <a data-i18n="options_268" class="btn" href="../THIRD_PARTY_NOTICES.txt" target="_blank">ライセンス表記</a>
             <button data-i18n="options_269" type="button" class="btn danger" id="resetAll">すべて初期値に戻す</button>
           </p>
+          <p data-i18n="opt2_resetHelp" class="help">「すべて初期値に戻す」で戻るのは、このページの項目だけです。ページ役割・ページ収集・電子書籍の表示・覚えた整え方は消えません。</p>
         </section>
       </div>
 

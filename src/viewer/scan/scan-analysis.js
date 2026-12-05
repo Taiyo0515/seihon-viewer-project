@@ -123,7 +123,7 @@ function medianDarker(gray, W, x, k, y0, y1, hist) {
  *   x: ノドの位置(画素) / score: 濃さ(灰色の段階) / ok: ノドとみなせるか
  *   band: ノドの線・影として除く幅の半分(画素)
  */
-export function findGutter(img, { from = 0.3, to = 0.7 } = {}) {
+export function findGutter(img, { from = 0.3, to = 0.7, skewDeg = 0 } = {}) {
   const { gray, width: W, height: H } = img;
   const ks = [...new Set([0.7, 1.4, 2.7, 5.4].map(mm => Math.max(1, Math.round(mmToPx(img, mm)))))];
   const kMax = ks[ks.length - 1];
@@ -138,9 +138,13 @@ export function findGutter(img, { from = 0.3, to = 0.7 } = {}) {
   let bestX = -1;
   let bestScore = -Infinity;
   let bestK = ks[0];
+  const perX = new Float32Array(W).fill(-Infinity);
   for (let x = lo; x <= hi; x++) {
     for (const k of ks) {
       const s = medianDarker(gray, W, x, k, y0, y1, hist);
+      if (s > perX[x]) {
+        perX[x] = s;
+      }
       if (s > bestScore) {
         bestScore = s;
         bestX = x;
@@ -150,6 +154,15 @@ export function findGutter(img, { from = 0.3, to = 0.7 } = {}) {
   }
   if (bestX < 0) {
     return null;
+  }
+  // 0.21.0: ノドから離れた所(15mm より外)で、いちばん濃い線の濃さ。ノドの線・影はひとつだけなので、
+  // 同じくらい濃い線がほかにもあれば(縦長の本文を回したときの文字の行・表の罫線など)、ノドとは言い切れない
+  const away = Math.round(mmToPx(img, 15));
+  let second = 0;
+  for (let x = lo; x <= hi; x++) {
+    if (Math.abs(x - bestX) > away && perX[x] > second) {
+      second = perX[x];
+    }
   }
   // 上と下で同じ位置にあるか(まっすぐな縦の線か)
   const around = Math.round(mmToPx(img, 10));
@@ -169,16 +182,52 @@ export function findGutter(img, { from = 0.3, to = 0.7 } = {}) {
   };
   const top = posIn(0.08, 0.36);
   const bottom = posIn(0.64, 0.92);
-  const ok = bestScore >= 8 && Math.abs(top - bottom) <= Math.max(2, mmToPx(img, 1.4));
+  // 0.21.0: ページが傾いているとき(skewDeg)は、ノドの線も同じだけ傾くので、その分の上下のずれを許す
+  const sep = H * 0.56;
+  const tilt = Math.abs(skewDeg) > 0.3 ? sep * Math.tan(((Math.abs(skewDeg) + 0.5) * Math.PI) / 180) : 0;
+  const ok = bestScore >= 8 && Math.abs(top - bottom) <= Math.max(2, mmToPx(img, 1.4), tilt);
   return {
     x: bestX,
     score: bestScore,
+    second,
     k: bestK,
     top,
     bottom,
     ok,
     band: Math.round(bestK + mmToPx(img, 1)),
   };
+}
+
+/**
+ * 0.21.0: 縦の位置 x が、ページの本文を横切っているか(本文の上を通る線は、ノドや折り目ではない)。
+ * 上下の端を除いた高さで、x のまわりの列を上から下へたどり、白から濃い所へ変わる回数(文字の行の数)を数える。
+ * ノドの影はなめらかなので、変わる回数はほとんど無い。
+ */
+export function crossesText(img, x, { minRuns = 8 } = {}) {
+  const { gray, width: W, height: H } = img;
+  const y0 = Math.floor(H * 0.12);
+  const y1 = Math.floor(H * 0.88);
+  const d = Math.max(1, Math.round(mmToPx(img, 1)));
+  let fewest = Infinity;
+  for (const cx of [x - d, x, x + d]) {
+    const c = Math.round(cx);
+    if (c < 0 || c >= W) {
+      continue;
+    }
+    let runs = 0;
+    let inInk = false;
+    for (let y = y0; y < y1; y++) {
+      const v = gray[y * W + c];
+      if (!inInk && v < INK_LEVEL - 60) {
+        runs++;
+        inInk = true;
+      } else if (inInk && v > INK_LEVEL - 20) {
+        inInk = false;
+      }
+    }
+    fewest = Math.min(fewest, runs);
+  }
+  return fewest !== Infinity && fewest >= minRuns;
 }
 
 /**
@@ -378,10 +427,11 @@ export function findEdgeShadow(img, { from = 0.35, to = 0.65 } = {}) {
  * 真ん中あたりの、何も書かれていない縦の帯を探す。
  * @returns {{from:number, to:number, x:number}|null} x: 分ける位置(帯が真ん中を含めば真ん中)
  */
-export function findCenterGap(img, { from = 0.35, to = 0.65, minMm = 2 } = {}) {
+export function findCenterGap(img, { from = 0.35, to = 0.65, minMm = 2, yRange = null } = {}) {
   const { gray, width: W, height: H } = img;
-  const y0 = Math.floor(H * 0.05);
-  const y1 = Math.floor(H * 0.95);
+  // yRange: 調べる行の範囲(0.21.0: 暗いふちの中に紙が写っているときは、紙の範囲だけ)
+  const y0 = yRange ? yRange[0] : Math.floor(H * 0.05);
+  const y1 = yRange ? yRange[1] : Math.floor(H * 0.95);
   const rows = y1 - y0;
   const limit = Math.max(1, Math.floor(rows * 0.003));
   const lo = Math.floor(W * from);
@@ -1290,18 +1340,29 @@ export function rotateGray(gray, W, H, phiDeg) {
  * @returns {{width:number, height:number, pxPerMm:number, landscape:boolean, gutter:object|null, gap:object|null,
  *   split:null, shadow?:object}} shadow: findEdgeShadow() の結果(横長のときだけ)
  */
-export function analyzeScan(img) {
+export function analyzeScan(img, { skewDeg = 0 } = {}) {
   const { width: W, height: H } = img;
   const landscape = W >= H * 1.15;
   const result = { width: W, height: H, pxPerMm: img.pxPerMm, landscape, gutter: null, gap: null, split: null };
   if (!landscape) {
     return result;
   }
-  result.gutter = findGutter(img);
-  result.gap = findCenterGap(img);
+  result.gutter = findGutter(img, { skewDeg });
+  // 0.21.0: 暗いふち(台・ふた)の中に紙が写っているときは、紙の範囲の行だけで何も無い帯を探す
+  // (上下のふちを中身と数えると、どの列も空いていないことになり、帯が見つからなかった)
+  const paper = findDarkBorderBox(img);
+  const pad = Math.round(mmToPx(img, 3));
+  const yRange = paper && paper[3] - paper[1] - 2 * pad > H * 0.3 ? [paper[1] + pad, paper[3] - pad] : null;
+  result.gap = findCenterGap(img, yRange ? { yRange } : {});
   // 0.5: 上の端・下の端のノドの影。見つかれば、ノドの位置はこちらを使う
   // (ノドの影が端にしか無いスキャンや、太い罫線をノドと間違えたとき。罫線とノドが近ければ、線の位置のまま)
   const shadow = findEdgeShadow(img);
+  // 0.21.0: 上下の端の「影」の位置が本文を横切っているなら、影ではない(表紙の上の端の表・見出しの帯などを
+  // 影と間違えて、表紙の紙だけ真ん中から外れた所で分けていた)
+  if (shadow?.ok && crossesText(img, shadow.x)) {
+    shadow.ok = false;
+    shadow.rejected = "text";
+  }
   result.shadow = shadow;
   if (shadow?.ok) {
     const g = result.gutter;
@@ -1466,8 +1527,13 @@ function analyzeTurned(img, force = false) {
     return null;
   }
   const cwScan = analyzeFull(cw, { turn: false });
-  // ノドがはっきりしているか(罫線の枠・太い線を、ノドと間違えない。本物のノドの影・線は、この値が 100 前後以上になる)
-  const strong = !!cwScan.gutter?.ok && cwScan.gutter.score >= TURN_MIN_GUTTER_SCORE;
+  // ノドがはっきりしているか(罫線の枠・太い線を、ノドと間違えない。本物のノドの影・線は、この値が 100 前後以上になる)。
+  // 0.21.0: ふつうの縦長の本文のページを回すと、文字の行が縦の濃い線に見え、ノドと同じくらい濃くなる(200 前後)。
+  // ノドはひとつだけなので、離れた所に同じくらい濃い線(行)がいくつもあるときは、ノドとみなさない。
+  // また、ノドの線は本文を横切らない
+  const g = cwScan.gutter;
+  const strong =
+    !!g?.ok && g.score >= TURN_MIN_GUTTER_SCORE && !(g.by !== "shadow" && g.second >= g.score * 0.6) && !crossesText(cw, g.x);
   if (!force && !strong) {
     return null;
   }
@@ -1516,12 +1582,13 @@ function halfSkews(img, scan) {
  */
 export function analyzeFull(img, { turn = true } = {}) {
   const skew = findSkew(img);
-  const scan = analyzeScan(img);
+  const scan = analyzeScan(img, { skewDeg: isSkewed(skew) ? skew.angle : 0 });
   scan.skew = skew;
+  // 0.6.5: 分けないページの余白の範囲(写真など。整えるときに使う)。
+  // 0.21.0: 紙の真ん中を分ける位置の候補にするので、候補より先に調べる
+  scan.single = analyzeSingle(img);
   scan.candidates = candidateHalves(img, scan);
   scan.halfSkew = halfSkews(img, scan);
-  // 0.6.5: 分けないページの余白の範囲(写真など。整えるときに使う)
-  scan.single = analyzeSingle(img);
   if (turn && !scan.landscape) {
     // 縦長のページ: 見開きを横に置いてスキャンしたものかも(回してノドが見つかれば、そうだとみなす。
     // turn が "force" のときは、ノドが見つからなくても、横に置いた見開きとして調べる)
@@ -1534,9 +1601,9 @@ export function analyzeFull(img, { turn = true } = {}) {
     const straight = { ...img, gray: rotateGray(img.gray, img.width, img.height, skew.angle) };
     const d = analyzeScan(straight);
     d.skew = skew;
-    d.candidates = candidateHalves(straight, d);
-    // 0.6.5: 分けないページの余白の範囲も、まっすぐにした画像で調べなおす
+    // 0.6.5: 分けないページの余白の範囲も、まっすぐにした画像で調べなおす(0.21.0: 候補より先に)
     d.single = analyzeSingle(straight);
+    d.candidates = candidateHalves(straight, d);
     scan.deskewed = d;
   }
   return scan;
@@ -1610,7 +1677,14 @@ function median(values) {
  * @returns {Array<{x:number, band:number}|null>} 分けないページは null
  */
 export function chooseSplits(scans, kind) {
-  const gapCenter = median(scans.filter(s => s?.landscape && s.gap).map(s => (s.gap.from + s.gap.to) / 2 / s.width));
+  // 0.20.3: 帯が真ん中から外れているかは、帯で分けるときの位置(gap.x: 帯が真ん中を含めば真ん中)で見る。
+  // 帯の両端の中点で見ていたときは、探す範囲(幅の 35〜65%)で帯が途中で切れたり、左右のページで余白の幅が
+  // 違ったりするだけで中点がずれ、どの紙も真ん中が空いているのに「外れている」と判じていた。そのうえで、
+  // 折り目の上に印(黒い四角など)のある紙だけ、印の横の帯で分けてしまい、表紙が細く切れていた
+  // 0.21.0: 紙ごとの折り目の見当。暗いふちの中に紙全体が写っていれば紙の真ん中(台にずらして置いた紙でも分かる)、
+  // そうでなければ何も無い帯で分ける位置。文書全体の中央値が真ん中なら、どの紙も真ん中で分ける(1枚だけ外れた紙に引きずられない)
+  const guess = s => paperMidX(s) ?? s.gap?.x ?? null;
+  const gapCenter = median(scans.filter(s => s?.landscape && guess(s) !== null).map(s => guess(s) / s.width));
   const centered = gapCenter === null || Math.abs(gapCenter - 0.5) <= 0.02;
   return scans.map(s => {
     if (!s || !s.landscape) {
@@ -1621,15 +1695,37 @@ export function chooseSplits(scans, kind) {
         return { x: s.gutter.x, band: s.gutter.band, by: "gutter" };
       }
       // ノドが見つからないページ: 真ん中あたりの何も無い帯があれば、そこで分ける(無ければ分けない。
-      // 横に置いた見開きと決まった文書(forced)のページは、真ん中で分ける)
-      return s.gap ? { x: s.gap.x, band: 0, by: "gap" } : s.forced ? { x: s.width / 2, band: 0, by: "center" } : null;
+      // 横に置いた見開きと決まった文書(forced)のページは、真ん中で分ける)。
+      // 0.21.0: 文書全体では真ん中で分かれているのに、この紙だけ帯が真ん中から外れている(折り目の上の印などで
+      // 真ん中の帯が途切れた)ときは、真ん中で分ける
+      if (s.gap) {
+        return centered ? { x: s.width / 2, band: 0, by: "center" } : { x: s.gap.x, band: 0, by: "gap" };
+      }
+      return s.forced ? { x: s.width / 2, band: 0, by: "center" } : null;
     }
-    // 平らな紙: ふつうは紙の真ん中が折り目。何も無い帯がどのページでも真ん中から外れているときだけ、帯の中で分ける
-    if (centered || !s.gap) {
+    // 平らな紙: ふつうは紙の真ん中が折り目。どの紙でも真ん中から外れているときだけ、紙ごとの見当で分ける
+    const g = guess(s);
+    if (centered || g === null) {
       return { x: s.width / 2, band: 0, by: "center" };
     }
-    return { x: s.gap.x, band: 0, by: "gap" };
+    return { x: g, band: 0, by: paperMidX(s) !== null ? "paper" : "gap" };
   });
+}
+
+/**
+ * 0.21.0: 暗いふち(スキャナーのふた・台)の中に紙全体が写っているときの、紙の横の真ん中(画素)。
+ * 冊子の紙は真ん中が折り目なので、紙を台にずらして置いても折り目が分かる。紙の左右の端が写っていなければ null。
+ */
+export function paperMidX(s) {
+  const p = s?.single?.paper;
+  if (!p) {
+    return null;
+  }
+  const edge = Math.max(2, (s.pxPerMm || 4) * 1);
+  if (p[2] - p[0] < s.width * 0.5 || p[3] - p[1] < s.height * 0.6 || p[0] <= edge || p[2] >= s.width - edge) {
+    return null;
+  }
+  return Math.round((p[0] + p[2]) / 2);
 }
 
 /**
@@ -1653,6 +1749,11 @@ export function candidateHalves(img, scan) {
   }
   if (scan.gap) {
     add(scan.gap.x, 0, "gap");
+  }
+  // 0.21.0: 紙全体が写っているときの紙の真ん中(冊子の紙を台にずらして置いたとき)
+  const mid = paperMidX(scan);
+  if (mid !== null) {
+    add(mid, 0, "paper");
   }
   add(img.width / 2, 0, "center");
   return out;
@@ -1933,6 +2034,147 @@ function analyzeSingle(img) {
   };
 }
 
+/** 明るさの度数分布の p 分位(0〜1) */
+function histPercentile(hist, n, p) {
+  let acc = 0;
+  const want = n * p;
+  for (let v = 0; v < 256; v++) {
+    acc += hist[v];
+    if (acc >= want) {
+      return v;
+    }
+  }
+  return 255;
+}
+
+/**
+ * 0.21.0: 紙のまわりの暗いふち(スキャナーのふた・台・机)を除いた、紙の範囲。
+ * 画像の縁から、暗い画素をたどってつながっている所を背景とする(縁に接する暗い成分を除く Leptonica の考え方、
+ * 縁から内側へ向かって明るさの変わり目を探す unpaper の考え方)。背景の明るさを決め打ちしないので、
+ * 紙が画像の大半を占めても使える。文字は紙の白い余白で縁から隔てられているので、背景にはならない。
+ * @returns {number[]|null} [x0, y0, x1, y1]。縁が暗くない(紙がいっぱい・白い背景)ときは null
+ */
+function findDarkBorderBox(img) {
+  const { gray, width: W, height: H } = img;
+  if (W < 40 || H < 40) {
+    return null;
+  }
+  // 紙の明るさ: 真ん中の範囲の明るい方
+  const inner = new Int32Array(256);
+  let nInner = 0;
+  for (let y = Math.floor(H * 0.25); y < Math.ceil(H * 0.75); y += 2) {
+    for (let x = Math.floor(W * 0.25); x < Math.ceil(W * 0.75); x += 2) {
+      inner[gray[y * W + x]]++;
+      nInner++;
+    }
+  }
+  const paper = histPercentile(inner, nInner, 0.9);
+  // 縁の明るさ: 外側の細い輪の中央値
+  const ring = new Int32Array(256);
+  let nRing = 0;
+  const r = Math.max(2, Math.round(Math.min(W, H) * 0.01));
+  for (let y = 0; y < H; y++) {
+    const edgeRow = y < r || y >= H - r;
+    for (let x = 0; x < W; x += edgeRow ? 1 : W - 1) {
+      ring[gray[y * W + x]]++;
+      nRing++;
+    }
+  }
+  const border = histPercentile(ring, nRing, 0.5);
+  if (paper - border < 60) {
+    return null; // 縁が紙と同じくらい明るい(暗いふちが無い)
+  }
+  const level = Math.round((paper + border) / 2);
+  // 縁から、暗い画素をたどる(4方向)
+  const mark = new Uint8Array(W * H);
+  const queue = new Int32Array(W * H);
+  let qh = 0;
+  let qt = 0;
+  const push = i => {
+    if (!mark[i] && gray[i] < level) {
+      mark[i] = 1;
+      queue[qt++] = i;
+    }
+  };
+  // 外側の数画素の輪から始める(いちばん外の1画素が明るい線のこともあるので)
+  for (let d = 0; d < 3; d++) {
+    for (let x = 0; x < W; x++) {
+      push(d * W + x);
+      push((H - 1 - d) * W + x);
+    }
+    for (let y = 0; y < H; y++) {
+      push(y * W + d);
+      push(y * W + W - 1 - d);
+    }
+  }
+  while (qh < qt) {
+    const i = queue[qh++];
+    const x = i % W;
+    if (x > 0) {
+      push(i - 1);
+    }
+    if (x < W - 1) {
+      push(i + 1);
+    }
+    if (i >= W) {
+      push(i - W);
+    }
+    if (i < W * (H - 1)) {
+      push(i + W);
+    }
+  }
+  // 各辺: 外から内へ、行(列)の中で背景の割合がしきい値を下回る最初の位置。
+  // 一度目は大まかに(半分)、二度目は大まかな範囲の中だけで細かく(ほぼ 0)決める
+  const edges = (bx0, by0, bx1, by1, frac) => {
+    const colBg = x => {
+      let n = 0;
+      for (let y = by0; y < by1; y++) {
+        n += mark[y * W + x];
+      }
+      return n / Math.max(1, by1 - by0);
+    };
+    const rowBg = y => {
+      let n = 0;
+      for (let x = bx0; x < bx1; x++) {
+        n += mark[y * W + x];
+      }
+      return n / Math.max(1, bx1 - bx0);
+    };
+    // 外から内へ、背景の割合がしきい値を下回る線が run 本続く最初の位置(画像の端の1〜2画素の明るい線
+    // ― 画像を読むときの端数の行など ― で止まらないように)
+    const run = Math.max(3, Math.round(mmToPx(img, 1)));
+    const firstClear = (from, to, step, bgAt) => {
+      let streak = 0;
+      for (let i = from; step > 0 ? i < to : i > to; i += step) {
+        if (bgAt(i) < frac) {
+          streak++;
+          if (streak >= run) {
+            return i - step * (run - 1);
+          }
+        } else {
+          streak = 0;
+        }
+      }
+      return from;
+    };
+    const x0 = firstClear(0, W, 1, colBg);
+    const x1 = firstClear(W - 1, x0, -1, colBg) + 1;
+    const y0 = firstClear(0, H, 1, rowBg);
+    const y1 = firstClear(H - 1, y0, -1, rowBg) + 1;
+    return [x0, y0, x1, y1];
+  };
+  let box = edges(0, 0, W, H, 0.5);
+  box = edges(box[0], box[1], box[2], box[3], 0.02);
+  const [x0, y0, x1, y1] = box;
+  if (x1 - x0 < W * 0.2 || y1 - y0 < H * 0.2) {
+    return null; // 小さすぎる(縁から暗い所が中まで続いている写真など)
+  }
+  if (x0 <= 1 && y0 <= 1 && x1 >= W - 1 && y1 >= H - 1) {
+    return null;
+  }
+  return box;
+}
+
 /**
  * 白っぽい背景の上に写った紙(はがき・カードなど)の範囲を探す(0.6.5)。
  * 背景の明るさ(いちばん多い明るさ)から、
@@ -1947,6 +2189,12 @@ function findPaperBox(img) {
   const { gray, width: W, height: H } = img;
   if (W <= 4 || H <= 4) {
     return null;
+  }
+  // 0.21.0: 紙のまわりが暗い(スキャナーのふた・台・机)ときは、画像の縁につながった暗い所を背景とみなす。
+  // 「いちばん多い明るさ=背景」では、紙が画像の大半を占めると紙を背景と取り違えて、ふちを切れなかった
+  const dark = findDarkBorderBox(img);
+  if (dark) {
+    return dark;
   }
   const px = mm => Math.max(1, Math.round(mm * img.pxPerMm));
   // 背景の明るさ(いちばん多い明るさ)と、その割合

@@ -49,13 +49,26 @@ export class OutputDialog {
   }
 
   updateFeatureVisibility() {
-    this.dialog.querySelector("[data-bind]").hidden = !this.getSettings().bindingEnabled;
+    this.dialog.querySelector("[data-bind]").hidden = !this.getSettings().bindingEnabled || this.mode === "save";
   }
 
   clearPrepared() { this.prepared = null; this.saveButton.textContent = t("cmSavePdf"); }
 
-  open() {
+  /**
+   * 0.22.0: 印刷と保存の入口を分けた。mode "print"(ツールバーの印刷・Ctrl+P)は印刷だけ、
+   * "save"(保存ボタンの「ページを選んで PDF に保存…」)は保存だけを出す。
+   * @param {{mode?: "print"|"save"}} [o]
+   */
+  open({ mode = "print" } = {}) {
     if (!this.app.pdfDocument || this.dialog.open) { return; }
+    this.mode = mode === "save" ? "save" : "print";
+    const q = selector => this.dialog.querySelector(selector);
+    q("#shOutputTitle").textContent = t(this.mode === "save" ? "outputdial_title_save" : "outputdial_title_print");
+    q("[data-print]").hidden = this.mode === "save";
+    this.saveButton.hidden = this.mode === "print";
+    this.saveButton.classList.toggle("sh-btn-primary", this.mode === "save");
+    const note = this.quality.closest("label")?.nextElementSibling;
+    if (note) { note.hidden = this.mode === "save"; }
     this.generation++;
     this.busy = false;
     this.dialog.querySelectorAll("button,input,select").forEach(el => { el.disabled = false; });
@@ -68,7 +81,7 @@ export class OutputDialog {
     this.dialog.querySelector("[data-summary]").textContent = t("outputdial_004", this.docSource.displayName(), count);
     this.updateFeatureVisibility();
     this.dialog.showModal();
-    this.dialog.querySelector("[data-print]").focus();
+    (this.mode === "save" ? this.saveButton : this.dialog.querySelector("[data-print]")).focus();
   }
 
   /** 未編集の全ページは、題名の追加やPDFの再保存を行わずそのまま渡す。 */
@@ -105,6 +118,8 @@ export class OutputDialog {
     controls.forEach(el => { el.disabled = true; });
     try {
       const pages = parseOutputPages(this.pagesInput.value, viewPageCount(this.doc));
+      // 0.22.0: 画質は、よく選び直すものなので、前回の選択を覚える(次に開いたときの初期値)
+      this.saveSettings?.({ printQuality: this.quality.value }).catch?.(() => {});
       if (action === "print" && this.docSource.passwordDocs.has(this.doc) && this.hasEdits()) {
         const all = pages.length === viewPageCount(this.doc) && pages.every((p, i) => p === i);
         if (!all) { throw new Error(t("outputdial_007")); }

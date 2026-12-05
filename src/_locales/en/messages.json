@@ -1,4 +1,82 @@
 {
+  "doc_rebuilt": {
+    "message": "The file was damaged, so it was rebuilt from the readable content. Check that no pages are missing"
+  },
+  "pageedit_movedAfterDelete": {
+    "message": "Pages reordered (Ctrl+Z undoes this; the earlier deletion is now final)"
+  },
+  "pageedit_moved": {
+    "message": "Pages reordered (Ctrl+Z also undoes)"
+  },
+  "home_recent": {
+    "message": "Recent files"
+  },
+  "home_recentClear": {
+    "message": "Clear history"
+  },
+  "home_recentLocal": {
+    "message": "This computer"
+  },
+  "opt2_copyMultiAuto": {
+    "message": "Automatic (copy as PDF if the helper is installed, otherwise save as one PDF)"
+  },
+  "wBinding": {
+    "message": "Bookbinding (print as a booklet)"
+  },
+  "wBindingBody": {
+    "message": "Features for printing saddle-stitched booklets. Turn on if you need them (you can change this later in Options)."
+  },
+  "wBindingSwitch": {
+    "message": "Use bookbinding features"
+  },
+  "wHelper": {
+    "message": "File copy helper (optional)"
+  },
+  "wHelperOk": {
+    "message": "Installed. You can copy PDFs and images as files."
+  },
+  "wHelperNo": {
+    "message": "Not installed. With it, you can copy PDFs and images as files and paste them into folders or chats."
+  },
+  "wHelperOpen": {
+    "message": "How to install"
+  },
+  "opt2_helperYourOs": {
+    "message": "Your computer"
+  },
+  "opt2_easyTitle": {
+    "message": "Quick settings"
+  },
+  "opt2_easyHelp": {
+    "message": "The most common settings. Everything else is under “All settings” below."
+  },
+  "opt2_detailTitle": {
+    "message": "All settings"
+  },
+  "backup_extras": {
+    "message": "E-book display and reading positions, remembered scan cleanups, last conversion choices"
+  },
+  "opt2_resetHelp": {
+    "message": "“Reset all to defaults” only resets the items on this page. Page roles, collected pages, e-book display, and remembered scan cleanups are kept."
+  },
+  "opt2_manualOff": {
+    "message": "Not used while “Open only when I press the button” is selected"
+  },
+  "bind2_more": {
+    "message": "More settings"
+  },
+  "hFind": {
+    "message": "Find (Ctrl+F)"
+  },
+  "mm2_open": {
+    "message": "Open file…"
+  },
+  "mm2_help": {
+    "message": "How to use"
+  },
+  "mm2_find": {
+    "message": "Find"
+  },
   "lang": {
     "message": "en"
   },
@@ -123,10 +201,10 @@
     "message": "Right-click → Add to collection gathers pages from many PDFs. From the toolbar’s collection button you can copy them as a PDF or images, or save them as a single PDF."
   },
   "wH_bind": {
-    "message": "Booklet PDF export"
+    "message": "Booklet PDF"
   },
   "wP_bind": {
-    "message": "Turn on “Use bookbinding features” in Options to export booklet PDFs from Print / Save as PDF. The toolbar’s Booklet PDF button (a sheet with a center fold) also creates saddle-stitch print PDFs with blank pages and imposition. Mark cover, jacket or band pages in the export dialog or via Select in the sidebar."
+    "message": "Turn on “Use bookbinding features” in Options to create saddle-stitch print PDFs (with blank pages and imposition) from the toolbar’s Booklet PDF button (a sheet with a center fold) or from Print. Mark cover, jacket or band pages under “Cover, jacket, band and other pages” in the export dialog."
   },
   "wH_scan": {
     "message": "Scan cleanup"
@@ -144,7 +222,7 @@
     "message": "Delete pages & save"
   },
   "wP_del": {
-    "message": "In the ☰ sidebar, click ✕ on a thumbnail to delete a page, or use Select to delete or assign roles in bulk. After editing, a Save button appears and saves a new PDF (the original is never overwritten)."
+    "message": "In the ☰ sidebar, click ✕ on a thumbnail to delete a page, or use Select to delete, copy or collect pages in bulk. Ctrl+Z undoes a deletion. After editing, a Save button appears and saves a new PDF (the original is never overwritten)."
   },
   "wH_move": {
     "message": "Transfer settings"
@@ -205,21 +283,13 @@
     "message": "Copy"
   },
   "cmSelectRegion": {
-    "message": "Select part of page…"
+    "message": "Copy or save a selected area…"
   },
   "cmRemoveFromCollection": {
     "message": "Remove from collection"
   },
   "cmAddToCollection": {
     "message": "Add to collection"
-  },
-  "cmShowCollectionN": {
-    "message": "Show collection ($P1$ pages)",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
   },
   "cmShowCollection": {
     "message": "Show collection"
@@ -234,22 +304,6 @@
   },
   "cmDeletePage": {
     "message": "Delete this page"
-  },
-  "cmRoleOfPage": {
-    "message": "Role of page $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "cmRoleOfPages": {
-    "message": "Role of $P1$ selected pages",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
   },
   "cmClearRole": {
     "message": "Remove role"
@@ -321,14 +375,6 @@
       }
     }
   },
-  "cmSetRoleNPages": {
-    "message": "Set role for $P1$ selected pages",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
   "cmDeleteNPages": {
     "message": "Delete $P1$ selected pages",
     "placeholders": {
@@ -387,10 +433,10 @@
     }
   },
   "vwSetRtl": {
-    "message": "Right binding (← for next page)"
+    "message": "This PDF is now right-to-left (← for next page; remembered for this PDF)"
   },
   "vwSetLtr": {
-    "message": "Left binding (→ for next page)"
+    "message": "This PDF is now left-to-right (→ for next page; remembered for this PDF)"
   },
   "tbViewModeTitle": {
     "message": "View mode: $P1$ ($P2$). Click to choose",
@@ -423,12 +469,6 @@
   "tbBindLtrAria": {
     "message": "Binding: left. Click for right"
   },
-  "mmPdfTools": {
-    "message": "PDF tools…"
-  },
-  "mmView": {
-    "message": "View"
-  },
   "mmSwitchLtr": {
     "message": "Switch to left binding"
   },
@@ -450,37 +490,8 @@
   "mmLastPage": {
     "message": "Last page"
   },
-  "mmTextTool": {
-    "message": "Back to text selection tool"
-  },
-  "mmHandTool": {
-    "message": "Hand tool (drag to move)"
-  },
-  "mmPresentation": {
-    "message": "Presentation (full screen)"
-  },
-  "mmOrganize": {
-    "message": "Organize & collect pages"
-  },
-  "mmRoleList": {
-    "message": "Page roles (cover, jacket, band…)"
-  },
-  "mmAddVisibleToCollection": {
-    "message": "Add visible page to collection"
-  },
-  "mmShowCollectionN": {
-    "message": "Show page collection ($P1$ pages)",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "mmConvertOutput": {
-    "message": "Fix, convert & export"
-  },
   "mmPrint": {
-    "message": "Print / Save as PDF…"
+    "message": "Print…"
   },
   "mmPrintNative": {
     "message": "Print via Chrome’s viewer"
@@ -489,7 +500,7 @@
     "message": "Use if printing large PDFs is slow or broken"
   },
   "mmBookletExport": {
-    "message": "Booklet PDF export…"
+    "message": "Booklet PDF…"
   },
   "mmScanActions": {
     "message": "Scan actions…"
@@ -497,20 +508,8 @@
   "mmScanCleanup": {
     "message": "Clean up scan…"
   },
-  "mmScanCleanupHint": {
-    "message": "Split scanned spreads into single pages, remove margins around the paper (e.g. photos), or reorder an unbound booklet from the cover (image quality unchanged)"
-  },
-  "mmConvertHint": {
-    "message": "Save as images (ZIP), comic (CBZ), EPUB or text"
-  },
-  "mmSettingsInfo": {
-    "message": "Settings & document info"
-  },
   "mmCopySource": {
     "message": "Copy original link / file location…"
-  },
-  "mmDocProps": {
-    "message": "Document properties"
   },
   "mmSpeedLog": {
     "message": "Show speed log"
@@ -600,7 +599,7 @@
     "message": "Open in Chrome viewer"
   },
   "hBookletExport": {
-    "message": "Booklet PDF export"
+    "message": "Booklet PDF"
   },
   "hCollection": {
     "message": "Page collection"
@@ -609,10 +608,16 @@
     "message": "Save"
   },
   "hPrint": {
-    "message": "Print / Save as PDF"
+    "message": "Print"
   },
   "hMore": {
     "message": "More actions"
+  },
+  "hScanCleanup": {
+    "message": "Clean up scan"
+  },
+  "hScanCleanupTitle": {
+    "message": "Clean up scan (split spreads, reorder booklet, trim, deskew)"
   },
   "hSplitSpreads": {
     "message": "Split spreads"
@@ -1070,7 +1075,7 @@
     "message": "Layers"
   },
   "sbSelectTitle": {
-    "message": "Select pages to delete them or assign roles (cover, jacket, band…) in bulk"
+    "message": "Select pages to delete, copy or collect them in bulk"
   },
   "sbSelect": {
     "message": "Select"
@@ -1083,12 +1088,6 @@
   },
   "sbDeleteSelected": {
     "message": "Delete selected pages"
-  },
-  "sbSetRoleTitle": {
-    "message": "Assign a role (cover, jacket, band…) to selected pages"
-  },
-  "sbSetRole": {
-    "message": "Assign role to selected pages"
   },
   "sbCopySelected": {
     "message": "Copy selected pages"
@@ -1105,50 +1104,11 @@
   "options_002": {
     "message": "Book Viewer Options"
   },
-  "options_003": {
-    "message": "Changes are saved immediately and apply to the next PDF you open (theme and binding direction also apply to open viewers right away)."
-  },
-  "options_004": {
-    "message": "Settings categories"
-  },
-  "options_005": {
-    "message": "<a class=\"cat-card\" href=\"#read\"> <span class=\"cat-no\">1</span> <span class=\"cat-text\"><span class=\"cat-title\">Open &amp; read</span> <span class=\"cat-desc\">How PDFs and e-books open and display</span> <span class=\"cat-items\">Startup · View · E-books &amp; comics</span></span> </a> <a class=\"cat-card\" href=\"#pages\"> <span class=\"cat-no\">2</span> <span class=\"cat-text\"><span class=\"cat-title\">Scans &amp; pages</span> <span class=\"cat-desc\">Clean up scans, extract and collect the pages you need</span> <span class=\"cat-items\">Scan cleanup · Copy &amp; images · Page collection</span></span> </a> <a class=\"cat-card\" href=\"#print\"> <span class=\"cat-no\">3</span> <span class=\"cat-text\"><span class=\"cat-title\">Print &amp; booklet export</span> <span class=\"cat-desc\">Print on paper, create booklet PDFs</span> <span class=\"cat-items\">Print quality · Booklet PDF export · Extras &amp; file names</span></span> </a> <a class=\"cat-card\" href=\"#manage\"> <span class=\"cat-no\">4</span> <span class=\"cat-text\"><span class=\"cat-title\">Advanced &amp; troubleshooting</span> <span class=\"cat-desc\">Settings you rarely change, and data management</span> <span class=\"cat-items\">Forced-download handling · Data · Diagnostics · About</span></span> </a>"
-  },
-  "options_006": {
-    "message": "← Options home"
-  },
-  "options_007": {
-    "message": "<span class=\"cat-no\">1</span>Open &amp; read"
-  },
-  "options_008": {
-    "message": "How PDFs and e-books open and display"
-  },
-  "options_009": {
-    "message": "Open & read sections"
-  },
-  "options_010": {
-    "message": "<a href=\"#sec-launch\">Startup</a> <a href=\"#sec-view\">View</a> <a href=\"#sec-ebook\">E-books &amp; comics</a>"
-  },
-  "options_011": {
-    "message": "Startup"
-  },
-  "options_012": {
-    "message": "Whether to open in Book Viewer automatically, and sites where it shouldn’t switch."
-  },
   "options_013": {
     "message": "Launch mode"
   },
-  "options_014": {
-    "message": "Open PDFs in Book Viewer automatically"
-  },
   "options_015": {
     "message": "Default"
-  },
-  "options_016": {
-    "message": "Open in Book Viewer only when I click the button (Chrome’s viewer otherwise)"
-  },
-  "options_017": {
-    "message": "“The button” means the extension icon or “Open in Book Viewer” in the right-click menu."
   },
   "options_018": {
     "message": "Sites not to switch automatically"
@@ -1156,62 +1116,23 @@
   "options_019": {
     "message": "e.g. example.com\ndocs.example.jp"
   },
-  "options_020": {
-    "message": "One site per line. PDFs from these sites (and their subdomains) open in Chrome’s viewer."
-  },
   "options_021": {
     "message": "Local PDFs"
-  },
-  "options_022": {
-    "message": "Also open local (file://) PDFs in Book Viewer"
   },
   "options_023": {
     "message": "View"
   },
-  "options_024": {
-    "message": "Book view, spreads, single page, binding direction, theme and position."
-  },
   "options_025": {
     "message": "Initial view"
   },
-  "options_026": {
-    "message": "Book view (cover alone, then two-page spreads)"
-  },
-  "options_027": {
-    "message": "Two-page spread (1-2, 3-4…)"
-  },
-  "options_028": {
-    "message": "Single page (one column, like Chrome’s viewer)"
-  },
-  "options_029": {
-    "message": "You can switch anytime with the book icon in the toolbar."
-  },
-  "options_030": {
-    "message": "Left binding (cover on the right; like horizontal-text books and most math books)"
-  },
-  "options_031": {
-    "message": "Right binding (cover on the left; like vertical-text books and manga)"
-  },
-  "options_032": {
-    "message": "With right binding, ← goes to the next page and → to the previous one (the way the book turns)."
-  },
   "options_033": {
     "message": "Reading position"
-  },
-  "options_034": {
-    "message": "When reopening a PDF, start from the page you were last viewing"
   },
   "options_035": {
     "message": "Design"
   },
   "options_036": {
     "message": "Red"
-  },
-  "options_037": {
-    "message": "Classic (original colors and layout)"
-  },
-  "options_038": {
-    "message": "Claude (floating red bar and panels, sans-serif, smaller rounded corners)"
   },
   "options_039": {
     "message": "Brightness"
@@ -1228,209 +1149,32 @@
   "options_043": {
     "message": "Rotate button"
   },
-  "options_044": {
-    "message": "Rotate left 90° (counterclockwise)"
-  },
-  "options_045": {
-    "message": "Rotate left 180°"
-  },
-  "options_046": {
-    "message": "Rotate left 270°"
-  },
-  "options_047": {
-    "message": "Rotate right 90° (clockwise)"
-  },
-  "options_048": {
-    "message": "Rotate right 180°"
-  },
-  "options_049": {
-    "message": "Rotate right 270°"
-  },
-  "options_050": {
-    "message": "Default: left 90°"
-  },
-  "options_051": {
-    "message": "What the toolbar’s rotate button does. Right-click the button to rotate by a chosen direction and angle; “Override default” changes this setting. Ctrl+[ and Ctrl+] always rotate 90°."
-  },
-  "options_052": {
-    "message": "EPUB, MOBI, AZW and AZW3 books open in the e-book reader (vertical text, right-to-left paging, contents, search, save as PDF). Comics (CBZ, CBR) and image-only EPUBs are shown in Book Viewer as a PDF of the original images (book view, printing and saving as PDF work; image quality unchanged). KFX and DRM-protected books can’t be displayed."
-  },
   "options_053": {
     "message": "Comic reading direction"
-  },
-  "options_054": {
-    "message": "Follow the book’s metadata (right binding if none)"
-  },
-  "options_055": {
-    "message": "Always right binding (right to left; Japanese manga)"
-  },
-  "options_056": {
-    "message": "Always left binding (left to right; Western comics)"
-  },
-  "options_057": {
-    "message": "“Metadata” means ComicInfo.xml in CBZ/CBR and the page progression direction in EPUB. While viewing, you can also switch with the binding button in the toolbar."
-  },
-  "options_058": {
-    "message": "Spread images"
-  },
-  "options_059": {
-    "message": "Show a spread image (one wide image) as two pages"
-  },
-  "options_060": {
-    "message": "The image isn’t re-encoded; each page shows the right or left half of the same image. A blank page is inserted at the start if needed so the two halves line up in book view."
-  },
-  "options_061": {
-    "message": "Local books"
-  },
-  "options_062": {
-    "message": "Show local e-books and comics (file:// EPUB, CBZ, etc.) in Book Viewer"
-  },
-  "options_063": {
-    "message": "Works when “Allow access to file URLs” is on (same as for local PDFs)."
-  },
-  "options_064": {
-    "message": "<span class=\"cat-no\">2</span>Scans &amp; pages"
-  },
-  "options_065": {
-    "message": "Clean up scans, extract and collect the pages you need"
-  },
-  "options_066": {
-    "message": "Scans & pages sections"
-  },
-  "options_067": {
-    "message": "<a href=\"#sec-scan\">Scan cleanup</a> <a href=\"#sec-copy\">Copy &amp; images</a> <a href=\"#sec-collect\">Page collection</a>"
-  },
-  "options_068": {
-    "message": "Cleanup runs only when you ask. Opening a PDF never inspects or corrects it. When needed, open ⋮ → “Clean up scan…”, check the preview and apply. Saved corrections aren’t applied automatically either."
-  },
-  "options_069": {
-    "message": "Starting cleanup"
-  },
-  "options_070": {
-    "message": "Manual only"
   },
   "options_071": {
     "message": "Margins"
   },
-  "options_072": {
-    "message": "When splitting spreads, remove extra borders from scanning (margins, shadows, book edges, specks) and even out page sizes. This is the default for “Remove margins” under Corrections"
-  },
   "options_073": {
     "message": "Reading direction"
-  },
-  "options_074": {
-    "message": "Match the viewer’s binding direction (set under “Open & read” above)"
-  },
-  "options_075": {
-    "message": "Right to left (vertical-text books; the right page of a spread comes first)"
   },
   "options_076": {
     "message": "Left to right (horizontal-text books; the left page of a spread comes first)"
   },
-  "options_077": {
-    "message": "Default for which page comes first when splitting scanned spreads (and the order of spreads shown). You can change it per PDF in “Clean up scan”, and the choice is remembered."
-  },
   "options_078": {
     "message": "First page of the PDF"
-  },
-  "options_079": {
-    "message": "A spread from the start of the book (scanned from the beginning)"
-  },
-  "options_080": {
-    "message": "A spread from the end of the book (scanned from the end; reverses the spread order)"
   },
   "options_081": {
     "message": "Skew"
   },
-  "options_082": {
-    "message": "Check “Straighten skew” under Corrections by default"
-  },
-  "options_083": {
-    "message": "Leave it unchecked by default (you can choose it in the manual screen when needed)"
-  },
-  "options_084": {
-    "message": "When splitting spreads or reordering booklets, also fix the skew of each page (about 0.2° or more). Skew is fixed by rotating the page content, without re-encoding the image (quality unchanged)."
-  },
-  "options_085": {
-    "message": "Per-PDF cleanup"
-  },
-  "options_086": {
-    "message": "The cleanup chosen for each PDF (including choosing “Undo”) is remembered and shown the same way next time."
-  },
   "options_087": {
     "message": "Forget remembered cleanups"
-  },
-  "options_088": {
-    "message": "Copy & images"
-  },
-  "options_089": {
-    "message": "Controls right-click “Copy”, the shortcut, copying selected thumbnails, and “Copy as PDF” / “Copy as images” in page collection."
-  },
-  "options_090": {
-    "message": "Single page"
-  },
-  "options_091": {
-    "message": "Image to clipboard (paste into chats or documents)"
-  },
-  "options_092": {
-    "message": "Save PDF to a file (original text, graphics and images)"
-  },
-  "options_093": {
-    "message": "Save image to a file"
-  },
-  "options_094": {
-    "message": "Multiple pages"
-  },
-  "options_095": {
-    "message": "Copy as PDF (one PDF, placed on the clipboard as a file)"
-  },
-  "options_096": {
-    "message": "Copy as images (one image per page, placed on the clipboard as files)"
-  },
-  "options_097": {
-    "message": "Save as one PDF file"
-  },
-  "options_098": {
-    "message": "Save images together as a ZIP"
-  },
-  "options_099": {
-    "message": "Used when copying thumbnails selected with Ctrl+click. Putting files on the clipboard requires the “Helper program” below (without it, the saved file’s location is copied instead)."
   },
   "options_100": {
     "message": "Copy as images (multiple pages)"
   },
-  "options_101": {
-    "message": "One image file per page (paste them all at once into chats, etc.)"
-  },
-  "options_102": {
-    "message": "Bundle into a ZIP"
-  },
-  "options_103": {
-    "message": "For a single page, the image itself is always placed on the clipboard."
-  },
   "options_104": {
     "message": "Image quality"
-  },
-  "options_105": {
-    "message": "Prefer original data (recommended: scanned pages at the original image resolution, text/graphics pages at 600 dpi)"
-  },
-  "options_106": {
-    "message": "High: render at 300 dpi (2480×3508 pixels for A4)"
-  },
-  "options_107": {
-    "message": "Standard: render at 150 dpi (1240×1754 pixels for A4; smaller files)"
-  },
-  "options_108": {
-    "message": "Custom:"
-  },
-  "options_109": {
-    "message": "dpi (long side of A4 is about"
-  },
-  "options_110": {
-    "message": "pixels)"
-  },
-  "options_111": {
-    "message": "dpi is how many pixels are used per inch of paper (image detail); the pixel size follows from the page size. With “Prefer original data”, scanned pages become lossless PNGs at the original image resolution. When saving to a file, a page made of a single JPEG image is extracted as the original JPEG (not re-encoded, so quality and size are unchanged). Large images take a little longer to copy or save. If the image can’t be placed on the clipboard, the resolution is lowered automatically and retried; if that still fails, it is saved as an image file and you’re notified. Copying or saving as PDF always keeps the original quality regardless of this setting (images aren’t re-encoded and OCR text is kept)."
   },
   "options_112": {
     "message": "Change…"
@@ -1438,32 +1182,11 @@
   "options_113": {
     "message": "Reset to default"
   },
-  "options_114": {
-    "message": "Pressing it in the viewer copies the page under the mouse (or the selected thumbnails). You can assign a combination with Ctrl or Alt, or an F key."
-  },
-  "options_115": {
-    "message": "Helper program<br /><span class=\"label-sub\">(file copy)</span>"
-  },
-  "options_116": {
-    "message": "Enable the helper program…"
-  },
   "options_117": {
     "message": "Check again"
   },
   "options_118": {
     "message": "Stop using it"
-  },
-  "options_119": {
-    "message": "Browser rules don’t let extensions alone put files (PDF or image files) on the clipboard. To paste “Copy as PDF” and similar results as files, install the helper program in the extension folder’s <code>helper</code> directory. The helper only places files received from Book Viewer in a hidden temporary folder (<code>%TEMP%\\seihon-viewer-copy</code> on Windows) and puts them on the clipboard; it makes no other connections. Nothing is left in your Downloads folder or download list. Copies are disposable: the next copy deletes the previous files. Without the helper, files are saved to “Book Viewer_Copy” in Downloads and the file location is copied as text (the next copy also deletes the previous file)."
-  },
-  "options_120": {
-    "message": "Click “Enable the helper program…” above and choose “Allow” in Chrome’s prompt (the “Communicate with cooperating native applications” permission)."
-  },
-  "options_121": {
-    "message": "Open the extension folder’s"
-  },
-  "options_122": {
-    "message": "and install the one for your computer."
   },
   "options_123": {
     "message": "Windows: double-click <code>helper\\windows\\install.bat</code>"
@@ -1474,44 +1197,14 @@
   "options_125": {
     "message": "Linux: run <code>sh helper/linux/install.sh</code> in a terminal (requires xclip or wl-clipboard)"
   },
-  "options_126": {
-    "message": "Click “Check again”; when it says it’s available, you’re ready. If you move the extension folder, install it again."
-  },
-  "options_127": {
-    "message": "Without the helper, the saved file’s location (path) is copied to the clipboard. Paste it into the “File name” field of a file picker to select that file."
-  },
-  "options_128": {
-    "message": "Whether to clear after saving/copying, and the storage limit."
-  },
-  "options_129": {
-    "message": "After save/copy"
-  },
-  "options_130": {
-    "message": "Clear the collection automatically after saving or copying"
-  },
-  "options_131": {
-    "message": "Off by default (the collection is kept after saving or copying)."
-  },
   "options_132": {
     "message": "Storage limit"
   },
   "options_133": {
     "message": "Default: 1024 MB"
   },
-  "options_134": {
-    "message": "The collection also stores the source PDFs of its pages (each PDF only once). You’ll be asked before adding beyond the limit."
-  },
   "options_135": {
     "message": "Clear collection"
-  },
-  "options_136": {
-    "message": "<span class=\"cat-no\">3</span>Print &amp; booklet export"
-  },
-  "options_137": {
-    "message": "Settings for regular printing / saving as PDF, and bookbinding features for those who need them. Even with the print button hidden, printing works from the menu and Ctrl+P."
-  },
-  "options_138": {
-    "message": "Print & booklet export sections"
   },
   "options_139": {
     "message": "Print quality"
@@ -1519,56 +1212,17 @@
   "options_140": {
     "message": "Extras & file names"
   },
-  "options_141": {
-    "message": "Features and buttons"
-  },
-  "options_142": {
-    "message": "Regular print / save as PDF"
-  },
   "options_143": {
     "message": "Show the print button in the toolbar"
-  },
-  "options_144": {
-    "message": "Only toggles the button. Even when hidden, print / save as PDF works from the menu and Ctrl+P."
   },
   "options_145": {
     "message": "Use bookbinding features"
   },
-  "options_146": {
-    "message": "Shows saddle-stitch imposition and cover/jacket/band settings. Turning it off keeps regular printing and your existing bookbinding settings and page roles."
-  },
-  "options_147": {
-    "message": "Print the original PDF (recommended: images at original resolution, text stays text)"
-  },
-  "options_148": {
-    "message": "Print as images, high (pages rendered at 300 dpi)"
-  },
-  "options_149": {
-    "message": "Print as images, standard (pages rendered at 150 dpi; faster and less likely to stall on large PDFs)"
-  },
-  "options_150": {
-    "message": "Automatic (high up to 50 pages, standard above that)"
-  },
-  "options_151": {
-    "message": "“Print the original PDF” uses Chrome’s print dialog (if you deleted pages or added annotations, a PDF with those changes is printed). Choosing “Save as PDF” there keeps the original quality and the OCR text (searchable text of scanned PDFs). With high, standard or automatic, the viewer renders pages to images before printing (“Save as PDF” then turns text into images too). Printing from the browser menu always prints as images (high quality when “Print the original PDF” is set)."
-  },
-  "options_152": {
-    "message": "These are the defaults when the booklet PDF export screen opens (you can change them for one export under “Advanced” there)."
-  },
   "options_153": {
     "message": "Imposition"
   },
-  "options_154": {
-    "message": "Impose (saddle stitch: 4 pages on the front and back of one sheet)"
-  },
-  "options_155": {
-    "message": "When off, exports a reading-order PDF with blank pages inserted (leaving imposition to the printer’s booklet printing)."
-  },
   "options_156": {
     "message": "Paper"
-  },
-  "options_157": {
-    "message": "Automatic (estimated from the source pages)"
   },
   "options_158": {
     "message": "A3 landscape"
@@ -1597,62 +1251,14 @@
   "options_166": {
     "message": "Default: automatic"
   },
-  "options_167": {
-    "message": "Automatic picks paper that fits two source pages side by side (A4 landscape for an A5 book, B4 landscape for a B5 book)."
-  },
   "options_168": {
-    "message": "Duplex binding"
-  },
-  "options_169": {
-    "message": "Short-edge binding (suits landscape paper)"
-  },
-  "options_170": {
-    "message": "Long-edge binding (back sides are made upside down; for printers that only do long-edge duplex)"
+    "message": "Back side"
   },
   "options_171": {
     "message": "Where to insert blank pages"
   },
-  "options_172": {
-    "message": "Just before the last page (back cover)"
-  },
-  "options_173": {
-    "message": "Just after the first page (front cover)"
-  },
-  "options_174": {
-    "message": "Choose each time (between any pages; can be split across places)"
-  },
-  "options_175": {
-    "message": "Inserts 0–3 blank pages so the body (front cover + content + back cover) is a multiple of 4 pages."
-  },
   "options_176": {
     "message": "Size reference"
-  },
-  "options_177": {
-    "message": "Match the most common size"
-  },
-  "options_178": {
-    "message": "Match the first page"
-  },
-  "options_179": {
-    "message": "Specific page (chosen per PDF in the booklet PDF export screen)"
-  },
-  "options_180": {
-    "message": "When page sizes differ, decides which page size the paper is chosen for; other pages are scaled to fit."
-  },
-  "options_181": {
-    "message": "Output page preview"
-  },
-  "options_182": {
-    "message": "Show reading-order preview"
-  },
-  "options_183": {
-    "message": "Show imposition (layout) preview"
-  },
-  "options_184": {
-    "message": "Same as the two preview checkboxes in the booklet PDF export screen (changing them there changes these too). Creating thumbnails makes the screen open a little slower."
-  },
-  "options_185": {
-    "message": "How extra pages like covers and bands are handled, and output file names."
   },
   "options_186": {
     "message": "Extras output"
@@ -1666,92 +1272,26 @@
   "options_189": {
     "message": "Don’t export"
   },
-  "options_190": {
-    "message": "Extras are pages with the cover, back cover, band, front flap, back flap or bookmark role (the jacket front and back go into the main body)."
-  },
-  "options_191": {
-    "message": "How extra roles are used"
-  },
   "options_192": {
     "message": "Export as extra"
-  },
-  "options_193": {
-    "message": "Candidate for the first page (jacket front)"
-  },
-  "options_194": {
-    "message": "Candidate for the last page (jacket back)"
   },
   "options_195": {
     "message": "Default: all “Export as extra”"
   },
-  "options_196": {
-    "message": "Decides how pages with extra roles are used in booklet PDF export. By default they aren’t put in the body but collected in the extras PDF (“Extras output” above). For example, to use the book’s cover rather than the jacket as the first page, set “Cover” to “Candidate for the first page (jacket front)”; it will then be offered in the “Jacket front” field of the export screen. You can also change it for one export there."
-  },
   "options_197": {
     "message": "Output file names"
-  },
-  "options_198": {
-    "message": "Main PDF: original name +"
-  },
-  "options_199": {
-    "message": "Extras PDF: original name +"
-  },
-  "options_200": {
-    "message": "Booklet PDF export creates two kinds of PDF: the <b>main body</b> (book pages in reading or imposition order) and <b>extras</b> (only pages with extra roles such as cover or band). The main body is always created; extras only when there are extra pages and “Extras output” is “Separate PDF”. If a file with the same name exists, it is saved under another name like “name (1).pdf” (never overwritten)."
   },
   "options_201": {
     "message": "Cover, jacket, band and other items"
   },
-  "options_202": {
-    "message": "<span class=\"cat-no\">4</span>Advanced &amp; troubleshooting"
-  },
-  "options_203": {
-    "message": "Settings you rarely change, and data management"
-  },
-  "options_204": {
-    "message": "Advanced & troubleshooting sections"
-  },
-  "options_205": {
-    "message": "<a href=\"#sec-guard\">Forced-download handling</a> <a href=\"#sec-data\">Data</a> <a href=\"#sec-perf\">Diagnostics</a> <a href=\"#sec-about\">About</a>"
-  },
   "options_206": {
     "message": "Forced-download handling"
-  },
-  "options_207": {
-    "message": "Handling"
-  },
-  "options_208": {
-    "message": "Also show PDFs from sites that force “download without displaying” in the viewer"
-  },
-  "options_209": {
-    "message": "Only items identifiable as PDF (file name or URL ending in .pdf, or PDF content type) have the download instruction removed and are displayed. Anything not identifiable as PDF is left alone. PDFs returned as POST responses are excluded."
   },
   "options_210": {
     "message": "Sites excluded from handling"
   },
   "options_211": {
     "message": "e.g. bank.example.com"
-  },
-  "options_212": {
-    "message": "One site per line. These sites download files as they instruct."
-  },
-  "options_213": {
-    "message": "Saved original file"
-  },
-  "options_214": {
-    "message": "Keep"
-  },
-  "options_215": {
-    "message": "Delete (remove the downloaded file and its history after opening it in the viewer)"
-  },
-  "options_216": {
-    "message": "If a download still starts (blob: URLs, saving by page scripts, etc.) and it is a PDF, the saved file is opened in Book Viewer (layer 3). Opening local files requires the “Allow access to file URLs” permission. PDFs you save yourself (e.g. Alt+click) aren’t opened."
-  },
-  "options_217": {
-    "message": "Data"
-  },
-  "options_218": {
-    "message": "Review and delete stored data, and save/load a settings file."
   },
   "options_219": {
     "message": "Page roles"
@@ -1768,17 +1308,8 @@
   "options_223": {
     "message": "<span class=\"visually-hidden\">Actions</span>"
   },
-  "options_224": {
-    "message": "Page roles are stored per PDF, identified by its content (they come back even if you open the same PDF from elsewhere). Deleted roles can’t be restored (unless you load a file saved with “Save settings file” below)."
-  },
   "options_225": {
     "message": "Delete all page roles"
-  },
-  "options_226": {
-    "message": "Save settings file"
-  },
-  "options_227": {
-    "message": "Options (every item on this page)"
   },
   "options_228": {
     "message": "Page roles ("
@@ -1786,35 +1317,17 @@
   "options_229": {
     "message": "PDFs)"
   },
-  "options_230": {
-    "message": "Save settings to file…"
-  },
-  "options_231": {
-    "message": "Saves a JSON file (<code>BookViewer_settings_date.json</code>) to Chrome’s download folder. Collected pages, their source PDFs and speed logs aren’t included."
-  },
   "options_232": {
     "message": "Load"
   },
   "options_233": {
     "message": "Choose a file to load…"
   },
-  "options_234": {
-    "message": "Load options (replaces the items in the file)"
-  },
-  "options_235": {
-    "message": "Load page roles (replaces roles of the same PDFs, keeps others)"
-  },
   "options_236": {
     "message": "Load"
   },
-  "options_237": {
-    "message": "Use this to move settings and page roles to Chrome on another computer or to a reinstalled Book Viewer. You can review what will change before loading."
-  },
   "options_238": {
     "message": "TeX Live integration"
-  },
-  "options_239": {
-    "message": "Typeset Japanese TeX manuscripts on Windows. Register the companion app the first time."
   },
   "options_240": {
     "message": "Setup steps"
@@ -1822,29 +1335,11 @@
   "options_241": {
     "message": "Connect to TeX Live"
   },
-  "options_242": {
-    "message": "Diagnostics"
-  },
-  "options_243": {
-    "message": "Speed log, reviewing and clearing records."
-  },
   "options_244": {
     "message": "Speed log"
   },
-  "options_245": {
-    "message": "Record the time until the first page appears each time a PDF opens"
-  },
-  "options_246": {
-    "message": "When on, results appear at the bottom right of the viewer and are saved in the list below (stored only inside this extension; never sent anywhere)."
-  },
   "options_247": {
     "message": "Scan processing display"
-  },
-  "options_248": {
-    "message": "Show scan cleanup progress at the bottom right of the viewer (for developers)"
-  },
-  "options_249": {
-    "message": "Shows the page being checked, detection results, and progress of partial display and reassembly. Normally leave this off."
   },
   "options_250": {
     "message": "Records"
@@ -1888,14 +1383,8 @@
   "options_263": {
     "message": "Storage"
   },
-  "options_264": {
-    "message": "Settings and speed logs in chrome.storage; collected pages, source PDFs and page roles in this extension’s database (IndexedDB). Removed when the extension is uninstalled."
-  },
   "options_265": {
     "message": "Network"
-  },
-  "options_266": {
-    "message": "Web documents are fetched from their original source. Processing and saving happen on this device. <a href=\"../privacy.html\">Privacy policy</a>"
   },
   "options_267": {
     "message": "Status"
@@ -1965,7 +1454,7 @@
     "message": "Saved"
   },
   "options_279": {
-    "message": "Reset all settings to defaults?"
+    "message": "Reset all items on this Options page to their defaults? (Page roles, collected pages, e-book display, and remembered scan cleanups are kept.)"
   },
   "options_280": {
     "message": "Reset to defaults"
@@ -2017,26 +1506,6 @@
       }
     }
   },
-  "options_290": {
-    "message": "✓ Available ($P1$$P2$). “Copy as PDF” and similar put the file itself on the clipboard.",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
-  "options_291": {
-    "message": "Not in use (the saved file’s location is copied to the clipboard instead)."
-  },
-  "options_292": {
-    "message": "Permission granted. Reopen this page and any open viewer tabs to start using it."
-  },
-  "options_293": {
-    "message": "Permission is granted, but the helper program wasn’t found. Install it in step 2 below, then click “Check again”."
-  },
   "options_294": {
     "message": "Couldn’t use the helper program: $P1$",
     "placeholders": {
@@ -2069,14 +1538,6 @@
   },
   "options_299": {
     "message": "Couldn’t check"
-  },
-  "options_300": {
-    "message": "Page roles are saved for $P1$ PDFs.",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
   },
   "options_301": {
     "message": "No saved page roles."
@@ -2297,62 +1758,11 @@
       }
     }
   },
-  "options_334": {
-    "message": "Current: $P1$ pages ($P2$ source PDFs), $P3$ / limit $P4$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      },
-      "p3": {
-        "content": "$3"
-      },
-      "p4": {
-        "content": "$4"
-      }
-    }
-  },
   "options_335": {
     "message": "Date\\tPDF\\tPages\\tBytes\\tTime to first page (ms)\\tBreakdown"
   },
   "options_336": {
     "message": "Records copied (paste into a spreadsheet)"
-  },
-  "options_337": {
-    "message": "✓ “Allow access to file URLs” is on."
-  },
-  "options_338": {
-    "message": "“Allow access to file URLs” is off. It’s required to open local PDFs. "
-  },
-  "options_339": {
-    "message": "OK ($P1$ network rules active)",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "options_340": {
-    "message": "This Chrome is too old for automatic switching (Chrome 128 or later required)"
-  },
-  "options_341": {
-    "message": "Cleanups remembered for $P1$ PDFs.",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "options_342": {
-    "message": "No remembered cleanups."
-  },
-  "options_343": {
-    "message": "Forget the cleanups remembered for each PDF? (They’ll open using the settings above next time.)"
-  },
-  "options_344": {
-    "message": "Remembered cleanups forgotten"
   },
   "options_345": {
     "message": "Disconnect"
@@ -2362,14 +1772,6 @@
   },
   "options_347": {
     "message": "Not connected"
-  },
-  "options_348": {
-    "message": "Book Viewer – Options – $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
   },
   "settings_001": {
     "message": "_booklet"
@@ -2391,15 +1793,6 @@
   },
   "settings_007": {
     "message": "Custom dpi"
-  },
-  "settings_008": {
-    "message": "Image size method (obsolete: dpi since 0.7.0)"
-  },
-  "settings_009": {
-    "message": "Image long side (obsolete: dpi since 0.7.0)"
-  },
-  "settings_010": {
-    "message": "Image scale (obsolete: dpi since 0.7.0)"
   },
   "settings_011": {
     "message": "Copy shortcut"
@@ -2438,22 +1831,16 @@
     "message": "Output file name (extras)"
   },
   "settings_023": {
-    "message": "Booklet PDF export quality"
+    "message": "Booklet PDF quality"
   },
   "settings_024": {
-    "message": "Booklet PDF export dpi (when rasterizing)"
+    "message": "Booklet PDF dpi (when rasterizing)"
   },
   "settings_025": {
-    "message": "Booklet PDF export text darkness (when rasterizing)"
-  },
-  "settings_026": {
-    "message": "Reading-order preview (booklet export)"
+    "message": "Booklet PDF text darkness (when rasterizing)"
   },
   "settings_027": {
     "message": "Imposition preview (booklet export)"
-  },
-  "settings_028": {
-    "message": "Start of cleanup (manual only)"
   },
   "settings_029": {
     "message": "Remove scan margins"
@@ -2472,9 +1859,6 @@
   },
   "settings_034": {
     "message": "Open local e-books and comics"
-  },
-  "settings_035": {
-    "message": "Legacy print/booklet button display (migrated to bookbinding features and print button)"
   },
   "roleitemse_001": {
     "message": "Candidate for first page"
@@ -2833,7 +2217,7 @@
     "message": "Close page roles"
   },
   "viewer_037": {
-    "message": "You can also set roles by right-clicking a page or thumbnail → “Page role”. One role per page; the same role can be given to several pages (e.g. two candidate jacket fronts, or several bands — choose which candidate to use in booklet PDF export)."
+    "message": "Use “Add page N” under each role to give that role to the page you are viewing. You can also set roles under “Cover, jacket, band and other pages” in the booklet PDF export dialog. One role per page; the same role can be given to several pages (e.g. two candidate jacket fronts, or several bands — choose which candidate to use in booklet PDF export)."
   },
   "viewer_038": {
     "message": "Clean up scan"
@@ -2955,27 +2339,6 @@
   "viewer_077": {
     "message": "Finished book pages:"
   },
-  "viewer_078": {
-    "message": "Binding method"
-  },
-  "viewer_079": {
-    "message": "Saddle stitch (imposed)"
-  },
-  "viewer_080": {
-    "message": "Imposition places 2 pages on the front and 2 on the back of each sheet in saddle-stitch order. Uncheck to export the body PDF in reading order (for your printer’s “booklet printing”). Other binding methods (e.g. perfect binding) aren’t supported."
-  },
-  "viewer_081": {
-    "message": "Left binding (horizontal-text books)"
-  },
-  "viewer_082": {
-    "message": "Right binding (vertical-text books, manga)"
-  },
-  "viewer_083": {
-    "message": "Paper (landscape)"
-  },
-  "viewer_084": {
-    "message": "Paper used for printing the imposed sheets. Automatic picks paper that fits two source pages side by side (A4 landscape for an A5 book, B4 landscape for a B5 book)."
-  },
   "viewer_085": {
     "message": "Output quality"
   },
@@ -2984,9 +2347,6 @@
   },
   "viewer_087": {
     "message": "Print compatibility (rasterize sheets)"
-  },
-  "viewer_088": {
-    "message": "“Print compatibility” turns each imposed sheet (the whole printed page) into an image, so it’s only available when imposing."
   },
   "viewer_089": {
     "message": "Image detail (dpi)"
@@ -2999,9 +2359,6 @@
   },
   "viewer_092": {
     "message": "Specify dpi"
-  },
-  "viewer_093": {
-    "message": "Each imposed sheet (the whole printed page) becomes an image at this detail. Higher is sharper but makes larger files. Text can no longer be searched or selected (normally text is kept)."
   },
   "viewer_094": {
     "message": "Text darkness:"
@@ -3018,32 +2375,11 @@
   "viewer_098": {
     "message": "Dark"
   },
-  "viewer_099": {
-    "message": "Darkens the light gray around text edges so it prints less faded. Paper white and text black aren’t changed, and photo-only sheets are left alone. The difference is hard to see on screen, so check with a test print."
-  },
   "viewer_100": {
     "message": "Cover, jacket, band and other pages"
   },
-  "viewer_101": {
-    "message": "“Jacket front” and “Jacket back” become the first and last pages of the book. Pages with other items are exported as “extras” in a PDF separate from the body (their use can be changed under “Advanced” below). Choosing a page assigns the role to it and saves it; it stays when you reopen the same PDF. Add or remove items and decide whether multiple pages can be chosen under “Cover, jacket, band and other items” in “Advanced” below."
-  },
-  "viewer_102": {
-    "message": "Reading-order preview (body assembly order including roles and blank pages)"
-  },
   "viewer_103": {
     "message": "Order of body pages"
-  },
-  "viewer_104": {
-    "message": "Imposition (front and back of each sheet; left | right)"
-  },
-  "viewer_105": {
-    "message": "Long-edge binding (if your printer only does long-edge duplex; back sides are made upside down)"
-  },
-  "viewer_106": {
-    "message": "e.g. 5, 12 (after pages 5 and 12)"
-  },
-  "viewer_107": {
-    "message": "0 inserts a blank before the original page 1, making page 1 blank. 1 or more is the original page number (the sidebar thumbnail number) to insert after. You can split across places (“5x2” puts 2 blanks after page 5). 0 is placed before other positions, and extra blanks may be added to reach a multiple of 4. Any shortfall goes just before the last page."
   },
   "viewer_108": {
     "message": "Most common size"
@@ -3057,14 +2393,8 @@
   "viewer_111": {
     "message": "Page to use as the size reference"
   },
-  "viewer_112": {
-    "message": "When page sizes differ, decides which page size the paper is chosen for; other pages are scaled to fit. Only pages used in the book are counted (not extras or pages not exported)."
-  },
   "viewer_113": {
     "message": "Use of pages with extra roles"
-  },
-  "viewer_114": {
-    "message": "Extra pages (cover, back cover, band, flaps, bookmark, etc.) aren’t put in the body but exported as extras. Set to “Candidate for first page” or “Candidate for last page” to use the page as the book’s first or last page (choose which candidate in the “Jacket front” / “Jacket back” fields above). The default use can be changed in the extension’s Options."
   },
   "viewer_115": {
     "message": "File names"
@@ -3081,14 +2411,11 @@
   "viewer_119": {
     "message": "Extras PDF:"
   },
-  "viewer_120": {
-    "message": "Two kinds of PDF are exported: the <b>main body</b> (book pages in order; “_imposed” is added to the name when imposed) and <b>extras</b> (only extra pages such as cover or band). The extras PDF is created only when there are extra pages and “Extras output” is “Separate PDF”. If a file with the same name exists, it’s saved under another name like “name (1).pdf” (never overwritten)."
-  },
   "viewer_121": {
     "message": "Save"
   },
   "viewer_122": {
-    "message": "Go to regular print / save as PDF"
+    "message": "Go to regular print"
   },
   "viewer_123": {
     "message": "Print:"
@@ -3098,9 +2425,6 @@
   },
   "viewer_125": {
     "message": "Extras"
-  },
-  "viewer_126": {
-    "message": "Continue to print…"
   },
   "viewer_127": {
     "message": "Drop here to open a PDF"
@@ -3178,7 +2502,7 @@
     "message": "Open folder"
   },
   "main_019": {
-    "message": "Opened the PDF the site forced to download and deleted the original file (you can change this to “Keep” in Options). To keep it, save it with the download button"
+    "message": "Opened the PDF the site forced to download and deleted the original file (you can change this to “Keep” in Options). To keep it, save it with the Save button"
   },
   "main_020": {
     "message": "Reload"
@@ -3343,11 +2667,26 @@
   "main_060": {
     "message": "Save original PDF (without edits)"
   },
+  "outputdial_title_print": {
+    "message": "Print"
+  },
+  "outputdial_title_save": {
+    "message": "Save selected pages as PDF"
+  },
+  "save_pages": {
+    "message": "Save selected pages as PDF…"
+  },
+  "save_pages_hint": {
+    "message": "Choose pages and quality, then save as a new PDF"
+  },
+  "save_plain": {
+    "message": "Save PDF"
+  },
   "main_061": {
-    "message": "Convert and save as another format…"
+    "message": "Save as another format…"
   },
   "main_062": {
-    "message": "Save as images (ZIP), CBZ, EPUB or text"
+    "message": "Convert to Word, Excel, PowerPoint, images, EPUB, CBZ, text and more"
   },
   "main_063": {
     "message": "Name restored"
@@ -3411,44 +2750,9 @@
   "scanarrang_011": {
     "message": "Display updates from cleanup are paused to keep page role assignments. Remaining checks continue"
   },
-  "scanarrang_012": {
-    "message": "This looks like scanned spreads. You can split them into single pages and remove margins"
-  },
-  "scanarrang_013": {
-    "message": "This looks like scans with two pages side by side (e.g. a disassembled booklet). You can split and reorder them from the cover"
-  },
-  "scanarrang_014": {
-    "message": "Split"
-  },
-  "scanarrang_015": {
-    "message": "Reorder"
-  },
   "scanarrang_016": {
     "message": "Cleanup options…"
-  },
-  "scanarrang_017": {
-    "message": "This looks like spreads scanned sideways. You can rotate and split them into single pages"
-  },
-  "scanarrang_018": {
-    "message": "Rotate and split"
-  },
-  "scanarrang_019": {
-    "message": "This looks like a skewed scan (about $P1$° $P2$). You can straighten it",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
-  "scanarrang_020": {
-    "message": "Straighten"
-  },
-  "scanarrang_021": {
-    "message": "The paper appears small within the background (e.g. a photo). You can remove the margins"
-  },
+  },
   "scanarrang_022": {
     "message": "Remove margins"
   },
@@ -4009,9 +3313,6 @@
       }
     }
   },
-  "bookbindin_018": {
-    "message": "Up to 3 blanks per position (requests of 4 or more were reduced to 3)"
-  },
   "bookbindin_019": {
     "message": "$P1$$P2$_imposed.pdf",
     "placeholders": {
@@ -4023,27 +3324,8 @@
       }
     }
   },
-  "bookbindin_020": {
-    "message": "Auto ($P1$)",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
   "bookbindin_021": {
     "message": "Source pages (reference $P1$) are scaled to $P2$% keeping the aspect ratio to fit each side (never enlarged beyond it)",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
-  "bookbindin_022": {
-    "message": "The source PDF mixes $P1$ page sizes (reference: $P2$). Each page is fitted to half a sheet",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -4064,14 +3346,6 @@
       }
     }
   },
-  "bookbindin_025": {
-    "message": "The whole source PDF mixes $P1$ page sizes (including extras and pages not exported). ",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
   "bookbindin_026": {
     "message": "Mixed (reference: $P1$)",
     "placeholders": {
@@ -4080,123 +3354,11 @@
       }
     }
   },
-  "bookbindin_027": {
-    "message": " (auto)"
-  },
-  "bookbindin_028": {
-    "message": "First page: page $P1$$P2$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
-  "bookbindin_029": {
-    "message": "Body: $P1$ pages",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "bookbindin_030": {
-    "message": "Last page: page $P1$$P2$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
-  "bookbindin_031": {
-    "message": "$P1$\nBody $P2$ pages + $P3$ blanks = $P4$ pages",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      },
-      "p3": {
-        "content": "$3"
-      },
-      "p4": {
-        "content": "$4"
-      }
-    }
-  },
-  "bookbindin_032": {
-    "message": ", standard darkness"
-  },
-  "bookbindin_033": {
-    "message": ", dark"
-  },
-  "bookbindin_034": {
-    "message": " (imposed on $P1$: $P2$ sheets, duplex$P3$)",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      },
-      "p3": {
-        "content": "$3"
-      }
-    }
-  },
-  "bookbindin_035": {
-    "message": "exported as a separate PDF"
-  },
-  "bookbindin_036": {
-    "message": "appended after the body"
-  },
-  "bookbindin_037": {
-    "message": "\nExtras ($P1$): $P2$ pages (pages $P3$) → $P4$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      },
-      "p3": {
-        "content": "$3"
-      },
-      "p4": {
-        "content": "$4"
-      }
-    }
-  },
   "bookbindin_038": {
     "message": "\nPages not exported: pages $P1$ (extra role use is “Don’t export”)",
     "placeholders": {
       "p1": {
         "content": "$1"
-      }
-    }
-  },
-  "bookbindin_039": {
-    "message": "the size of page $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "bookbindin_040": {
-    "message": "Page sizes differ ($P1$ kinds). Paper is chosen based on $P2$, and each page is scaled to fit half a sheet (change under “Size reference” in Advanced).",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
       }
     }
   },
@@ -4250,23 +3412,6 @@
       }
     }
   },
-  "bookbindin_047": {
-    "message": "No jacket front/back is set, so page 1 becomes the book’s first page and the last page its last page (change in the “Jacket front” / “Jacket back” fields above)."
-  },
-  "bookbindin_048": {
-    "message": "This PDF’s page sizes differ ($P1$ kinds). Choose which page size the paper is based on; other pages are scaled to fit. Only pages used in the book are counted (not extras or pages not exported).",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "bookbindin_049": {
-    "message": "This PDF’s page sizes are uniform (this is used when they differ). Only pages used in the book are counted (not extras or pages not exported)."
-  },
-  "bookbindin_050": {
-    "message": "No paper is used since there’s no imposition (imposition can be chosen under Advanced)."
-  },
   "bookbindin_051": {
     "message": "$P1$ (not created now)",
     "placeholders": {
@@ -4296,12 +3441,6 @@
   },
   "bookbindin_054": {
     "message": "Blank"
-  },
-  "bookbindin_055": {
-    "message": "First"
-  },
-  "bookbindin_056": {
-    "message": "Last"
   },
   "bookbindin_057": {
     "message": "Body page $P1$",
@@ -4342,7 +3481,7 @@
     }
   },
   "bookbindin_063": {
-    "message": "Annotations on a password-protected PDF can’t be safely applied to booklet printing. Reopen the PDF with your edits applied, then make the booklet. Regular printing is available from “Go to regular print / save as PDF”."
+    "message": "Annotations on a password-protected PDF can’t be safely applied to booklet printing. Reopen the PDF with your edits applied, then make the booklet. Regular printing is available from “Go to regular print”."
   },
   "bookbindin_064": {
     "message": "There are no extra pages for a separate PDF"
@@ -4433,34 +3572,6 @@
   },
   "bookbindin_079": {
     "message": "Print double-sided on your printer with these settings"
-  },
-  "bookbindin_080": {
-    "message": "Don’t use the printer’s “booklet” or “saddle-stitch” printing features (this PDF is already reordered; using them as well will scramble the page order)"
-  },
-  "bookbindin_081": {
-    "message": "Paper: $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "bookbindin_082": {
-    "message": "Duplex: $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "bookbindin_083": {
-    "message": "Scale: actual size (100%) / don’t use “Fit to paper”"
-  },
-  "bookbindin_084": {
-    "message": "Page order: from sheet 1 in order (no reordering)"
-  },
-  "bookbindin_085": {
-    "message": "Stack the printed sheets in order, fold them in half together, and staple along the fold to make the book."
   },
   "bookbindin_086": {
     "message": "How to print"
@@ -4592,7 +3703,7 @@
     }
   },
   "outputdial_003": {
-    "message": "\n      <h2 id=\"shOutputTitle\">Print / Save as PDF</h2>\n      <p data-summary></p>\n      <label class=\"sh-output-field\">Pages <input data-pages type=\"text\" placeholder=\"All (e.g. 1-3,5)\" aria-describedby=\"shOutputPagesHelp\"></label>\n      <p id=\"shOutputPagesHelp\">Leave empty for all. Use the page numbers currently shown.</p>\n      <label class=\"sh-output-field\">Output quality <select data-quality>\n        <option value=\"max\">Use the original PDF (keeps text, graphics and images)</option>\n        <option value=\"standard\">Create as images, 150 dpi</option>\n        <option value=\"high\">Create as images, 300 dpi</option>\n      </select></label>\n      <p>Printer, copies, color and duplex are set in Chrome’s print dialog next. Creating as images makes text unsearchable and unselectable.</p>\n      <p data-status role=\"status\" aria-live=\"polite\"></p>\n      <div class=\"sh-dialog-buttons\"><button class=\"sh-btn\" data-bind type=\"button\">Booklet PDF export…</button></div>\n      <div class=\"sh-dialog-buttons\">\n        <button class=\"sh-btn\" data-close type=\"button\">Close</button>\n        <button class=\"sh-btn\" data-save type=\"button\">Save as PDF…</button>\n        <button class=\"sh-btn sh-btn-primary\" data-print type=\"button\">Continue to print…</button>\n      </div>\n    "
+    "message": "\n      <h2 id=\"shOutputTitle\">Print</h2>\n      <p data-summary></p>\n      <label class=\"sh-output-field\">Pages <input data-pages type=\"text\" placeholder=\"All (e.g. 1-3,5)\" aria-describedby=\"shOutputPagesHelp\"></label>\n      <p id=\"shOutputPagesHelp\">Leave empty for all. Use the page numbers currently shown.</p>\n      <label class=\"sh-output-field\">Output quality <select data-quality>\n        <option value=\"max\">Use the original PDF (keeps text, graphics and images)</option>\n        <option value=\"standard\">Create as images, 150 dpi</option>\n        <option value=\"high\">Create as images, 300 dpi</option>\n      </select></label>\n      <p>Printer, copies, color and duplex are set in Chrome’s print dialog next. Creating as images makes text unsearchable and unselectable.</p>\n      <p data-status role=\"status\" aria-live=\"polite\"></p>\n      <div class=\"sh-dialog-buttons\"><button class=\"sh-btn\" data-bind type=\"button\">Booklet PDF…</button></div>\n      <div class=\"sh-dialog-buttons\">\n        <button class=\"sh-btn\" data-close type=\"button\">Close</button>\n        <button class=\"sh-btn\" data-save type=\"button\">Save as PDF…</button>\n        <button class=\"sh-btn sh-btn-primary\" data-print type=\"button\">Continue to print…</button>\n      </div>\n    "
   },
   "outputdial_004": {
     "message": "$P1$ — $P2$ pages",
@@ -4736,7 +3847,7 @@
     "message": " (drag to adjust)"
   },
   "regioncapt_012": {
-    "message": "Select part of page"
+    "message": "Copy or save a selected area"
   },
   "regioncapt_013": {
     "message": "<span role=\"status\">Drag over the page to select an area</span>\n      <button type=\"button\" class=\"sh-btn\" data-op=\"collect\" disabled>Add to collection</button>\n      <button type=\"button\" class=\"sh-btn\" data-op=\"save\" disabled>Save PNG…</button>\n      <button type=\"button\" class=\"sh-btn sh-btn-primary\" data-op=\"copy\" disabled>Copy image</button>\n      <button type=\"button\" class=\"sh-btn\" data-op=\"close\">Close</button>"
@@ -5713,14 +4824,8 @@
   "toolhome_008": {
     "message": "Some tools couldn’t be loaded ("
   },
-  "toolhome_009": {
-    "message": "<div class=\"sh-tools-head\"><h2>PDF tools</h2>\n      <input type=\"search\" aria-label=\"Search tools\" placeholder=\"Search tools\"></div>\n      <div class=\"sh-tools-filters\" aria-label=\"Filter by purpose\"></div>\n      <div class=\"sh-tools-grid\"></div><p class=\"sh-tools-none\" role=\"status\" hidden>No matching tools</p>"
-  },
-  "toolhome_010": {
-    "message": "All"
-  },
   "toolhome_011": {
-    "message": "PDF tools list"
+    "message": "PDF tools"
   },
   "documentto_001": {
     "message": "Text recognition (OCR)"
@@ -6179,97 +5284,10 @@
   },
   "reviewtool_032": {
     "message": " can be saved"
-  },
-  "convertdia_001": {
-    "message": "\n      <div class=\"sh-bind-head\">\n        <h2 id=\"shConvertTitle\">Convert and save as another format</h2>\n        <button class=\"sh-icon-btn\" type=\"button\" data-close title=\"Close\" aria-label=\"Close\" data-icon=\"close\"></button>\n      </div>\n      <div class=\"sh-bind-main\">\n        <div class=\"sh-bind-scroll\">\n          <p class=\"sh-bind-summary\" data-summary></p>\n          <fieldset class=\"sh-scan-modes\">\n            <legend>Format</legend>\n            <label class=\"sh-scan-mode\"><input type=\"radio\" name=\"shConvFormat\" value=\"images\" />\n              <span><b>Images (ZIP)</b><span class=\"sh-scan-note\">One image per page, bundled in a ZIP</span></span></label>\n            <label class=\"sh-scan-mode\"><input type=\"radio\" name=\"shConvFormat\" value=\"cbz\" />\n              <span><b>Comic (CBZ)</b><span class=\"sh-scan-note\">Readable in comic readers. With right binding it reads in manga direction (right to left)</span></span></label>\n            <label class=\"sh-scan-mode\"><input type=\"radio\" name=\"shConvFormat\" value=\"epub\" />\n              <span><b>EPUB (fixed layout)</b><span class=\"sh-scan-note\">Readable in e-book readers. One image per page; PDF bookmarks become the table of contents</span></span></label>\n            <label class=\"sh-scan-mode\"><input type=\"radio\" name=\"shConvFormat\" value=\"text\" />\n              <span><b>Text (.txt)</b><span class=\"sh-scan-note\">Extracts only the PDF’s text (for scanned PDFs, only if they contain OCR text)</span></span></label>\n          </fieldset>\n          <div class=\"sh-bind-field\" data-image-options>\n            <div class=\"sh-bind-field-label\">Images</div>\n            <div class=\"sh-bind-field-control\">\n              <label><input type=\"checkbox\" data-keep-original /> Use the original images (JPEG) of scanned pages as is (quality unchanged)</label>\n              <label>Resolution for text/graphics pages\n                <select data-dpi>\n                  <option value=\"150\">150 dpi (small)</option>\n                  <option value=\"200\">200 dpi</option>\n                  <option value=\"300\">300 dpi (sharp)</option>\n                  <option value=\"400\">400 dpi</option>\n                  <option value=\"600\">600 dpi (very sharp, large)</option>\n                </select></label>\n              <label>Format of rendered pages\n                <select data-image-type>\n                  <option value=\"png\">PNG (lossless)</option>\n                  <option value=\"jpeg\">JPEG (small)</option>\n                </select></label>\n            </div>\n          </div>\n          <div class=\"sh-bind-field\" data-direction-row>\n            <div class=\"sh-bind-field-label\">Reading direction</div>\n            <div class=\"sh-bind-field-control\"><span data-direction></span></div>\n          </div>\n          <div class=\"sh-bind-field\" data-text-options hidden>\n            <div class=\"sh-bind-field-label\">Text</div>\n            <div class=\"sh-bind-field-control\">\n              <label><input type=\"checkbox\" data-page-marks /> Insert headings like “[Page 12]” at page breaks</label>\n            </div>\n          </div>\n          <p class=\"sh-bind-help\">Conversion to MOBI, AZW3 or KFX (Kindle formats) isn’t supported. To read on Kindle, send the EPUB with Amazon’s “Send to Kindle” and it will be converted (fixed-layout EPUBs may not be accepted). The original PDF file isn’t modified.</p>\n        </div>\n        <div class=\"sh-bind-foot\">\n          <p class=\"sh-bind-progress\" role=\"status\" data-progress></p>\n          <div class=\"sh-dialog-buttons\">\n            <button class=\"sh-btn\" type=\"button\" data-cancel>Cancel</button>\n            <button class=\"sh-btn sh-btn-primary\" type=\"button\" data-run>Convert and save…</button>\n          </div>\n        </div>\n      </div>\n    "
-  },
-  "convertdia_002": {
-    "message": " (deleted pages excluded)"
-  },
-  "convertdia_003": {
-    "message": "Converts the $P2$ pages of “$P1$” in the current display order$P3$.",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      },
-      "p3": {
-        "content": "$3"
-      }
-    }
-  },
-  "convertdia_004": {
-    "message": "Right binding (right to left; manga, vertical-text books). To change it, close this and use the binding button in the toolbar"
-  },
-  "convertdia_005": {
-    "message": "Left binding (left to right). To change it, close this and use the binding button in the toolbar"
-  },
-  "convertdia_006": {
-    "message": "Canceling…"
-  },
-  "convertdia_007": {
-    "message": "Converting to $P1$ ($P2$ / $P3$ pages)…",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      },
-      "p3": {
-        "content": "$3"
-      }
-    }
-  },
-  "convertdia_008": {
-    "message": "This PDF contains no text, so it couldn’t be converted to text (run OCR first for scanned PDFs)"
-  },
-  "convertdia_009": {
-    "message": "Choose where to save ($P1$)…",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "convertdia_010": {
-    "message": ". Original images were used for $P1$ pages",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "convertdia_011": {
-    "message": "Converted to $P1$ and saved: $P2$ ($P3$ pages$P4$)",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      },
-      "p3": {
-        "content": "$3"
-      },
-      "p4": {
-        "content": "$4"
-      }
-    }
-  },
+  },
   "convertdia_012": {
     "message": "Canceled"
-  },
-  "convertdia_013": {
-    "message": "Couldn’t convert ($P1$)",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
+  },
   "locallangu_001": {
     "message": "Summarize PDF text"
   },
@@ -6287,9 +5305,6 @@
   },
   "locallangu_006": {
     "message": "Turn each page’s Japanese into English text"
-  },
-  "locallangu_007": {
-    "message": "Text"
   },
   "locallangu_008": {
     "message": "<form><header><h2></h2><button type=\"button\" class=\"sh-btn\" data-close>Close</button></header>\n    <label>PDF with text<input type=\"file\" accept=\".pdf,application/pdf\" required></label>\n    <p>Processed by Chrome on this device. Check results against the original before using them.</p>\n    <textarea rows=\"8\" aria-label=\"Result\" readonly hidden></textarea><p role=\"status\"></p>\n    <footer><button type=\"submit\" class=\"sh-btn sh-btn-primary\">Start</button><button type=\"button\" class=\"sh-btn\" data-save disabled>Save text…</button></footer></form>"
@@ -7115,7 +6130,7 @@
     }
   },
   "ebookroute_014": {
-    "message": "Showing $P1$ as a PDF ($P2$ images, $P3$ s; image quality unchanged). $P4$$P5$You can save it as a PDF with the download button",
+    "message": "Showing $P1$ as a PDF ($P2$ images, $P3$ s; image quality unchanged). $P4$$P5$You can save it as a PDF with the Save button",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -7290,22 +6305,11 @@
   "bookbindin_109": {
     "message": "last page without a role"
   },
-  "bookbindin_110": {
-    "message": ", rasterized at $P1$ dpi$P2$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
   "bookbindin_111": {
-    "message": "Long-edge binding (bind on the long edge)"
+    "message": "in the print dialog, choose “Flip on long edge”"
   },
   "bookbindin_112": {
-    "message": "Short-edge binding (bind on the short edge)"
+    "message": "in the print dialog, choose “Flip on short edge”"
   },
   "bookbindin_113": {
     "message": "sheet side"
@@ -7470,6 +6474,24 @@
   },
   "kit_kw_stamp": {
     "message": "page numbers header footer numbering"
+  },
+  "conv_group_office": {
+    "message": "Office"
+  },
+  "conv_group_image": {
+    "message": "Images"
+  },
+  "conv_group_book": {
+    "message": "E-books"
+  },
+  "conv_group_doc": {
+    "message": "Documents and more"
+  },
+  "conv_keep_original": {
+    "message": "Use the original image (JPEG) for scanned pages"
+  },
+  "conv_page_marks": {
+    "message": "Insert page breaks"
   },
   "conv_title": {
     "message": "Convert"
@@ -8969,9 +7991,6 @@
   "bind2_blank_reset": {
     "message": "Reset blank pages"
   },
-  "bind2_drag_help": {
-    "message": "Drag a blank page to move it."
-  },
   "bind2_impose_label": {
     "message": "Layout"
   },
@@ -9395,7 +8414,7 @@
     "message": "Save in another format…"
   },
   "mm2_convert_hint": {
-    "message": "Images, CBZ, EPUB, text"
+    "message": "Word, Excel, PowerPoint, images, EPUB, CBZ, text and more"
   },
   "mm2_sec_view": {
     "message": "View"
@@ -9408,6 +8427,9 @@
   },
   "mm2_present": {
     "message": "Presentation"
+  },
+  "mm2_sec_annot": {
+    "message": "Annotate"
   },
   "mm2_sec_pages": {
     "message": "Pages"
@@ -9671,7 +8693,7 @@
     "message": "Backup, app links, extension info"
   },
   "opt2_c5_items": {
-    "message": "Page roles, backup, TeX Live, about"
+    "message": "Page roles, backup, about"
   },
   "opt2_c5_aria": {
     "message": "Data and links sections"
@@ -9737,7 +8759,7 @@
     "message": "Right binding (vertical text, manga)"
   },
   "opt2_bindHelp": {
-    "message": "With right binding, the ← key goes to the next page."
+    "message": "Direction for PDFs you open for the first time. Direction and view mode changed on the toolbar are remembered per PDF. In right-to-left, ← goes to the next page."
   },
   "opt2_resume": {
     "message": "Resume reading"
@@ -9967,9 +8989,6 @@
   "opt2_scanHelp": {
     "message": "Cleanup is manual. Nothing runs when you open a PDF. Use “Clean up scan…” in the ⋮ menu, check the preview, then apply."
   },
-  "opt2_scanStart": {
-    "message": "Starting cleanup"
-  },
   "opt2_scanTrim": {
     "message": "Margins"
   },
@@ -10016,7 +9035,7 @@
     "message": "Remembered cleanups"
   },
   "opt2_scanChoicesHelp": {
-    "message": "Each PDF’s cleanup is remembered and reused next time."
+    "message": "Each PDF’s cleanup choice is remembered and preselected the next time you open “Clean up scan…” (opening a PDF alone does not apply it)."
   },
   "opt2_scanChoicesCount": {
     "message": "PDFs with remembered cleanup: $P1$",
@@ -10030,7 +9049,7 @@
     "message": "No remembered cleanups."
   },
   "opt2_scanChoicesConfirm": {
-    "message": "Forget all remembered cleanups? PDFs will open with the settings above."
+    "message": "Forget all remembered cleanups and the saved cleaned-up copies? The settings above will be preselected next time."
   },
   "opt2_scanChoicesCleared": {
     "message": "Cleanups forgotten"
@@ -10039,7 +9058,7 @@
     "message": "Features"
   },
   "opt2_printSave": {
-    "message": "Print and save as PDF"
+    "message": "Print"
   },
   "opt2_printButton": {
     "message": "Show the print button in the toolbar"
@@ -10182,7 +9201,7 @@
     "message": "Backup"
   },
   "opt2_backupSettings": {
-    "message": "Options (everything on this page)"
+    "message": "Options (all items on this page), plus e-book display and reading positions, remembered scan cleanups, and last conversion choices"
   },
   "opt2_backupExport": {
     "message": "Save to file…"

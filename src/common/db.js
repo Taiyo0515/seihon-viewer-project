@@ -339,6 +339,23 @@ export async function deleteScanCache(key) {
   });
 }
 
+/**
+ * 0.21.0: スキャンの整えの控え(整えの計画・整えた PDF・調べた結果)をすべて消す。
+ * 詳細設定の「記憶した整え方を削除」から呼ぶ(整え方だけ消して、整えた PDF の写しが残っていた)。
+ */
+export async function clearScanData() {
+  await withStores(["scanPlans", "scanCache", "scanAnalysis"], "readwrite", (plans, cache, analysis) => {
+    plans.clear();
+    cache.clear();
+    analysis.clear();
+  });
+}
+
+/** 0.21.0: スキャンの整えの控えの件数(整えた PDF の数) */
+export async function scanCacheCount() {
+  return withStores(["scanCache"], "readonly", s => promisify(s.count()));
+}
+
 // ---------------------------------------------------------------------------
 // 収集
 // ---------------------------------------------------------------------------

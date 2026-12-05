@@ -44,6 +44,24 @@
               <p class="buttons" hidden><button type="button" class="btn primary" id="openExtSettings" data-i18n="wOpenExtSettings">拡張機能の設定を開く</button></p>
             </div>
           </li>
+          <!-- 0.22.0: 製本機能は、ここでも使う・使わないを選べる(P4) -->
+          <li id="checkBinding">
+            <span class="mark">📖</span>
+            <div>
+              <h3 data-i18n="wBinding">製本機能(小冊子にして印刷)</h3>
+              <p data-i18n="wBindingBody">中綴じの小冊子にして印刷するための機能です。使うならオンにします(あとから設定でも変えられます)。</p>
+              <p><label class="check"><input type="checkbox" id="bindingSwitch" /> <span data-i18n="wBindingSwitch">製本機能を使う</span></label></p>
+            </div>
+          </li>
+          <!-- 0.22.0: ファイルのコピーの補助プログラム(P8) -->
+          <li id="checkHelper">
+            <span class="mark">…</span>
+            <div>
+              <h3 data-i18n="wHelper">ファイルのコピーの補助プログラム(入れなくても使えます)</h3>
+              <p class="detail" data-i18n="wChecking">確認中…</p>
+              <p class="buttons"><button type="button" class="btn" id="openHelperGuide" data-i18n="wHelperOpen">入れ方を見る</button></p>
+            </div>
+          </li>
           <li id="checkPdfSetting">
             <span class="mark warn">!</span>
             <div>
@@ -94,8 +112,8 @@
             <p data-i18n="wP_collect">右クリック →「収集に追加」で、いろいろな PDF のページを溜めておけます。ツールバーの収集ボタンから、まとめて「PDF としてコピー」「画像としてコピー」したり、1つの PDF に保存したりできます。</p>
           </div>
           <div>
-            <h3 data-i18n="wH_bind">製本用PDF出力</h3>
-            <p data-i18n="wP_bind">詳細設定で「製本機能を使う」をオンにすると、「印刷・PDF保存」から製本用PDF出力へ進めます。ツールバーの「製本PDF」(中央に折り目のある用紙のアイコン)からも、中綴じの本を印刷するための PDF(白紙の挿入・面付け)を作れます。カバー・表紙・帯などのページは、出力の画面の「カバー・表紙・帯などのページ」か、サイドバーの「選択」から指定します。</p>
+            <h3 data-i18n="wH_bind">製本PDF</h3>
+            <p data-i18n="wP_bind">設定で「製本機能を使う」をオンにすると、ツールバーの「製本PDF」(中央に折り目のある用紙のアイコン)や「印刷」から、中綴じの本を印刷するための PDF(白紙の挿入・面付け)を作れます。カバー・表紙・帯などのページは、出力の画面の「カバー・表紙・帯などのページ」で指定します。</p>
           </div>
           <div>
             <h3 data-i18n="wH_scan">スキャンの整え</h3>
@@ -103,15 +121,15 @@
           </div>
           <div>
             <h3 data-i18n="wH_ebook">電子書籍・コミック</h3>
-            <p data-i18n="wP_ebook">EPUB・MOBI・AZW・AZW3 は電子書籍リーダーで表示します(縦書き・右から左へめくる・目次・検索・「印刷・PDF保存」)。コミック(CBZ・CBR)と画像の EPUB は、画像をそのまま並べた PDF にして表示します。PDF は、保存ボタンの「ほかの形式に変換して保存」で、画像(ZIP)・CBZ・EPUB・テキストにできます。KFX と DRM 付きの本は表示できません。</p>
+            <p data-i18n="wP_ebook">EPUB・MOBI・AZW・AZW3 は電子書籍リーダーで表示します(縦書き・右から左へめくる・目次・検索・「印刷」)。コミック(CBZ・CBR)と画像の EPUB は、画像をそのまま並べた PDF にして表示します。PDF は、保存ボタンの「ほかの形式に変換して保存」で、画像(ZIP)・CBZ・EPUB・テキストにできます。KFX と DRM 付きの本は表示できません。</p>
           </div>
           <div>
             <h3 data-i18n="wH_del">ページの削除と保存</h3>
-            <p data-i18n="wP_del">☰ のサイドバーで、サムネイルの右上の ✕ でページを削除、「選択」でまとめて削除・役割の指定ができます。編集すると「保存」ボタンが出て、保存先を選んで新しい PDF として保存します(元のファイルは上書きしません)。</p>
+            <p data-i18n="wP_del">☰ のサイドバーで、サムネイルの右上の ✕ でページを削除、「選択」でまとめて削除・コピー・収集に追加ができます。削除は Ctrl+Z で元に戻せます。編集すると「保存」ボタンが出て、保存先を選んで新しい PDF として保存します(元のファイルは上書きしません)。</p>
           </div>
           <div>
             <h3 data-i18n="wH_move">設定を移す</h3>
-            <p data-i18n="wP_move">詳細設定で設定とページ役割をファイルに保存すると、別のパソコンや入れ直した製本ビューアに読み込めます。</p>
+            <p data-i18n="wP_move">設定で設定とページ役割をファイルに保存すると、別のパソコンや入れ直した製本ビューアに読み込めます。</p>
           </div>
           <div>
             <h3 data-i18n="wH_keys">ショートカット</h3>
@@ -119,7 +137,7 @@
           </div>
         </div>
         <p class="buttons">
-          <button type="button" class="btn" id="openOptions" data-i18n="wOpenOptions">詳細設定を開く</button>
+          <button type="button" class="btn" id="openOptions" data-i18n="wOpenOptions">設定を開く</button>
         </p>
       </section>
     </main>

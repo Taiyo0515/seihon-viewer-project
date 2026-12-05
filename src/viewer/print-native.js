@@ -113,7 +113,10 @@ export async function printWithChrome(bytes) {
   const win = frame.contentWindow;
   let ok = false;
   try {
-    ok = !!win.document.querySelector('embed[type="application/pdf"]');
+    // 0.20.1: 新しい Chrome(PDF を別プロセスで表示する方式)では、枠の中に <embed type="application/pdf"> が無い。
+    // 文書の種類が PDF なら Chrome の PDF 表示で開けているとみなす(古い Chrome 向けに embed も見る)
+    const d = win.document;
+    ok = d.contentType === "application/pdf" || !!d.querySelector('embed[type="application/pdf"]');
   } catch {
     ok = false;
   }

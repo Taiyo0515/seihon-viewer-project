@@ -24,7 +24,10 @@ export class ScanChip {
     this.label = $("shScanLabel");
     this.menu = new PopupMenu({ anchor: this.button, items: () => this.items() });
     this.button.addEventListener("click", () => {
-      if (this.arranger.state !== "busy") {
+      // 0.22.0: まだ整えていないときは、ボタンから整え方のダイアログを直接開く
+      if (this.arranger.state === "none") {
+        this.dialog.open();
+      } else if (this.arranger.state !== "busy") {
         this.menu.toggle();
       }
     });
@@ -35,7 +38,8 @@ export class ScanChip {
   update() {
     const a = this.arranger;
     const wasHidden = this.button.hidden;
-    this.button.hidden = a.state === "none";
+    // 0.22.0: PDF を開いていれば、いつも出す(まだ整えていないときは「スキャンを整える」のボタン)
+    this.button.hidden = a.state === "none" && !a.base;
     let label = "";
     let title = "";
     switch (a.state) {
@@ -75,6 +79,8 @@ export class ScanChip {
         break;
       }
       default:
+        label = t("hScanCleanup");
+        title = t("hScanCleanupTitle");
         break;
     }
     this.label.textContent = label;
@@ -82,6 +88,8 @@ export class ScanChip {
     this.button.setAttribute("aria-label", title || label);
     this.button.classList.toggle("sh-scan-busy", a.state === "busy");
     this.button.classList.toggle("sh-pressed", a.state === "arranged");
+    this.button.classList.toggle("sh-scan-idle", a.state === "none");
+    this.button.setAttribute("aria-haspopup", a.state === "none" ? "dialog" : "menu");
     this.button.setAttribute("aria-busy", a.state === "busy" ? "true" : "false");
     if (wasHidden !== this.button.hidden) {
       this.toolbar?.fitToWidth();
@@ -178,6 +186,10 @@ export class ScanDialog {
     this.spreadBox = $("shScanSpreadOptions");
     this.bookletBox = $("shScanBookletOptions");
     this.ready = false;
+    /** 0.21.0: ダイアログを開いてから、利用者が選び直したか */
+    this.touched = false;
+    /** 0.21.0: 冊子の並べ替えを選ぶ前の「余白を除く」(冊子では外すので、戻したときに元に戻す) */
+    this.trimBeforeBooklet = null;
     this.renderTimer = 0;
     this.progressTimer = 0;
     this.applying = false;
@@ -188,10 +200,30 @@ export class ScanDialog {
     $("shScanClose").addEventListener("click", () => this.close());
     $("shScanCancel").addEventListener("click", () => this.close());
     this.applyButton.addEventListener("click", () => this.apply());
+    // 0.22.2: 範囲外の角度は、指定できる端の値に直して見せる(以前は黙って自動の補正になっていた。B23)
+    this.angle.addEventListener("change", () => {
+      const value = Number(this.angle.value);
+      const min = Number(this.angle.min);
+      const max = Number(this.angle.max);
+      if (this.angle.value.trim() !== "" && (value < min || value > max)) {
+        this.angle.value = String(Math.min(max, Math.max(min, value)));
+      }
+    });
     this.dialog.addEventListener("change", e => {
-      if (e.target.name === "shScanMode" && e.target.value === "booklet") {
-        // 冊子の紙はスキャンした範囲と紙がぴったりなので、余白を除く指定をしない
-        this.trim.checked = false;
+      // 0.21.0: 利用者が選び直した(調べ終わったときに、初めの整え方で上書きしない)
+      this.touched = true;
+      if (e.target.name === "shScanMode") {
+        if (e.target.value === "booklet") {
+          // 冊子の紙はスキャンした範囲と紙がぴったりなので、余白を除く指定をしない。
+          // 0.21.0: ほかの構成に戻したときのために、それまでの指定を覚えておく
+          if (this.trimBeforeBooklet === null) {
+            this.trimBeforeBooklet = this.trim.checked;
+          }
+          this.trim.checked = false;
+        } else if (this.trimBeforeBooklet !== null) {
+          this.trim.checked = this.trimBeforeBooklet;
+          this.trimBeforeBooklet = null;
+        }
       }
       this.updateControls();
       this.schedulePreview();
@@ -224,7 +256,7 @@ export class ScanDialog {
       // 0.5: 「PDF の1ページ目」が本の最後のほうの見開きなら、見開きの順を逆にする
       reverse: radio("shScanFirstPage") === "last",
       deskew: this.deskew.checked,
-      turn: this.landscape ? "none" : radio("shScanTurn") || "auto",
+      turn: this.landscape || radio("shScanMode") !== "spread" ? "none" : radio("shScanTurn") || "auto",
       angle: this.angle.value.trim() === "" ? null : Number(this.angle.value),
     });
   }
@@ -237,6 +269,8 @@ export class ScanDialog {
       }
     };
     set("shScanMode", o.mode);
+    // 0.21.0: 冊子の並べ替えで始まるときは、ほかの構成に変えたときの「余白を除く」を設定の初期値にする
+    this.trimBeforeBooklet = o.mode === "booklet" ? this.arranger.getSettings().scanTrim !== false : null;
     set("shScanDirection", o.direction);
     set("shScanSheetOrder", o.sheetOrder);
     this.trim.checked = !!o.trim;
@@ -286,6 +320,14 @@ export class ScanDialog {
       a.toast.show(t("scanui_031"), { duration: 3000 });
       return;
     }
+    // 0.21.0: この PDF で前に選んだ整え方があれば、初めの選択に使う(詳細設定の「覚えた整え方」)
+    if (a.state !== "arranged") {
+      await a.loadRememberedChoice();
+      if (!a.base) {
+        return;
+      }
+    }
+    this.touched = false;
     let initial;
     if (a.state === "arranged" && a.arranged) {
       initial = a.arranged.options;
@@ -362,8 +404,13 @@ export class ScanDialog {
         this.progress.textContent = "";
       }
     }
-    // 調べた結果に合わせて、初めて選ぶときの整え方を決め直す
-    if (a.state !== "arranged" && !base.choice && a.kind) {
+    // 調べた結果に合わせて、初めて選ぶときの整え方を決め直す。
+    // 0.21.0: 調べている間に利用者が選び直していたら、その選択を残す(勝手に別の整え方へ戻していた)
+    if (this.touched) {
+      if (!this.canSplit && !this.landscape && this.options().mode === "spread") {
+        this.setOptions({ ...this.options(), mode: "none" });
+      }
+    } else if (a.state !== "arranged" && !base.choice && a.kind) {
       this.setOptions(a.defaultOptions());
     } else if (!this.landscape && !base.choice && a.state !== "arranged") {
       this.setOptions(a.defaultOptions(base.turnable ? "turned" : "skewed"));
@@ -507,11 +554,14 @@ export class ScanDialog {
         : "";
       if (o.mode === "none") {
         // 補正だけ(0.8: 傾きを直す・余白を除く。ページの数・順は変わらない)
-        if (o.deskew) {
-          const n = pages.filter(p => p.angle).length;
+        // 0.21.0: 傾いたページが無いときは「0ページの傾きを補正します」と出さない(余白だけのまとめにする)
+        const n = o.deskew ? pages.filter(p => p.angle).length : 0;
+        if (n) {
           this.summary.textContent = t("scanui_045", base.pageCount, n, o.trim ? t("scanui_056") : "", size ? ` ${size}` : "");
         } else if (o.trim) {
           this.summary.textContent = t("scanui_046", base.pageCount, size ? ` ${size}` : "");
+        } else {
+          this.summary.textContent = "";
         }
       } else {
         // 分けたり並べ替えたりする整え方

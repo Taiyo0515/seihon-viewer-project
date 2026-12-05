@@ -894,3 +894,11 @@ select optgroup {
   }
   :root[data-ui-theme="original"] .cat-home .cat-items { grid-column: 2; }
 }
+
+/* 0.22.0: 今の設定では使われない行(詳細設定) */
+.is-off { opacity: .45; }
+/* 0.22.0: 設定のトップのかんたん設定と、細かい設定の見出し */
+.easy-home { margin-bottom: 16px; }
+.cat-home-title { font-size: 16px; margin: 16px 0 8px; padding-inline: 18px; }
+/* 0.22.0: 補助プログラムの案内で、いまの段階の手順 */
+.steps > li.step-now { font-weight: 600; outline: 2px solid var(--accent, #e88); outline-offset: 3px; border-radius: 4px; }

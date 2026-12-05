@@ -8,10 +8,10 @@
  *   入力欄(フォーム)や注釈の文字入力の上でも、通常のメニュー(貼り付けなど)を出す。
  */
 
-import { ROLES } from "../roles.js";
 import { openContextMenu } from "./popup.js";
 
 import { t } from "../../common/i18n.js";
+import { helperKnownAvailable } from "../file-clipboard.js";
 export function shortcutLabel(spec) {
   const isMac = /Mac/i.test(navigator.platform);
   return isMac ? spec.replace(/Ctrl\+/g, "⌘").replace(/Shift\+/g, "⇧").replace(/Alt\+/g, "⌥") : spec;
@@ -26,8 +26,6 @@ export class ViewerContextMenu {
    * @param {object} o.collectPanel
    * @param {object} o.thumbSelection
    * @param {object} o.docSource
-   * @param {object} o.roles PageRoles
-   * @param {object} o.rolesPanel
    * @param {object} [o.pageEditor] ページの削除
    * @param {() => object} o.getSettings
    */
@@ -90,37 +88,6 @@ export class ViewerContextMenu {
     ];
   }
 
-  /** ページ役割を選ぶメニューを、ボタンの下に開く(サイドバーの選択のバーから) */
-  openRoleMenuAt(pages, anchor) {
-    const r = anchor.getBoundingClientRect();
-    this.lastPoint = { x: Math.round(r.left), y: Math.round(r.top) };
-    this.openRoleMenu(pages);
-  }
-
-  /** ページ役割を選ぶメニュー(右クリックメニューから開く) */
-  openRoleMenu(pages) {
-    if (!this.getSettings().bindingEnabled || !pages.length) {
-      return;
-    }
-    const { x, y } = this.lastPoint || { x: 100, y: 100 };
-    const current = pages.map(n => this.roles.get(n));
-    const all = id => current.every(r => r === id);
-    const items = [
-      { header: pages.length === 1 ? t("cmRoleOfPage", pages[0]) : t("cmRoleOfPages", pages.length) },
-      // 0.5: 詳細設定で隠した項目は出さない(選んだページに付いていれば出す)
-      ...ROLES.filter(r => r.visible || current.includes(r.id)).map(r => ({
-        label: r.label,
-        checked: all(r.id),
-        radio: true,
-        onSelect: () => this.roles.set(pages, r.id),
-      })),
-      { separator: true },
-      { label: t("cmClearRole"), disabled: current.every(r => !r), onSelect: () => this.roles.set(pages, null) },
-      { label: t("cmOpenRoleList"), onSelect: () => this.rolesPanel.open() },
-    ];
-    openContextMenu(items, x, y);
-  }
-
   async onPage(e) {
     if (!this.app.pdfDocument || this.useNativeMenu(e)) {
       return;
@@ -131,7 +98,6 @@ export class ViewerContextMenu {
     }
     e.preventDefault();
     const { clientX: x, clientY: y } = e;
-    this.lastPoint = { x, y };
     const pageNumber = Number(pageEl.dataset.pageNumber);
     const selection = window.getSelection();
     const text = selection && !selection.isCollapsed ? selection.toString() : "";
@@ -165,13 +131,14 @@ export class ViewerContextMenu {
     }
     e.preventDefault();
     const { clientX: x, clientY: y } = e;
-    this.lastPoint = { x, y };
     const pageNumber = Number(thumb.getAttribute("page-number"));
     const sel = this.thumbSelection;
     let items;
     if (sel.size > 1 && sel.has(pageNumber)) {
       const pages = sel.pages();
-      const format = this.getSettings().aiCopyMulti;
+      // 0.22.0: 「自動」は、補助プログラムがあれば PDF としてコピー、なければ PDF として保存
+      const setting = this.getSettings().aiCopyMulti;
+      const format = setting === "auto" ? (helperKnownAvailable ? "pdf-copy" : "pdf") : setting;
       const multi = { "pdf-copy": "PDF", "image-copy": t("cmImage"), pdf: "PDF", zip: t("cmImageZip") }[format] || "PDF";
       const action = format === "pdf" || format === "zip" ? t("cmSaveNPagesAs", pages.length, multi) : t("cmCopyNPagesAs", pages.length, multi);
       items = [

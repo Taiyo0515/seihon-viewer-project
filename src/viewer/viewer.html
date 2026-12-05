@@ -97,12 +97,13 @@
           <button data-i18n-attr="title:hOpenNativeTitle;aria-label:hOpenNative" id="shOpenNative" class="sh-chip-btn" type="button" title="同じPDFをChrome標準のPDFビューアで開きます" aria-label="Chrome標準で開く">
             <span class="sh-chip-icon" data-icon="open-native"></span><span class="sh-chip-label" data-i18n="hOpenNative">Chrome標準で開く</span>
           </button>
-          <button data-i18n-attr="title:hBookletExport;aria-label:hBookletExport" id="shBindOutput" class="sh-chip-btn" type="button" title="製本用PDF出力" aria-label="製本用PDF出力" aria-haspopup="dialog"><span class="sh-chip-icon" data-icon="bind-output"></span><span class="sh-chip-label" data-i18n="hBookletPdf">製本PDF</span></button>
+          <button data-i18n-attr="title:hBookletExport;aria-label:hBookletExport" id="shBindOutput" class="sh-chip-btn" type="button" title="製本PDF" aria-label="製本PDF" aria-haspopup="dialog"><span class="sh-chip-icon" data-icon="bind-output"></span><span class="sh-chip-label" data-i18n="hBookletPdf">製本PDF</span></button>
           <button data-i18n-attr="title:hCollection;aria-label:hCollection" id="shCollect" class="sh-icon-btn sh-badge-host" type="button" title="ページ収集" aria-label="ページ収集" aria-expanded="false" aria-controls="shCollectPanel" data-icon="collect">
             <span id="shCollectBadge" class="sh-badge" aria-hidden="true" hidden>0</span>
           </button>
+          <button data-i18n-attr="title:hFind;aria-label:hFind" id="shFindBtn" class="sh-icon-btn" type="button" title="検索 (Ctrl+F)" aria-label="検索 (Ctrl+F)" data-icon="search"></button>
           <button data-i18n-attr="title:hSave;aria-label:hSave" id="shDownload" class="sh-icon-btn" type="button" title="保存" aria-label="保存" data-icon="download"></button>
-          <button data-i18n-attr="title:hPrint;aria-label:hPrint" id="shPrint" class="sh-icon-btn" type="button" title="印刷・PDF保存" aria-label="印刷・PDF保存" data-icon="print"></button>
+          <button data-i18n-attr="title:hPrint;aria-label:hPrint" id="shPrint" class="sh-icon-btn" type="button" title="印刷" aria-label="印刷" data-icon="print"></button>
           <button data-i18n-attr="title:hMore;aria-label:hMore" id="shMore" class="sh-icon-btn sh-menu-btn" type="button" title="その他の操作" aria-label="その他の操作" aria-haspopup="menu" aria-expanded="false" data-icon="more-vert"></button>
         </div>
 
@@ -281,7 +282,7 @@
           <div id="shThumbHeader" class="sh-thumb-header">
             <div class="sh-thumb-header-normal">
               <span id="shThumbHeaderTitle" class="sh-thumb-header-title"></span>
-              <button data-i18n-attr="title:sbSelectTitle" id="shThumbSelectMode" class="sh-chip-btn sh-chip-small" type="button" title="ページを選んで、まとめて削除・役割(カバー・表紙・帯など)の指定などをします" aria-pressed="false">
+              <button data-i18n-attr="title:sbSelectTitle" id="shThumbSelectMode" class="sh-chip-btn sh-chip-small" type="button" title="ページを選んで、まとめて削除・コピー・収集に追加します" aria-pressed="false">
                 <span class="sh-chip-icon" data-icon="select"></span><span class="sh-chip-label" data-i18n="sbSelect">選択</span>
               </button>
             </div>
@@ -873,6 +874,12 @@
               <button data-i18n="viewer_015" id="shEmptyOpen" class="sh-btn sh-btn-primary" type="button" title="Ctrl+O">ファイルを開く</button>
             </header>
             <p id="shEmptyNote" class="sh-panel-note" hidden></p>
+            <!-- 0.22.0: 最近開いたファイル(もう一度開ける場所が分かるものだけ) -->
+            <section id="shHomeRecent" class="sh-home-recent" aria-labelledby="shHomeRecentTitle" hidden>
+              <div class="sh-home-recent-head"><h2 data-i18n="home_recent" id="shHomeRecentTitle">最近開いたファイル</h2>
+                <button data-i18n="home_recentClear" id="shHomeRecentClear" class="sh-btn sh-btn-small sh-btn-text" type="button">履歴を消す</button></div>
+              <ol id="shHomeRecentList" class="sh-home-recent-list"></ol>
+            </section>
             <section data-i18n-attr="aria-label:viewer_016" id="shHomeCatalog" aria-label="PDFツール"></section>
           </div>
         </div>
@@ -1340,7 +1347,7 @@
           </div>
           <p id="shCollectRangeError" class="sh-collect-error" role="alert" hidden></p>
           <button data-i18n="viewer_026" id="shCollectAddAll" class="sh-btn sh-btn-small sh-btn-text" type="button">この PDF を全部追加</button>
-          <button data-i18n="cmSelectRegion" id="shCollectRegion" class="sh-btn sh-btn-small" type="button">ページの一部分を選択…</button>
+          <button data-i18n="cmSelectRegion" id="shCollectRegion" class="sh-btn sh-btn-small" type="button">範囲を選んでコピー・保存…</button>
           <p data-i18n="viewer_027" class="sh-collect-help">ページやサムネイルを右クリック →「収集に追加」でも追加できます。サムネイルは Ctrl+クリック・Shift+クリックで複数選べます。</p>
         </section>
         <div class="sh-collect-list-head">
@@ -1374,14 +1381,11 @@
           <h2 data-i18n="options_219" id="shRolesTitle">ページ役割</h2>
           <button data-i18n-attr="title:ceClose;aria-label:viewer_036" id="shRolesClose" class="sh-icon-btn" type="button" title="閉じる" aria-label="ページ役割を閉じる" data-icon="close"></button>
         </div>
-        <p data-i18n="viewer_037" class="sh-collect-help">
-          ページやサムネイルを右クリック →「ページ役割」でも設定できます。1ページに1つ。同じ役割を複数のページに付けられます
-          (カバーの表紙の候補が2枚ある場合や、帯が何枚かある場合など。表紙などの候補のどれを使うかは製本用PDF出力で選べます)。
-        </p>
+        <p data-i18n="viewer_037" class="sh-collect-help">各役割の「○ページ目を追加」で、いま表示しているページにその役割を付けます。製本PDFの画面の「カバー・表紙・帯などのページ」でも設定できます。1ページに1つ。同じ役割を複数のページに付けられます(カバーの表紙の候補が2枚ある場合や、帯が何枚かある場合など。どの候補を使うかは製本PDFで選べます)。</p>
         <p id="shRolesStatus" class="sh-roles-status"></p>
         <div id="shRolesBody" class="sh-roles-body"></div>
         <div class="sh-collect-foot">
-          <button data-i18n="mmBookletExport" id="shRolesOutput" class="sh-btn sh-btn-primary sh-btn-small" type="button">製本用PDF出力…</button>
+          <button data-i18n="mmBookletExport" id="shRolesOutput" class="sh-btn sh-btn-primary sh-btn-small" type="button">製本PDF…</button>
         </div>
       </aside>
 
@@ -1473,7 +1477,7 @@
       <!-- 製本用PDF出力のダイアログ(0.18: 初めての人向けの画面と、詳細設定) -->
       <dialog id="shBindDialog" class="sh-dialog sh-bind-dialog sh-bind2" aria-labelledby="shBindTitle">
         <div class="sh-bind-head">
-          <h2 data-i18n="hBookletExport" id="shBindTitle">製本用PDF出力</h2>
+          <h2 data-i18n="hBookletExport" id="shBindTitle">製本PDF</h2>
           <button data-i18n-attr="title:ceClose;aria-label:ceClose" id="shBindClose" class="sh-icon-btn" type="button" title="閉じる" aria-label="閉じる" data-icon="close"></button>
         </div>
         <div id="shBindMain" class="sh-bind-main">
@@ -1535,7 +1539,7 @@
               </div>
             </div>
             <details id="shBindDetails" class="sh-bind-details">
-              <summary data-i18n="mmOptions">詳細設定</summary>
+              <summary data-i18n="bind2_more">細かい設定</summary>
               <div class="sh-bind-field" id="shBindImposeRow">
                 <div data-i18n="bind2_impose_label" class="sh-bind-field-label">並べ方</div>
                 <div class="sh-bind-field-control">
@@ -1660,7 +1664,7 @@
                 </div>
               </div>
               <div class="sh-bind2-normal">
-                <button data-i18n="viewer_122" id="shBindNormal" class="sh-btn sh-btn-small" type="button">通常の印刷・PDF保存へ</button>
+                <button data-i18n="viewer_122" id="shBindNormal" class="sh-btn sh-btn-small" type="button">通常の印刷へ</button>
               </div>
             </details>
           </div>

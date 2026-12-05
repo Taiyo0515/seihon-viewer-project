@@ -90,8 +90,8 @@ export function runFormTool(id) {
   }
   function place(a, b) {
     const p = viewport.convertToPdfPoint(a.x * viewport.width, a.y * viewport.height);
-    const t = viewport.convertToPdfPoint(b.x * viewport.width, b.y * viewport.height);
-    const width = Math.abs(p[0] - t[0]), height = Math.abs(p[1] - t[1]);
+    const end = viewport.convertToPdfPoint(b.x * viewport.width, b.y * viewport.height);
+    const width = Math.abs(p[0] - end[0]), height = Math.abs(p[1] - end[1]);
     if (width < 2 || height < 2) { status.textContent = t("formdesign_010"); return; }
     const taken = new Set([...existingNames, ...placements.map(f => f.name)]);
     const conflicts = n => taken.has(n) || [...taken].some(other => other.startsWith(n + "."));
@@ -103,7 +103,7 @@ export function runFormTool(id) {
       name = prefix + number;
     }
     if (name.includes(".") || conflicts(name)) { status.textContent = t("formdesign_013"); return; }
-    placements.push({ type: kind.value, name, pageNumber, rect: [Math.min(p[0], t[0]), Math.min(p[1], t[1]), width, height] });
+    placements.push({ type: kind.value, name, pageNumber, rect: [Math.min(p[0], end[0]), Math.min(p[1], end[1]), width, height] });
     nameInput.value = ""; drawMarks(); invalidate();
   }
   function point(event) {
