@@ -122,9 +122,8 @@ export class BookbindingDialog {
       this.saveSettings?.({ bindPreviewSheets: $("shBindShowSheets").checked });
       this.refresh();
     });
-    $("shBindQuality").addEventListener("change", () => {
-      this.saveSettings?.({ bindPrintQuality: $("shBindQuality").value });
-    });
+    // 0.22.0: 「印刷互換性重視(ページを画像にする)」は、出来上がりが大きく変わるので覚えない
+    // (選んだことに気づかないまま、画像の PDF を作り続けてしまうため)。初期値は詳細設定で決める
     const saveDpi = () => {
       $("shBindDpiCustom").hidden = $("shBindDpi").value !== "custom";
       const raster = this.rasterizeChoice();

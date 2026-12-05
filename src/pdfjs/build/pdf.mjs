@@ -21247,6 +21247,36 @@ class PagesMapper {
   getMapping() {
     return this.#pageNumberToId?.subarray(0, this.pagesNumber);
   }
+  // ---- seihon-viewer patch (0.22.0) ここから ---------------------------------
+  // 並び(表示の順に並べた元のページ番号)をまとめて置き換える。製本ビューアのサムネイルの並べ替えを
+  // 「元に戻す」ときに使う。PDF.js を更新したら、この関数と viewer.mjs の seihonSetOrder を入れ直すこと。
+  seihonSetOrder(order) {
+    this.#ensureInit();
+    const n = this.#pagesNumber;
+    if (!order || order.length !== n) {
+      return false;
+    }
+    const pageNumberToId = this.#pageNumberToId;
+    const oldPosition = new Map();
+    for (let i = 0; i < n; i++) {
+      oldPosition.set(pageNumberToId[i], i + 1);
+    }
+    const prevPageNumbers = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      const p = oldPosition.get(order[i]);
+      if (!p) {
+        return false;
+      }
+      prevPageNumbers[i] = p;
+    }
+    pageNumberToId.set(order);
+    this.#prevPageNumbers = prevPageNumbers;
+    if (pageNumberToId.every((id, i) => id === i + 1)) {
+      this.#pageNumberToId = null;
+    }
+    return true;
+  }
+  // ---- seihon-viewer patch ここまで ------------------------------------------
 }
 
 ;// ./src/display/pdf_objects.js

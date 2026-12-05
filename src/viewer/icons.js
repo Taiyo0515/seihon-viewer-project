@@ -83,6 +83,7 @@ export const ICONS = {
   "select": s('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8.2 12.2 2.6 2.6 5-5.4"/>'),
   "save": s('<path d="M5.2 4h10.6L20 8.2v10.6c0 .7-.5 1.2-1.2 1.2H5.2c-.7 0-1.2-.5-1.2-1.2V5.2C4 4.5 4.5 4 5.2 4Z"/><path d="M8 4v4.5h7V4"/><rect x="7.5" y="13" width="9" height="7"/>'),
   // ---- 0.4: 電子書籍リーダー ----
+  "help": s('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8v.4"/><circle cx="12" cy="16.8" r=".6" fill="currentColor"/>'),
   "search": s('<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5"/>'),
   "swap-vert": s('<path d="M8 4v15M4.5 7.5 8 4l3.5 3.5M16 20V5M12.5 16.5 16 20l3.5-3.5"/>'),
   "chevron-left": s('<path d="m14.5 6-6 6 6 6"/>'),

@@ -43,7 +43,16 @@ export async function helperPermitted() {
  * 補助プログラムの状態。
  * @returns {Promise<{available:boolean, reason?:"permission"|"reload"|"not-installed"|"error", os?:string, version?:number, error?:string}>}
  */
+/** 0.22.0: 最後に確かめた補助プログラムの状態(メニューの名前を決めるため。まだ確かめていなければ null) */
+export let helperKnownAvailable = null;
+
 export async function helperStatus() {
+  const status = await helperStatusNow();
+  helperKnownAvailable = !!status.available;
+  return status;
+}
+
+async function helperStatusNow() {
   if (!(await helperPermitted())) {
     return { available: false, reason: "permission" };
   }

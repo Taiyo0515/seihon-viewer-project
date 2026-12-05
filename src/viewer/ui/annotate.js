@@ -251,22 +251,23 @@ export class AnnotationTools {
    */
   undo() {
     const pages = this.pageEditor;
-    if (pages?.canUndoDelete && (pages.lastDeleteAt || 0) >= (this.lastEditorCommandAt || 0)) {
-      return pages.undoDelete();
+    // 0.22.0: ページの操作(削除・並べ替え)と書き込みのうち、新しい方を戻す
+    if (pages?.canUndoPageOp && (pages.lastPageOpAt || 0) >= (this.lastEditorCommandAt || 0)) {
+      return pages.undoPageOp();
     }
     if (this.uiManager && this.canUndoEditor) {
       this.uiManager.undo();
       return true;
     }
-    if (pages?.canUndoDelete) {
-      return pages.undoDelete();
+    if (pages?.canUndoPageOp) {
+      return pages.undoPageOp();
     }
     return false;
   }
 
   /** 「元に戻す」のボタンを、戻せるものがあるときだけ押せるようにする */
   updateUndoButton() {
-    this.undoButton.disabled = !(this.canUndoEditor || this.pageEditor?.canUndoDelete);
+    this.undoButton.disabled = !(this.canUndoEditor || this.pageEditor?.canUndoPageOp);
   }
 
   /** 文書を閉じたとき */

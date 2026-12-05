@@ -10,8 +10,11 @@
  *   "appVersion": "0.0.4", "exportedAt": "2026-10-07T09:30:00.000Z",
  *   "settings": { ...詳細設定... },            // 含めなかった場合は無い
  *   "roles": [ { "pdfKey": "sha256:…:12345", "name": "本.pdf", "pages": 12,
- *                "roles": { "0": "cover", "11": "back" } } ]   // 0始まりのページ番号 → 役割
+ *                "roles": { "0": "cover", "11": "back" } } ],  // 0始まりのページ番号 → 役割
+ *   "extras": { "storage": { ... }, "local": { ... } }   // 0.22.0: 詳細設定に無い記憶(下の EXTRA_*)
  * }
+ * 0.22.0: 詳細設定を含めるときは、電子書籍リーダーの表示と読んだ位置・スキャンの覚えた整え方・
+ * 文書ビューアの自動更新・変換の前回の選択も一緒に書き出す(別のパソコンへ移したときに、一部だけ戻らなかった)。
  */
 
 import { listRoles, putRoles } from "./db.js";
@@ -23,6 +26,29 @@ export const BACKUP_FORMAT = "seihon-viewer-backup";
 export const BACKUP_VERSION = 1;
 /** 読み込むファイルの大きさの上限(役割が数万件あっても数 MB に収まる) */
 export const BACKUP_MAX_BYTES = 20 * 1024 * 1024;
+
+/** 0.22.0: 詳細設定と一緒に書き出す記憶(chrome.storage.local のキー。末尾が . のものは前方一致) */
+const EXTRA_STORAGE_KEYS = ["readerPrefs", "readerPositions", "scanChoices", "documentLive.", "docViewPrefs"];
+/** 0.22.0: 同じく localStorage のキー(変換の前回の選択) */
+const EXTRA_LOCAL_KEYS = ["seihon.convertPrefs.v2"];
+const isExtraStorageKey = k => EXTRA_STORAGE_KEYS.some(e => (e.endsWith(".") ? k.startsWith(e) : k === e));
+
+async function collectExtras() {
+  const all = await chrome.storage.local.get(null);
+  const storage = Object.fromEntries(Object.entries(all).filter(([k]) => isExtraStorageKey(k)));
+  const local = {};
+  for (const k of EXTRA_LOCAL_KEYS) {
+    try {
+      const v = localStorage.getItem(k);
+      if (v !== null) {
+        local[k] = v;
+      }
+    } catch {
+      // localStorage が使えないときは書き出さない
+    }
+  }
+  return { storage, local };
+}
 
 const ROLE_IDS = new Set(["cover", "back", "obi", "obiFront", "obiBack", "flapFront", "flapBack", "bookmark"]);
 const PDF_KEY = /^sha256:[0-9a-f]{64}:\d+$/;
@@ -40,6 +66,7 @@ export async function createBackup({ settings = true, roles = true } = {}) {
   };
   if (settings) {
     out.settings = await loadSettings();
+    out.extras = await collectExtras();
   }
   if (roles) {
     out.roles = (await listRoles())
@@ -115,6 +142,24 @@ export function parseBackup(text) {
       roles,
     });
   }
+  // 0.22.0: 詳細設定に無い記憶(決まったキーだけを受け取る)
+  if (data.extras && typeof data.extras === "object") {
+    const storage = {};
+    for (const [k, v] of Object.entries(data.extras.storage || {})) {
+      if (isExtraStorageKey(k)) {
+        storage[k] = v;
+      }
+    }
+    const local = {};
+    for (const [k, v] of Object.entries(data.extras.local || {})) {
+      if (EXTRA_LOCAL_KEYS.includes(k) && typeof v === "string" && v.length < 100000) {
+        local[k] = v;
+      }
+    }
+    if (Object.keys(storage).length || Object.keys(local).length) {
+      result.extras = { storage, local };
+    }
+  }
   if (!result.settings && !result.roles.length) {
     return {
       ok: false,
@@ -149,7 +194,7 @@ export async function describeBackup(parsed) {
   const replacedRoles = parsed.roles.filter(r => existing.has(r.pdfKey)).length;
   return {
     changedSettings,
-    changedLabels: changedSettings.map(k => SETTING_LABELS[k] || k),
+    changedLabels: changedSettings.map(k => SETTING_LABELS[k] || k).concat(parsed.extras ? [t("backup_extras")] : []),
     newRoles: parsed.roles.length - replacedRoles,
     replacedRoles,
   };
@@ -173,6 +218,19 @@ export async function applyBackup(parsed, { settings = true, roles = true } = {}
       }
     }
     await saveSettings(patch);
+  }
+  // 0.22.0: 詳細設定と一緒に、電子書籍の表示などの記憶も戻す
+  if (settings && parsed.extras) {
+    if (Object.keys(parsed.extras.storage).length) {
+      await chrome.storage.local.set(parsed.extras.storage);
+    }
+    for (const [k, v] of Object.entries(parsed.extras.local)) {
+      try {
+        localStorage.setItem(k, v);
+      } catch {
+        // 戻せなくても、ほかは続ける
+      }
+    }
   }
   if (roles && parsed.roles.length) {
     const existing = new Set((await listRoles()).map(r => r.pdfKey));

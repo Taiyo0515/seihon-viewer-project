@@ -48,6 +48,9 @@ export class PageEditor {
     this.pendingDelete = null;
     /** 0.20: 続けて削除した分の記録(新しいものが後ろ。pages は最初の削除の前の並びでのページ番号) */
     this.deleteStack = [];
+    /** 0.22.0: 並べ替えの記録(新しいものが後ろ) */
+    this.moveStack = [];
+    this.lastMoveAt = 0;
     /** 削除を作り直している途中(PDF.js の知らせを、利用者の操作として扱わない) */
     this.rebuilding = false;
     /** 削除したページの書き込み用の層(この層に戻ってきた書き込みは消す) */
@@ -123,6 +126,73 @@ export class PageEditor {
     return !!this.pendingDelete;
   }
 
+  // -------------------------------------------------------------------------
+  // 0.22.0: サムネイルのドラッグでの並べ替えと、その「元に戻す」
+  // (PDF.js の並べ替えは取り消しの仕組みを持たないので、並べ替えの前の並びをここで覚えておき、
+  //  同梱の PDF.js に足した seihonSetOrder で並びをまとめて戻す)
+  // -------------------------------------------------------------------------
+
+  /** いまの並び(表示の順に並べた元のページ番号。1始まり) */
+  currentOrder() {
+    const doc = this.doc;
+    if (!doc) {
+      return null;
+    }
+    const n = viewPageCount(doc);
+    const mapping = doc.pagesMapper?.getMapping?.();
+    return mapping ? Array.from(mapping) : Array.from({ length: n }, (_, i) => i + 1);
+  }
+
+  get canUndoMove() {
+    return this.moveStack.length > 0;
+  }
+
+  /** 直前の並べ替えを戻す */
+  undoMove() {
+    const entry = this.moveStack.at(-1);
+    const thumbs = this.app.pdfThumbnailViewer;
+    if (!entry || !thumbs?.seihonSetOrder) {
+      return false;
+    }
+    this.undoingMove = true;
+    let ok = false;
+    try {
+      ok = thumbs.seihonSetOrder(Uint32Array.from(entry.before));
+    } finally {
+      this.undoingMove = false;
+    }
+    if (!ok) {
+      // 並びの長さが変わった(削除した)などで戻せないときは、記録を捨てる
+      this.moveStack.length = 0;
+      this.emit();
+      return false;
+    }
+    this.moveStack.pop();
+    this.lastMoveAt = this.moveStack.at(-1)?.at || 0;
+    this.lastOrder = this.currentOrder();
+    this.emit();
+    return true;
+  }
+
+  /** ページ操作(削除・並べ替え)のうち、新しい方を戻す */
+  undoPageOp() {
+    if (this.canUndoMove && (this.lastMoveAt || 0) >= (this.lastDeleteAt || 0)) {
+      return this.undoMove();
+    }
+    if (this.canUndoDelete) {
+      return this.undoDelete();
+    }
+    return this.canUndoMove ? this.undoMove() : false;
+  }
+
+  get canUndoPageOp() {
+    return this.canUndoDelete || this.canUndoMove;
+  }
+
+  get lastPageOpAt() {
+    return Math.max(this.canUndoMove ? this.lastMoveAt || 0 : 0, this.canUndoDelete ? this.lastDeleteAt || 0 : 0);
+  }
+
   get uiManager() {
     return this.app.pdfViewer?._layerProperties?.annotationEditorUIManager || null;
   }
@@ -142,6 +212,11 @@ export class PageEditor {
     this.titleSaved = true;
     this.pendingDelete = null;
     this.deleteStack = [];
+    // 0.22.0: 並べ替えの記録
+    this.moveStack = [];
+    this.lastMoveAt = 0;
+    this.undoingMove = false;
+    this.lastOrder = doc ? this.currentOrder() : null;
     this.pendingLayers = [];
     this.deletedLayers = new Set();
     this.leaveAllowedUntil = 0;
@@ -484,6 +559,9 @@ export class PageEditor {
       // 0.19.4: ツールバーの「元に戻す」・Ctrl+Z で、書き込みとページの削除のどちらを戻すかを決めるため
       // (0.20: 削除の時刻は deletePages / undoDelete で記録の順に合わせて決める)
       this.pendingLayers = [];
+      // 0.22.0: ページの数が変わったので、それより前の並べ替えは戻せない
+      this.moveStack.length = 0;
+      this.lastOrder = this.currentOrder();
       this.afterRearrange();
       this.emit();
       return;
@@ -498,17 +576,34 @@ export class PageEditor {
       }
       this.pendingDelete = null;
       this.repairEditorLayers();
+      this.lastOrder = this.currentOrder();
       this.afterRearrange();
       this.emit();
       return;
     }
     if (type === "cleanSavedData") {
+      // 0.22.0: 削除が確定した時刻(並べ替えを始めると PDF.js が確定する。そのことを知らせに書く)
+      if (this.pendingDelete) {
+        this.deleteFinalizedAt = performance.now();
+      }
       this.deleteStack.length = 0;
       this.pendingDelete = null;
       this.emit();
       return;
     }
     if (type === "move" || type === "paste") {
+      // 0.22.0: ドラッグでの並べ替えを記録する(「元に戻す」で戻すとき自身の並べ替えは記録しない)
+      const before = this.lastOrder;
+      const after = this.currentOrder();
+      if (type === "move" && !this.undoingMove && before && after && before.length === after.length && before.some((v, i) => v !== after[i])) {
+        this.lastMoveAt = performance.now();
+        this.moveStack.push({ before, at: this.lastMoveAt });
+        const afterDelete = performance.now() - (this.deleteFinalizedAt || -1e9) < 3000;
+        this.toast?.show(t(afterDelete ? "pageedit_movedAfterDelete" : "pageedit_moved"), { duration: 6000, action: { label: t("hUndo"), onClick: () => this.undoMove() } });
+      } else if (type === "paste") {
+        this.moveStack.length = 0;
+      }
+      this.lastOrder = after;
       this.afterRearrange();
       this.emit();
     }

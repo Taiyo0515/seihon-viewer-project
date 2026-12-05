@@ -31,27 +31,46 @@ const kindLabel = kind => ({ pdf: "PDF", image: t("conv_kind_image"), docx: "Wor
   text: t("conv_kind_text"), html: "HTML" })[kind] || kind;
 const groupOf = kind => kind === "pdf" || kind === "image" ? kind : "doc";
 
-// PDF の変換先: [id, 表示名, 説明]
+// PDF の変換先: [id, 表示名, 説明, 見出し]
+// 0.22.0: ビューアの「ほかの形式で保存…」と1つにまとめたので、種類ごとの見出しを付ける
 const PDF_TARGETS = () => [
-  ["docx", "Word", t("conversion_001")],
-  ["pptx", "PowerPoint", t("conversion_002")],
-  ["xlsx", "Excel", t("conversion_003")],
-  ["images", t("conv_to_images"), t("conversion_010")],
-  ["text", t("conv_to_text"), t("conversion_012")],
-  ["md", "Markdown", t("conversion_016")],
-  ["epub", "EPUB", t("conversion_018")],
-  ["cbz", "CBZ", t("conversion_017")],
-  ["pdfa", "PDF/A-2b", t("archivetoo_002")],
-  ["embedded", t("conv_to_embedded"), t("extractass_002")],
-  ["attachments", t("conv_to_attachments"), t("extractass_005")],
+  ["docx", "Word", t("conversion_001"), t("conv_group_office")],
+  ["pptx", "PowerPoint", t("conversion_002"), t("conv_group_office")],
+  ["xlsx", "Excel", t("conversion_003"), t("conv_group_office")],
+  ["images", t("conv_to_images"), t("conversion_010"), t("conv_group_image")],
+  ["embedded", t("conv_to_embedded"), t("extractass_002"), t("conv_group_image")],
+  ["epub", "EPUB", t("conversion_018"), t("conv_group_book")],
+  ["cbz", "CBZ", t("conversion_017"), t("conv_group_book")],
+  ["text", t("conv_to_text"), t("conversion_012"), t("conv_group_doc")],
+  ["md", "Markdown", t("conversion_016"), t("conv_group_doc")],
+  ["pdfa", "PDF/A-2b", t("archivetoo_002"), t("conv_group_doc")],
+  ["attachments", t("conv_to_attachments"), t("extractass_005"), t("conv_group_doc")],
 ];
+// 0.22.0: 前回の変換先と選択を覚える(「よく変えるものは覚える」)
+const PREFS_KEY = "seihon.convertPrefs.v2";
+const loadPrefs = () => {
+  try {
+    return JSON.parse(localStorage.getItem(PREFS_KEY) || "null") || JSON.parse(localStorage.getItem("seihon.convertPrefs") || "null") || {};
+  } catch {
+    return {};
+  }
+};
+const IMAGE_TARGETS = ["images", "cbz", "epub"];
 const PRINT_HELP = { docx: "conversion_023", pptx: "conversion_024", xlsx: "conversion_025", text: "conversion_014", html: "conversion_020" };
 const TARGET_HELP = {
   docx: "conversion_021", xlsx: "conversion_022", "image-pdf": "conversion_019", pdfa: "pdftools_068",
   embedded: "extractass_013", attachments: "extractass_014",
 };
 
-export function openConvert({ useCurrent = false } = {}) {
+/**
+ * @param {object} [o]
+ * @param {boolean} [o.useCurrent] 開いている PDF を最初から入れる(ビューアの「ほかの形式で保存…」から)
+ * @param {"ltr"|"rtl"} [o.direction] 綴じ方向の初期値(ビューアの綴じ方向)
+ * @param {number} [o.rotation] 表示の回転(開いている PDF に使う)
+ */
+export function openConvert({ useCurrent = false, direction = null, rotation = 0 } = {}) {
+  const prefs = loadPrefs();
+  const pref = (key, fallback) => (prefs[key] !== undefined && prefs[key] !== null ? String(prefs[key]) : fallback);
   const kit = toolDialog({ title: t("conv_title"), help: t("conv_help"), runLabel: t("conversion_036") });
   const intake = fileIntake(kit, { accept: ACCEPT, multiple: true, kinds: Object.keys(DOC_KINDS).concat("pdf", "image"), onChange: () => sync() });
   intake.zone.querySelector("button").textContent = t("conv_add_files");
@@ -76,17 +95,21 @@ export function openConvert({ useCurrent = false } = {}) {
   const preview = el("div");
   kit.body.append(heading, choices, notice, optionHost, preview);
 
-  let targets = [], target = null, wanted = null, frame = null;
+  let targets = [], target = null, wanted = prefs.target || null, frame = null;
   const urls = new Map();
   const is = (...ids) => () => ids.includes(target);
   const fields = fieldSet(kit, [
     { key: "mode", label: t("conversion_029"), type: "select", when: is("docx"),
       choices: [["text", t("conversion_030")], ["appearance", t("conversion_031")]] },
-    { key: "imageType", label: t("conversion_032"), type: "select", when: is("images"), choices: [["jpeg", "JPEG"], ["png", "PNG"]] },
-    { key: "imageDpi", label: t("conv_dpi"), type: "select", when: is("images"), choices: [["150", "150 dpi"], ["300", "300 dpi"]] },
+    { key: "imageType", label: t("conversion_032"), type: "select", when: is(...IMAGE_TARGETS), value: pref("imageType", "png"),
+      choices: [["png", "PNG"], ["jpeg", "JPEG"]] },
+    { key: "imageDpi", label: t("conv_dpi"), type: "select", when: is(...IMAGE_TARGETS), value: pref("dpi", "300"),
+      choices: [["150", "150 dpi"], ["200", "200 dpi"], ["300", "300 dpi"], ["400", "400 dpi"], ["600", "600 dpi"]] },
+    { key: "keepOriginal", label: t("conv_keep_original"), type: "checkbox", when: is(...IMAGE_TARGETS), value: prefs.keepOriginal !== false },
+    { key: "pageMarks", label: t("conv_page_marks"), type: "checkbox", when: is("text"), value: prefs.pageMarks !== false },
     { key: "archiveDpi", label: t("conv_dpi"), type: "select", when: is("pdfa"), value: "200",
       choices: [["150", "150 dpi"], ["200", "200 dpi"], ["300", "300 dpi"]] },
-    { key: "direction", label: t("conv_direction"), type: "select", when: is("cbz", "epub"),
+    { key: "direction", label: t("conv_direction"), type: "select", when: is("cbz", "epub"), value: direction === "rtl" ? "rtl" : "ltr",
       choices: [["ltr", t("conv_ltr")], ["rtl", t("conv_rtl")]] },
     { key: "size", label: t("options_156"), type: "select", when: is("image-pdf"),
       choices: [["image", t("conversion_033")], ["a4", t("conversion_034")]] },
@@ -113,10 +136,19 @@ export function openConvert({ useCurrent = false } = {}) {
     targets = state.list;
     const ids = targets.map(([id]) => id);
     target = ids.includes(wanted) ? wanted : ids.length === 1 ? ids[0] : null;
-    choices.replaceChildren(...targets.map(([id, title, description]) => el("button", {
-      type: "button", "aria-pressed": String(id === target),
-      onclick: () => { wanted = id; sync(); kit.invalidate(); choices.querySelector("[aria-pressed=true]")?.focus(); },
-    }, el("span", { text: title }), el("small", { text: description }))));
+    const buttons = [];
+    let lastGroup = null;
+    for (const [id, title, description, group] of targets) {
+      if (group && group !== lastGroup && targets.length > 1) {
+        buttons.push(el("span", { class: "sh-kit-choice-group", text: group }));
+      }
+      lastGroup = group;
+      buttons.push(el("button", {
+        type: "button", "aria-pressed": String(id === target),
+        onclick: () => { wanted = id; sync(); kit.invalidate(); choices.querySelector("[aria-pressed=true]")?.focus(); },
+      }, el("span", { text: title }), el("small", { text: description })));
+    }
+    choices.replaceChildren(...buttons);
     heading.hidden = !targets.length;
     choices.style.display = targets.length ? "" : "none";
     const help = target && TARGET_HELP[target] ? t(TARGET_HELP[target]) : "";
@@ -164,6 +196,13 @@ export function openConvert({ useCurrent = false } = {}) {
     stopCamera();
     const entries = intake.entries.slice();
     const values = fields.values();
+    // 0.22.0: 変換先と選択を覚えておく
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ target, imageType: values.imageType, dpi: values.imageDpi,
+        keepOriginal: values.keepOriginal, pageMarks: values.pageMarks }));
+    } catch {
+      // 覚えられなくても変換は続ける
+    }
     if (target === "print") { return printPreview(entries[0], progress, signal); }
     if (target === "image-pdf") {
       const blob = await imagesToPdf(entries.map(e => e.file), values.size,
@@ -176,7 +215,7 @@ export function openConvert({ useCurrent = false } = {}) {
       signal.throwIfAborted();
       const prefix = entries.length > 1 ? t("conv_file_of", i + 1, entries.length) + " " : "";
       try {
-        outputs.push(await convertOne(entry, target, values, message => progress(prefix + message), signal));
+        outputs.push(await convertOne(entry, target, { ...values, rotation: entry.current ? rotation : 0 }, message => progress(prefix + message), signal));
       } catch (error) {
         if (signal.aborted || entries.length === 1) { throw error; }
         failed.push(`${entry.name}: ${friendlyError(error)}`);
@@ -235,9 +274,12 @@ async function convertOne(entry, target, values, progress, signal) {
     }
     const markdown = target === "md", format = markdown ? "text" : target;
     const output = await convertPdf(doc, format, {
-      baseName: name, dpi: target === "images" ? Number(values.imageDpi) : 150,
-      imageType: target === "images" ? values.imageType : "png", keepOriginal: false,
-      pageMarks: !markdown, direction: values.direction, onProgress: pages, isCanceled: () => signal.aborted,
+      // 0.22.0: 画像・EPUB・CBZ は、解像度・形式・元の JPEG を使うかを選べる(ビューアの「ほかの形式で保存…」と同じ)
+      baseName: name, dpi: IMAGE_TARGETS.includes(target) ? Number(values.imageDpi) || 300 : 150,
+      imageType: IMAGE_TARGETS.includes(target) ? values.imageType || "png" : "png",
+      keepOriginal: IMAGE_TARGETS.includes(target) ? values.keepOriginal !== false : false,
+      pageMarks: !markdown && values.pageMarks !== false, direction: values.direction, rotation: values.rotation || 0,
+      onProgress: pages, isCanceled: () => signal.aborted,
     });
     signal.throwIfAborted();
     if (output.emptyText) { throw new Error(t("conversion_046")); }

@@ -14,6 +14,7 @@ import { parsePageRanges } from "../collection.js";
 import { confirmDialog } from "./dialog.js";
 
 import { t } from "../../common/i18n.js";
+import { helperStatus } from "../file-clipboard.js";
 const THUMB_WIDTH = 56; // CSS px
 
 export class CollectPanel {
@@ -183,6 +184,12 @@ export class CollectPanel {
     this.button.setAttribute("aria-expanded", "true");
     this.update();
     window.dispatchEvent(new Event("resize"));
+    // 0.22.0: 補助プログラムが無いときは、いちばん目立つボタンを「PDFを保存…」にする
+    // (「PDF としてコピー」は、補助プログラムが無いと保存になるため)
+    helperStatus().then(status => {
+      document.getElementById("shCollectCopyPdf").classList.toggle("sh-btn-primary", status.available);
+      document.getElementById("shCollectExportPdf").classList.toggle("sh-btn-primary", !status.available);
+    }).catch(() => {});
   }
 
   close() {

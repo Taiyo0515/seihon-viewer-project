@@ -54,6 +54,8 @@
 .sh-kit-choices button small { color: var(--sh-panel-fg2); font-size: 12px; }
 .sh-kit-choices button[aria-pressed="true"] { border-color: var(--sh-accent); box-shadow: inset 0 0 0 1px var(--sh-accent); }
 .sh-kit-choices button:disabled { opacity: .45; cursor: default; }
+/* 0.22.0: 変換先の種類の見出し(Office・画像・電子書籍・文書) */
+.sh-kit-choices .sh-kit-choice-group { grid-column: 1 / -1; margin-top: 4px; color: var(--sh-panel-fg2); font-size: 12px; font-weight: 600; }
 .sh-kit-section-title { margin: 4px 0 -4px; font-size: 13px; font-weight: 600; color: var(--sh-panel-fg2); }
 @media (max-height: 420px) {
   .sh-kit-dialog > header, .sh-kit-dialog > footer { padding-block: 5px; }

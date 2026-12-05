@@ -62,11 +62,16 @@ export class ThumbSelection {
 
     // PDF.js のクリック処理(ページ移動)より先に受け取る
     this.content.addEventListener("click", e => this.onClick(e), true);
-    // PDF.js のサムネイルのドラッグ(ページの並べ替え)は使わない(取り消せないため)
+    // 0.22.0: PDF.js のサムネイルのドラッグでの並べ替えを使う(「元に戻す」・Ctrl+Z で戻せる。page-edit.js の undoMove)。
+    // ページの画像をつかんだときだけ通す(選ぶ丸・削除の ✕・選択モードのときは、これまでどおり PDF.js に渡さない)
     this.content.addEventListener(
       "pointerdown",
       e => {
-        if (e.target.closest?.("#thumbnailsView")) {
+        if (!e.target.closest?.("#thumbnailsView")) {
+          return;
+        }
+        const onImage = e.button === 0 && e.target.closest(".thumbnailImageContainer") && !e.target.closest(".sh-thumb-check, .sh-thumb-del");
+        if (!onImage || this.selectMode || !this.editor?.app?.pdfThumbnailViewer?.seihonSetOrder) {
           e.stopPropagation();
         }
       },

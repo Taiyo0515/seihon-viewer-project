@@ -10,7 +10,7 @@
  */
 
 import { createZip, sanitizeFileName, saveFile, timestampForFileName } from "../common/files.js";
-import { copyFilesToClipboard, revealInFolder } from "./file-clipboard.js";
+import { copyFilesToClipboard, helperStatus, revealInFolder } from "./file-clipboard.js";
 import { pageImageFile, renderPagePng } from "./image-export.js";
 import { editedDocumentBytes, extractPagesToPdf, loadPdfFromBytes } from "./page-export.js";
 import { sourceIndex, viewPageCount } from "./page-map.js";
@@ -72,6 +72,10 @@ export class PageCopy {
     }
     const pages = this.currentPages(list);
     const mode = this.getSettings().aiCopyMulti;
+    if (mode === "auto") {
+      // 0.22.0: 補助プログラムがあればファイルとしてコピー、なければ1つの PDF として保存(押したのに保存になって驚かないように)
+      return helperStatus().then(s => (s.available ? this.copyPdf(pages) : this.saveMultiple(pages, "pdf")));
+    }
     if (mode === "pdf-copy") {
       return this.copyPdf(pages);
     }
@@ -457,7 +461,7 @@ export class PageCopy {
     };
     const helperInfo = {
       label: t("pagecopy_028"),
-      onClick: () => chrome.tabs.create({ url: chrome.runtime.getURL("options/options.html#sec-copy") }),
+      onClick: () => chrome.tabs.create({ url: chrome.runtime.getURL("options/options.html#sec-helper") }),
     };
     if (result.mode === "files") {
       // 0.4.1: 見えない一時フォルダに置いた使い捨てのファイル(フォルダを開くボタンは出さない)

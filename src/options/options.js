@@ -14,6 +14,8 @@ import { RESERVED_SHORTCUTS, shortcutFromEvent } from "../common/shortcut.js";
 import {
   clearCollection,
   clearRoles,
+  clearScanData,
+  scanCacheCount,
   collectionCount,
   deleteRoles,
   listRoles,
@@ -43,7 +45,6 @@ const RADIO_SETTINGS = [
   "bindDuplex",
   "bindSizeRef",
   "bindObiOutput",
-  "scanArrange",
   "comicDirection",
   "scanDirection",
   "scanFirstPage",
@@ -76,6 +77,7 @@ function toast(message) {
 /** 画面に設定値を反映する */
 function render(settings) {
   currentSettings = settings;
+  renderEasySettings(settings);
   for (const name of RADIO_SETTINGS) {
     for (const input of document.querySelectorAll(`input[name="${name}"]`)) {
       input.checked = input.value === settings[name];
@@ -83,6 +85,21 @@ function render(settings) {
   }
   for (const id of CHECK_SETTINGS) {
     $(id).checked = !!settings[id];
+  }
+  // 0.22.0: 「ボタンを押したときだけ開く」のときは効かない設定(自動で開く系)を、押せない表示にする(値は消さない)
+  {
+    const manual = settings.launchMode === "manual";
+    const deps = ["autoExcludeSites", "openLocalFiles", "openLocalEbooks", "guardEnabled"].map(id => $(id))
+      .concat([$("guardExcludeSites")], [...document.querySelectorAll('input[name="guardOriginalFile"]')]);
+    for (const el of deps) {
+      if (!el) {
+        continue;
+      }
+      el.disabled = manual;
+      const row = el.closest("label") || el;
+      row.classList.toggle("is-off", manual);
+      row.title = manual ? t("opt2_manualOff") : "";
+    }
   }
   // 製本の設定は機能を有効にしたときだけ表示する。値は消さず保持する。
   for (const el of document.querySelectorAll("[data-binding-settings]")) {
@@ -117,14 +134,14 @@ function render(settings) {
   }
   lastRoleItems = items;
   for (const input of document.querySelectorAll('input[name="guardOriginalFile"]')) {
-    input.disabled = !settings.guardEnabled;
+    input.disabled = !settings.guardEnabled || settings.launchMode === "manual";
   }
   for (const id of ["autoExcludeSites", "guardExcludeSites"]) {
     if (document.activeElement !== $(id)) {
       $(id).value = settings[id].join("\n");
     }
   }
-  $("guardExcludeSites").disabled = !settings.guardEnabled;
+  $("guardExcludeSites").disabled = !settings.guardEnabled || settings.launchMode === "manual";
   // 「指定する」dpi の目安(A4 の長辺 297mm = 11.69in)
   const dpiEcho = $("imageDpiEcho");
   if (dpiEcho) {
@@ -307,9 +324,32 @@ function bindShortcut() {
 // ---- 補助プログラム(ファイルをクリップボードに入れる) -------------------------
 const OS_NAME = { windows: "Windows", mac: "Mac", linux: "Linux" };
 
+// 0.22.0: 補助プログラムを入れるまでの案内。お使いのパソコンの手順だけを出し、いまの段階の手順を目立たせる
+function helperOs() {
+  const p = String(navigator.userAgentData?.platform || navigator.platform || "").toLowerCase();
+  return p.includes("mac") ? "mac" : p.includes("linux") || p.includes("cros") ? "linux" : "windows";
+}
+
+function renderHelperGuide(status) {
+  const steps = $("helperRow")?.querySelectorAll(".steps > li");
+  if (!steps || steps.length < 3) {
+    return;
+  }
+  const osItems = steps[1].querySelectorAll("ul > li");
+  const os = helperOs();
+  ["windows", "mac", "linux"].forEach((name, i) => {
+    if (osItems[i]) {
+      osItems[i].hidden = name !== os;
+    }
+  });
+  const current = status.available ? -1 : status.reason === "permission" ? 0 : status.reason === "not-installed" ? 1 : 2;
+  steps.forEach((li, i) => li.classList.toggle("step-now", i === current));
+}
+
 async function renderHelper() {
   const el = $("helperStatus");
   const status = await helperStatus();
+  renderHelperGuide(status);
   $("helperEnable").hidden = status.reason !== "permission";
   $("helperDisable").hidden = status.reason === "permission";
   $("helperCheck").hidden = status.reason === "permission";
@@ -697,12 +737,17 @@ const SCAN_CHOICES_KEY = "scanChoices";
 
 async function renderScanChoices() {
   let count = 0;
+  let cached = 0;
   try {
     const items = await chrome.storage.local.get(SCAN_CHOICES_KEY);
     count = Object.keys(items[SCAN_CHOICES_KEY] || {}).length;
   } catch {}
+  try {
+    cached = await scanCacheCount();
+  } catch {}
   $("scanChoicesStatus").textContent = count ? t("opt2_scanChoicesCount", count) : t("opt2_scanChoicesNone");
-  $("clearScanChoices").disabled = !count;
+  // 0.21.0: 整え方を覚えていなくても、整えた PDF の控えが残っていれば消せるようにする
+  $("clearScanChoices").disabled = !count && !cached;
 }
 
 function bindScanChoices() {
@@ -711,12 +756,19 @@ function bindScanChoices() {
       return;
     }
     await chrome.storage.local.remove(SCAN_CHOICES_KEY);
+    // 0.21.0: 整え方だけでなく、整えた PDF の控え・調べた結果も消す
+    try {
+      await clearScanData();
+    } catch (e) {
+      console.warn("[製本ビューア] スキャンの控えを消せませんでした", e);
+    }
     toast(t("opt2_scanChoicesCleared"));
+    renderScanChoices();
   });
 }
 
 // ---- 起動 -------------------------------------------------------------------
-import { connectTexLive, disconnectTexLive, isTexLiveLinked } from "../viewer/tex-live.js";
+import { TEX_ENABLED, connectTexLive, disconnectTexLive, isTexLiveLinked } from "../viewer/tex-live.js";
 import { t } from "../common/i18n.js";
 let texLinked;
 async function showTexLink() {
@@ -736,7 +788,10 @@ $("texLink").onclick = async () => {
     $("texLink").disabled = false;
   }
 };
-void showTexLink();
+if (TEX_ENABLED) {
+  void showTexLink();
+}
+buildEasySettings();
 const settings = await loadSettings();
 render(settings);
 bind();
@@ -744,6 +799,8 @@ renderStatus();
 renderCollectUsage();
 renderRoles();
 renderHelper();
+// 0.22.0: 補助プログラムを入れて戻ってきたら、確かめ直す
+window.addEventListener("focus", () => renderHelper());
 renderScanChoices();
 bindScanChoices();
 onDataChanged(({ kind }) => {
@@ -772,6 +829,55 @@ chrome.storage.onChanged.addListener((changes, area) => {
 // アドレスの # で表示する分類を決める(# なし = 入口、#read など = 分類、#sec-copy など = その項目のある分類を開いて、その項目へ)
 const CATEGORIES = ["read", "copy", "scan", "print", "data", "advanced"];
 
+// ---- 0.22.0: かんたん設定(よく使う設定だけを最初に出す。細かい設定の行を写して作り、同じ設定を変える) ----
+function buildEasySettings() {
+  // 出す設定(この順に並べる)
+  const EASY_SETTINGS = ["launchMode", "initialView", "bindingDirection", "theme", "restorePosition", "bindingEnabled"];
+  const host = $("easyRows");
+  if (!host) {
+    return;
+  }
+  for (const key of EASY_SETTINGS) {
+    const source = document.querySelector(`input[name="${key}"], #${key}`)?.closest(".row");
+    if (!source) {
+      continue;
+    }
+    const row = source.cloneNode(true);
+    row.dataset.easy = key;
+    row.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+    row.querySelectorAll("[for]").forEach(el => el.removeAttribute("for"));
+    for (const input of row.querySelectorAll("input, select")) {
+      if (input.type === "radio") {
+        input.name = `easy-${key}`;
+      }
+      input.disabled = false;
+      input.addEventListener("change", () => {
+        if (input.type === "radio" && !input.checked) {
+          return;
+        }
+        const value = input.type === "checkbox" ? input.checked : input.value;
+        save({ [key]: value });
+      });
+    }
+    host.append(row);
+  }
+}
+
+function renderEasySettings(settings) {
+  for (const row of document.querySelectorAll("[data-easy]")) {
+    const key = row.dataset.easy;
+    for (const input of row.querySelectorAll("input, select")) {
+      if (input.type === "radio") {
+        input.checked = input.value === settings[key];
+      } else if (input.type === "checkbox") {
+        input.checked = !!settings[key];
+      } else {
+        input.value = String(settings[key]);
+      }
+    }
+  }
+}
+
 function route() {
   const hash = decodeURIComponent(location.hash.slice(1));
   let cat = CATEGORIES.includes(hash) ? hash : null;
@@ -781,6 +887,9 @@ function route() {
     cat = target?.closest(".cat")?.dataset.cat || null;
   }
   $("catHome").hidden = !!cat;
+  // 0.22.0: かんたん設定は、設定のトップだけに出す
+  $("easyHome").hidden = !!cat;
+  $("catHomeTitle").hidden = !!cat;
   for (const el of document.querySelectorAll(".cat")) {
     el.hidden = el.dataset.cat !== cat;
   }

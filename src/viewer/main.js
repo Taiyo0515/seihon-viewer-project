@@ -33,7 +33,7 @@ import { RotateButton } from "./ui/rotate-menu.js";
 import { ScanArranger } from "./scan/scan-arranger.js";
 import { EbookRouter } from "./ebook/ebook-router.js";
 import { ScanLogView } from "./scan/scan-log-view.js";
-import { PdfConvertDialog } from "./ui/convert-dialog.js";
+// 0.22.0: 変換は ui/convert-hub.js に1つにまとめた(0.22.1 で使わなくなった ui/convert-dialog.js を削除)
 import { OPEN_ACCEPT, documentFormat } from "../common/ebook-formats.js";
 import { getHandoff, putHandoff } from "../common/handoff.js";
 import { ScanChip, ScanDialog } from "./ui/scan-ui.js";
@@ -57,6 +57,23 @@ let settings = await boot.settingsPromise;
 // 0.5: ページ役割の項目(詳細設定で追加・削除・非表示にしたもの)を、役割を読み込む前に反映する
 applyRoleItems(settings.bindRoleItems);
 applyThemePreference(settings.theme);
+
+// 0.20.2: PDF.js は描画が30秒止まると、使っていない資源を片付ける。そのとき製本ビューア側(収集のサムネイル・コピーなど)が
+// 同じ PDF のページを描いていると「Page N is currently rendering」のエラーになる(片付けが途中で止まるだけで害は無い)。
+// エラーは出さずに、次に止まったときにまた片付ける
+app.pdfRenderingQueue.onIdle = () => {
+  const doc = app.pdfDocument;
+  if (!doc) {
+    return;
+  }
+  app.pdfViewer.cleanup();
+  app.pdfThumbnailViewer?.cleanup();
+  doc.cleanup(window.PDFViewerApplicationOptions?.get("fontExtraProperties")).catch(e => {
+    if (!/currently rendering/.test(e?.message || "")) {
+      console.warn("[製本ビューア] PDF.js の片付けに失敗しました", e);
+    }
+  });
+};
 
 // ページを削除した後も「最後のページ」(End キーなど)が正しく動くよう、
 // ページ数は表示しているページの数にする(PDF.js の初期の定義は元の PDF のページ数)
@@ -156,7 +173,13 @@ const ebookRouter = new EbookRouter({
   openDocument: args => app.open(args),
   openFilePicker: () => openFilePicker(),
 });
-const convertDialog = new PdfConvertDialog({ app, toast, docSource, getCurrent: () => current, getDirection: () => book.direction, pageEditor });
+// 0.22.0: 「ほかの形式で保存…」は、PDF ツールの「変換」と同じ画面を開く(開いている PDF を入れ、綴じ方向・表示の回転を引き継ぐ)
+const convertDialog = {
+  open: () =>
+    import("./ui/convert-hub.js").then(m =>
+      m.openConvert({ useCurrent: true, direction: book.direction, rotation: app.pdfViewer?.pagesRotation || 0 })
+    ),
+};
 let rolesPanel = null;
 let bindDialog = null;
 
@@ -242,6 +265,19 @@ const thumbSelection = new ThumbSelection(app, {
   editor: pageEditor,
 });
 const regionCapture = new RegionCapture({ app, collection, docSource, pageCopy, getSettings });
+// 0.22.2: 範囲の選択と書き込みの道具は、同時に出さない(後から始めた方を残す。B26)
+{
+  const start = regionCapture.start.bind(regionCapture);
+  regionCapture.start = (...args) => {
+    annotations.setTool(null);
+    return start(...args);
+  };
+  const setTool = annotations.setTool;
+  annotations.setTool = tool => {
+    if (tool) { regionCapture.close(); }
+    return setTool(tool);
+  };
+}
 document.getElementById("shCollectRegion").addEventListener("click", () => {
   collectPanel.close();
   regionCapture.start();
@@ -276,7 +312,74 @@ const toolHome = new ToolHome({
     }
   },
 });
-emptyState.onShow = () => toolHome.initialize();
+// ---------------------------------------------------------------------------
+// 0.22.0: 最近開いたファイル(空の画面に出す)。Web 上・パソコン内の PDF のように、もう一度開ける場所が
+// 分かるものだけを、このパソコンの中に覚える(ドロップしたファイルなどは覚えない)。「履歴を消す」で消せる
+// ---------------------------------------------------------------------------
+const RECENT_KEY = "recentFiles";
+const RECENT_MAX = 12;
+
+async function rememberRecent() {
+  const doc = app.pdfDocument;
+  if (!doc || current.arranged || current.converted || current.kind !== "url" || !current.url) {
+    return;
+  }
+  const url = String(current.url);
+  if (!/^(https?|file):/i.test(url)) {
+    return;
+  }
+  try {
+    const list = ((await chrome.storage.local.get(RECENT_KEY))[RECENT_KEY] || []).filter(e => e && e.url !== url);
+    list.unshift({ url, name: docSource.displayName() || url, t: Date.now() });
+    await chrome.storage.local.set({ [RECENT_KEY]: list.slice(0, RECENT_MAX) });
+  } catch (e) {
+    console.warn("[製本ビューア] 最近開いたファイルを覚えられませんでした", e);
+  }
+}
+app.eventBus.on("documentloaded", () => {
+  rememberRecent();
+});
+
+async function renderRecent() {
+  const box = document.getElementById("shHomeRecent");
+  const ol = document.getElementById("shHomeRecentList");
+  const list = ((await chrome.storage.local.get(RECENT_KEY))[RECENT_KEY] || []).filter(e => e?.url);
+  ol.replaceChildren();
+  for (const entry of list) {
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    a.href = viewerUrlFor(entry.url);
+    a.className = "sh-home-recent-item";
+    const name = document.createElement("span");
+    name.className = "sh-home-recent-name";
+    name.textContent = entry.name;
+    const where = document.createElement("small");
+    let host = t("home_recentLocal");
+    try {
+      const u = new URL(entry.url);
+      if (u.protocol !== "file:") {
+        host = u.host;
+      }
+    } catch {
+      // 場所が読めないときは「このパソコン」のまま
+    }
+    where.textContent = `${host} · ${new Date(entry.t).toLocaleDateString()}`;
+    a.title = entry.url;
+    a.append(name, where);
+    li.append(a);
+    ol.append(li);
+  }
+  box.hidden = !list.length;
+}
+document.getElementById("shHomeRecentClear").addEventListener("click", async () => {
+  await chrome.storage.local.remove(RECENT_KEY);
+  renderRecent();
+});
+
+emptyState.onShow = () => {
+  toolHome.initialize();
+  renderRecent().catch(() => {});
+};
 contextMenu = new ViewerContextMenu({
   regionCapture,
   app,
@@ -285,8 +388,6 @@ contextMenu = new ViewerContextMenu({
   collectPanel,
   thumbSelection,
   docSource,
-  roles: pageRoles,
-  rolesPanel,
   pageEditor,
   getSettings,
 });
@@ -643,7 +744,9 @@ function sanitizeViewHistory() {
     perf.startDocument(current.name || current.url || "");
     sourceMenu.update();
     sanitizeViewHistory();
-    book.applyInitialOptions(book.mode || settings.initialView, book.direction);
+    // 0.22.0: 別の PDF を開いたら、設定の綴じ方向・表示モードで始める(PDF ごとに覚えた向きは、読み込んだあとで当てる)。
+    // スキャンを整えた表示・元に戻した表示(special)は、今の向きのまま
+    book.applyInitialOptions(special ? book.mode || settings.initialView : settings.initialView, special ? book.direction : settings.bindingDirection);
     try {
       await originalOpen(args);
       if (localBlobUrl) {
@@ -933,6 +1036,14 @@ async function openNative() {
 }
 
 document.getElementById("shOpenNative").addEventListener("click", () => openNative());
+// 0.22.0: 補助プログラムがあるかを一度確かめておく(右クリックのコピーの名前を「コピー」「保存」から選ぶため)
+import("./file-clipboard.js").then(m => m.helperStatus()).catch(() => {});
+// 0.22.0: 検索のボタン(Ctrl+F を知らなくても検索できるように)
+document.getElementById("shFindBtn").addEventListener("click", () => {
+  if (app.pdfDocument) {
+    app.findBar?.toggle();
+  }
+});
 
 // ---------------------------------------------------------------------------
 // ダウンロード・印刷
@@ -962,9 +1073,11 @@ const downloadMenu = new PopupMenu({
       });
       items.push({ label: t("main_059", current.converted.sourceName), onSelect: () => ebookRouter.saveSource() });
     } else {
-      items.push({ label: t("main_060"), onSelect: () => app.download() });
+      items.push({ label: hasEdits() ? t("main_060") : t("save_plain"), onSelect: () => app.download() });
     }
     if (app.pdfDocument) {
+      // 0.22.0: ページ・画質を選んで PDF に保存する(これまでは「印刷・PDF保存」の画面にあった)
+      items.push({ label: t("save_pages"), hint: t("save_pages_hint"), onSelect: () => outputDialog.open({ mode: "save" }) });
       items.push({ label: t("main_061"), hint: t("main_062"), onSelect: () => convertDialog.open() });
     }
     return items;
@@ -994,11 +1107,9 @@ downloadButton.addEventListener("click", () => {
   if (!app.pdfDocument) {
     return;
   }
-  if (hasEdits() || current.arranged || current.converted) {
-    downloadMenu.toggle();
-  } else {
-    app.download(); // 元のPDFをそのまま保存(再生成しない)
-  }
+  // 0.22.0: 保存のしかた(そのまま・ページを選んで・ほかの形式で)は、いつもこのメニューから選ぶ
+  // (Ctrl+S は、これまでどおり、編集していなければ元の PDF をそのまま保存する)
+  downloadMenu.toggle();
 });
 
 // 「保存」ボタン: 保存していない変更があるときだけ出す
@@ -1039,7 +1150,7 @@ document.getElementById("shPrint").addEventListener("click", () => app.triggerPr
 // 通常の印刷とPDF保存は同じ設定画面を使い、製本はそこから追加できる。
 const pdfjsPrint = app.triggerPrinting.bind(app);
 const outputDialog = new OutputDialog({
-  app, pageEditor, docSource, toast, getSettings, hasEdits,
+  app, pageEditor, docSource, toast, getSettings, hasEdits, saveSettings,
   onBookbinding: () => bindDialog.open(),
   onFallback: quality => {
     window.PDFViewerApplicationOptions.set("printResolution", quality === "standard" ? 150 : 300);
@@ -1144,7 +1255,10 @@ const viewModeItems = () => ["single", "book", "spread"].map(mode => ({
   checked: book.mode === mode,
   radio: true,
   disabled: !app.pdfDocument,
-  onSelect: () => book.setMode(mode),
+  onSelect: () => {
+    book.setMode(mode);
+    rememberDocView({ mode });
+  },
 }));
 const viewModeMenu = new PopupMenu({ anchor: viewModeButton, align: "center", items: viewModeItems });
 viewModeButton.addEventListener("click", () => viewModeMenu.toggle());
@@ -1154,9 +1268,65 @@ bindDirButton.addEventListener("click", () => {
   toast.show(next === "rtl" ? t("vwSetRtl") : t("vwSetLtr"), { duration: 2500 });
 });
 
+// ---------------------------------------------------------------------------
+// 0.22.0: 綴じ方向と表示モードを PDF ごとに覚える(ツールバーで変えても、ほかの PDF の既定は変えない。
+// 漫画を右綴じにしたあとに開いた横書きの資料まで右綴じになっていた)。はじめて開く PDF は設定の値で開く
+// ---------------------------------------------------------------------------
+const DOC_VIEW_KEY = "docViewPrefs";
+const DOC_VIEW_MAX = 500;
+let docViewKey = null;
+
+async function rememberDocView(patch) {
+  const doc = app.pdfDocument;
+  if (!doc || current.arranged || current.converted) {
+    return;
+  }
+  const key = docViewKey || (await docSource.key(doc).catch(() => null));
+  if (!key || app.pdfDocument !== doc) {
+    return;
+  }
+  try {
+    const all = (await chrome.storage.local.get(DOC_VIEW_KEY))[DOC_VIEW_KEY] || {};
+    all[key] = { ...(all[key] || {}), ...patch, t: Date.now() };
+    const keys = Object.keys(all);
+    if (keys.length > DOC_VIEW_MAX) {
+      keys.sort((a, b) => (all[a].t || 0) - (all[b].t || 0));
+      for (const k of keys.slice(0, keys.length - DOC_VIEW_MAX)) {
+        delete all[k];
+      }
+    }
+    await chrome.storage.local.set({ [DOC_VIEW_KEY]: all });
+  } catch (e) {
+    console.warn("[製本ビューア] 表示の向きを覚えられませんでした", e);
+  }
+}
+
+app.eventBus.on("documentloaded", async () => {
+  docViewKey = null;
+  const doc = app.pdfDocument;
+  if (!doc || current.arranged || current.converted) {
+    return;
+  }
+  const key = await docSource.key(doc).catch(() => null);
+  if (!key || app.pdfDocument !== doc) {
+    return;
+  }
+  docViewKey = key;
+  const pref = ((await chrome.storage.local.get(DOC_VIEW_KEY))[DOC_VIEW_KEY] || {})[key];
+  if (!pref || app.pdfDocument !== doc) {
+    return;
+  }
+  if ((pref.direction === "ltr" || pref.direction === "rtl") && pref.direction !== book.direction) {
+    book.setDirection(pref.direction);
+  }
+  if (["single", "book", "spread"].includes(pref.mode) && pref.mode !== book.mode) {
+    book.setMode(pref.mode);
+  }
+});
+
 function changeDirection(direction) {
   book.setDirection(direction);
-  saveSettings({ bindingDirection: direction }).catch(() => {});
+  rememberDocView({ direction });
   // 0.3: スキャンを整えて表示していれば、新しい綴じ方向で並べ直す
   scanArranger.onDirectionChanged(direction);
   // 0.4: コミックの見開きの画像を分けていれば、新しい綴じ方向で作り直す
@@ -1203,6 +1373,9 @@ const moreMenu = new PopupMenu({
     const scanInMenu = compact("shScan");
     const sections = [
       [t("mm2_sec_tools"), [
+        // 0.22.0: ファイルを開く(Ctrl+O)を、メニューからも使えるようにする
+        { label: t("mm2_open"), icon: "folder-open", shortcut: "Ctrl+O", onSelect: () => openFilePicker() },
+        compact("shFindBtn") && { label: t("mm2_find"), icon: "search", shortcut: "Ctrl+F", disabled: !hasDoc, onSelect: () => app.findBar?.open() },
         { label: t("mm2_tools"), icon: "layers", hint: t("mm2_tools_hint"), onSelect: () => toolHome.open() },
         hasDoc && { label: t("mm2_region"), icon: "present", onSelect: () => regionCapture.start() },
         {
@@ -1230,13 +1403,28 @@ const moreMenu = new PopupMenu({
         },
         { label: t("mm2_present"), icon: "present", shortcut: "Ctrl+Alt+P", disabled: !hasDoc || !app.supportsFullscreen, onSelect: () => app.requestPresentationMode() },
       ]],
+      // 0.22.0: 画面が狭くてツールバーから消えた書き込みのボタン(テキスト・描画・元に戻す・やり直す)も、ここから使えるようにする
+      [t("mm2_sec_annot"), [
+        ...(compact("shTextAnnot") || compact("shUndo")
+          ? [
+              ["shTextAnnot", "hAddText", "text-fields"],
+              ["shDrawAnnot", "hDraw", "gesture"],
+              ["shUndo", "hUndo", "undo"],
+              ["shRedo", "hRedo", "redo"],
+            ].map(([id, key, icon]) => {
+              const el = document.getElementById(id);
+              return { label: t(key), icon, disabled: !el || el.disabled, onSelect: () => el.click() };
+            })
+          : []),
+      ]],
       [t("mm2_sec_pages"), [
         { label: t("mm2_add_visible"), icon: "collect", disabled: !hasDoc, onSelect: () => collection.addCurrentPages([app.page]) },
         compact("shCollect") && { label: t("mm2_collection", collection.count), icon: "collect", onSelect: () => collectPanel.open() },
         settings.bindingEnabled && { label: t("mm2_roles"), icon: "label", disabled: !hasDoc, onSelect: () => rolesPanel.open() },
       ]],
       [t("mm2_sec_output"), [
-        compact("shPrint") && { label: t("mmPrint"), icon: "print", disabled: !hasDoc, onSelect: () => app.triggerPrinting() },
+        // 0.22.0: 詳細設定で印刷ボタンを隠したときも、ここから印刷できる(説明の文のとおり)
+        (compact("shPrint") || document.getElementById("shPrint").hidden) && { label: t("mmPrint"), icon: "print", disabled: !hasDoc, onSelect: () => app.triggerPrinting() },
         settings.bindingEnabled && compact("shBindOutput") && { label: t("mmBookletExport"), icon: "bind-output", disabled: !hasDoc, onSelect: () => bindDialog.open() },
         compact("shOpenNative") && { label: t("hOpenNative"), icon: "open-native", disabled: !hasDoc && current.kind !== "url", onSelect: () => openNative() },
         compact("shOpenNative") && { label: t("mmPrintNative"), icon: "print", disabled: !hasDoc && current.kind !== "url", hint: t("mmPrintNativeHint"), onSelect: () => openNativeForPrint() },
@@ -1245,6 +1433,8 @@ const moreMenu = new PopupMenu({
         compact("shSource") && !document.getElementById("shSource").disabled && { label: t("mmCopySource"), icon: "link", onSelect: () => sourceMenu.open(moreButton) },
         { label: t("mm2_docprops"), icon: "info", disabled: !hasDoc, onSelect: () => app.pdfDocumentProperties?.open() },
         settings.perfLog && { label: t("mmSpeedLog"), icon: "speed", disabled: !perf.done, onSelect: () => perf.render() },
+        // 0.22.0: 使い方(初回案内の画面)に、ビューアの中から戻れるようにする
+        { label: t("mm2_help"), icon: "help", onSelect: () => window.open(chrome.runtime.getURL("welcome/welcome.html"), "_blank") },
         { label: t("mm2_options"), icon: "settings", onSelect: () => chrome.runtime.openOptionsPage() },
       ]],
     ];

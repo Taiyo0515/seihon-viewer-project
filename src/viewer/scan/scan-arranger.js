@@ -40,7 +40,7 @@ import { t } from "../../common/i18n.js";
 const CHOICES_KEY = "scanChoices";
 const MAX_CHOICES = 300;
 /** 保存しておく整えの計画・PDF の版(0.6.7)。スキャンの判定や作り方を変えたら、この数を上げて古い保存を捨てさせる */
-const SCAN_CACHE_SCHEMA = 8;
+const SCAN_CACHE_SCHEMA = 11; // 0.20.3: 冊子の紙の分ける位置の決め方を変えた(9)。0.21.0: ノド・影・紙の範囲の判定を変えた(10)。0.22.1: 空の控えを捨てる(11)
 /** 角度を指定できる範囲(度) */
 const SKEW_LIMIT = 8;
 /** 調べるときの画像の長辺(画素) */
@@ -49,12 +49,6 @@ const ANALYSIS_LONG_SIDE = 1100;
 const PREVIEW_WIDTH = 240;
 /** 開いたときに調べる最初のページ数 */
 const QUICK_PAGES = 3;
-/** これより大きな PDF は、開いたときには調べない(メニューからは整えられる) */
-const AUTO_LIMIT_BYTES = 1024 * 1024 * 1024;
-/** 縦長の PDF は、これより大きければ傾きを調べない(ふつうの文書を開くのを遅くしないため) */
-const PORTRAIT_LIMIT_BYTES = 1024 * 1024 * 1024;
-/** 縦長の PDF で、1ページがこれより軽く文字があれば、スキャンではないとみなす */
-const LIGHT_PAGE_BYTES = 100 * 1024;
 // 読んでいる最中の開き直しを避け、先読みした分を短いまとまりで反映する。
 const REFRESH_MIN_INTERVAL = 2500;
 const REFRESH_MIN_PAGES = 3;
@@ -663,6 +657,8 @@ export class ScanArranger {
       checked: false,
     };
     this.base = base;
+    // 0.22.0: ツールバーの「スキャンを整える」ボタンを出すため、開いたことを知らせる
+    this.emit();
     // 0.12.2: 開くだけでは検査・保存済み補正の復元を行わない。手動画面から開始する。
     this.debugNote(`PDF を開きました(${base.pageCount}ページ)。補正は「スキャンを整える…」から手動で実行できます`);
   }
@@ -702,277 +698,7 @@ export class ScanArranger {
     return base.landscape;
   }
 
-  /** 開いた PDF が、スキャンした見開き・冊子の紙かを調べる */
-  async detect(base) {
-    await idle();
-    if (!this.alive(base)) {
-      return;
-    }
-    const settings = this.getSettings();
-    if (settings.scanArrange === "off" && settings.scanDeskew === "off") {
-      this.debugNote("スキャンの整えの設定が「何もしない」のため、開いたときには調べません");
-      return;
-    }
-    const landscape = await this.isLandscape(base);
-    if (!this.alive(base)) {
-      return;
-    }
-    if (!landscape) {
-      // 0.6: 縦長のスキャン。傾いていれば、まっすぐにして表示できると知らせる
-      await this.detectPortrait(base);
-      return;
-    }
-    if (settings.scanArrange === "off") {
-      return;
-    }
-    const info = await base.doc.getDownloadInfo().catch(() => null);
-    if ((info?.length || 0) > AUTO_LIMIT_BYTES) {
-      this.debugNote(`PDF が ${Math.round(AUTO_LIMIT_BYTES / 1024 / 1024)}MB を超えているため、開いたときには調べません(⋮ メニューからは整えられます)`);
-      return;
-    }
-    base.key = await this.ensureKey(base);
-    base.choice = await loadChoice(base.key);
-    if (!this.alive(base)) {
-      return;
-    }
-    // 0.8: この PDF について選んだ整え方があれば(構成と補正のどちらかが決まっていれば)、
-    // スキャンを調べる前に、保存しておいた結果で表示を試す(使えたら解析はしないで済む)
-    const choice = base.choice;
-    const choiceActive = !!choice && (choice.mode !== "none" || choice.trim || choice.deskew);
-    if (choiceActive && (await this.cachedArrange(choice, base, { auto: true })) === true) {
-      return;
-    }
-    if (!choiceActive) {
-      if (!(await this.prepareSource(base))) {
-        this.debugNote("調べる用の PDF の読み込みができなかったため、調べません");
-        return;
-      }
-      // 最初は現在とすぐ前後だけ。離れたページの検査を初回表示の前に挟まない。
-      const quick = this.samplePages(base);
-      const pure = quick.filter(i => base.source.inspect(i).pureImage);
-      if (pure.length < Math.ceil(quick.length * 0.6)) {
-        this.debugNote(`スキャンとみなせるページが少ないため(画像だけのページ ${pure.length}/${quick.length} ページ)、開いたときには調べません(⋮ メニューからは整えられます)`);
-        return; // スキャンではない(文字・図の PDF)
-      }
-      for (const i of quick) {
-        this.debugNote(`ページ ${i + 1} を調べます(判定サンプル)`);
-        await this.analyzePage(base, i);
-        if (!this.alive(base)) {
-          return;
-        }
-      }
-      base.kind = classifyDocument(quick.map(i => base.scans[i]));
-      base.checked = true;
-      this.debugNote(`判定サンプル(${quick.length}ページ)で種類を判定しました: ${base.kind || "スキャンではない"}`);
-      if (!base.kind && !(settings.scanArrange === "auto" && !choice)) {
-        this.debugNote("見開き・冊子のどちらの形でもないため、開いたときには整えません");
-        return;
-      }
-    }
-    if (choiceActive) {
-      await this.arrange(choice, { auto: true });
-      return;
-    }
-    if (!choice && settings.scanArrange === "auto") {
-      // 平らな紙でも傾き・余白は先に整える。冊子のページ順の変更は、利用者が選んだときだけ。
-      const options = base.kind === "spread" ? this.defaultOptions() : this.correctionOptions();
-      await this.arrange(options, { auto: true });
-      return;
-    }
-    this.setState("suggest");
-    // 0.9.1: 待っている間、解析は止まっていることを記録する
-    this.debugNote(`整え方を待っています。残りのページ(約 ${base.pageCount - base.scans.filter(Boolean).length}ページ)は、整え方を選ぶまで調べません`);
-    if (!choice) {
-      const message =
-        base.kind === "spread"
-          ? t("scanarrang_012")
-          : t("scanarrang_013");
-      this.suggestToast = this.toast.show(message, {
-        duration: 10000,
-        actions: [
-          { label: base.kind === "spread" ? t("scanarrang_014") : t("scanarrang_015"), onClick: () => this.arrange(this.defaultOptions()) },
-          { label: t("scanarrang_016"), onClick: () => this.openDialog?.() },
-        ],
-      });
-    }
-  }
-
-  /**
-   * 縦長のページの PDF が、傾いたスキャンかを調べる(0.6)。文字のある PDF や大きな PDF は調べない(ふつうの文書を遅くしないため)。
-   */
-  async detectPortrait(base) {
-    const settings = this.getSettings();
-    if (settings.scanDeskew === "off") {
-      this.debugNote("傾きの設定が「既定では入れない」のため、開いたときには調べません(⋮ メニューからは整えられます)");
-      return;
-    }
-    const info = await base.doc.getDownloadInfo().catch(() => null);
-    if ((info?.length || 0) > PORTRAIT_LIMIT_BYTES) {
-      this.debugNote(`PDF が ${Math.round(PORTRAIT_LIMIT_BYTES / 1024 / 1024)}MB を超えているため、傾きを調べません(⋮ メニューからは整えられます)`);
-      return;
-    }
-    // 文字(テキスト)のあるページで、1ページが軽い(文字の PDF)ものは、スキャンではない。
-    // OCR の文字つきのスキャンは1ページが重い(画像を含む)ので、調べる
-    const perPage = (info?.length || 0) / Math.max(1, base.pageCount);
-    if (perPage < LIGHT_PAGE_BYTES) {
-      for (const i of this.samplePages(base).slice(0, 2)) {
-        const page = await base.doc.getPage(i + 1);
-        const text = await page.getTextContent().catch(() => null);
-        if (!this.alive(base)) {
-          return;
-        }
-        if (text?.items?.some(t => t.str?.trim())) {
-          this.debugNote("文字の多い文書の PDF のため、開いたときには調べません(⋮ メニューからは整えられます)");
-          return;
-        }
-      }
-    }
-    base.key = await this.ensureKey(base);
-    base.choice = await loadChoice(base.key);
-    if (!this.alive(base)) {
-      return;
-    }
-    // 0.8: 保存しておいた整え方で表示を試す(使えたら調べないで済む)
-    const prechoice = base.choice;
-    if (
-      prechoice &&
-      (prechoice.mode !== "none" || prechoice.trim || prechoice.deskew) &&
-      (await this.cachedArrange(prechoice, base, { auto: true })) === true
-    ) {
-      return;
-    }
-    if (!(await this.prepareSource(base))) {
-      this.debugNote("調べる用の PDF の読み込みができなかったため、調べません");
-      return;
-    }
-    // 最初は現在とすぐ前後だけを調べる。
-    const quick = this.samplePages(base);
-    const pure = quick.filter(i => base.source.inspect(i).pureImage);
-    if (pure.length < Math.ceil(quick.length * 0.6)) {
-      this.debugNote(`スキャンとみなせるページが少ないため(画像だけのページ ${pure.length}/${quick.length} ページ)、開いたときには調べません(⋮ メニューからは整えられます)`);
-      return; // スキャンではない(図・写真の PDF)
-    }
-    for (const i of quick) {
-      this.debugNote(`ページ ${i + 1} を調べます(判定サンプル)`);
-      await this.analyzePage(base, i);
-      if (!this.alive(base)) {
-        return;
-      }
-    }
-    const sum = skewSummary(quick.map(i => base.scans[i]));
-    base.checked = true;
-    this.debugNote(`判定サンプル(${quick.length}ページ): 傾きあり ${sum.skewed} ページ・横置き ${quick.filter(i => base.scans[i]?.turned).length} ページ`);
-    const choice = base.choice;
-    // 横に置いてスキャンした見開き(回すとノドが見つかるページが多い)。
-    // 設定「スキャンした見開き」が「何もしない」なら、横長の見開きと同じく案内も自動の分割もしない(⋮ メニューからは使える)
-    const turned = quick.filter(i => base.scans[i]?.turned).length;
-    if (settings.scanArrange !== "off" && turned >= Math.ceil(quick.length * 0.5)) {
-      base.kind = "turned";
-      base.turnable = true;
-      this.debugNote("横に置いてスキャンした見開きと判定しました");
-      await this.forceTurned(base);
-      if (!this.alive(base)) {
-        return;
-      }
-      if (choice && choice.mode !== "none") {
-        await this.arrange(choice, { auto: true });
-        return;
-      }
-      if (!choice && settings.scanArrange === "auto") {
-        await this.arrange(this.defaultOptions("turned"), { auto: true });
-        return;
-      }
-      this.setState("suggest");
-      // 0.9.1: 待っている間、解析は止まっていることを記録する(デバッグ表示で様子を分かるように)
-      this.debugNote(`整え方を待っています。残りのページ(約 ${base.pageCount - base.scans.filter(Boolean).length}ページ)は、整え方を選ぶまで調べません`);
-      if (!choice) {
-        this.suggestToast = this.toast.show(t("scanarrang_017"), {
-          duration: 10000,
-          actions: [
-            { label: t("scanarrang_018"), onClick: () => this.arrange(this.defaultOptions("turned")) },
-            { label: t("scanarrang_016"), onClick: () => this.openDialog?.() },
-          ],
-        });
-      }
-      return;
-    }
-    if (choice && choice.mode === "none" && (choice.deskew || choice.trim)) {
-      base.kind = "skewed";
-      await this.arrange(choice, { auto: true });
-      return;
-    }
-    if (!choice && settings.scanArrange === "auto") {
-      base.kind = sum.skewed ? "skewed" : "portrait";
-      await this.arrange(this.correctionOptions(), { auto: true });
-      return;
-    }
-    if (sum.skewed < Math.ceil(quick.length / 3)) {
-      // 傾いていない: 紙が余白の中に写っている(写真など)なら、余白を除いて表示できると知らせる(0.6.5)
-      await this.suggestTrim(base);
-      return;
-    }
-    base.kind = "skewed";
-    base.skew = sum;
-    this.debugNote(`傾いたスキャンと判定しました(サンプル ${quick.length} ページ中 ${sum.skewed} ページで傾き)`);
-    // 0.8.1: 設定「スキャンした見開き」が「自動」のときは、開いたときにまっすぐにして表示する(案内は出さない)
-    if (!choice && settings.scanArrange === "auto") {
-      await this.arrange(this.defaultOptions("skewed"), { auto: true });
-      return;
-    }
-    this.setState("suggest");
-    // 0.9.1: 待っている間、解析は止まっていることを記録する
-    this.debugNote(`整え方を待っています。残りのページ(約 ${base.pageCount - base.scans.filter(Boolean).length}ページ)は、整え方を選ぶまで調べません`);
-    if (!choice) {
-      this.suggestToast = this.toast.show(t("scanarrang_019", Math.abs(sum.median), sum.median > 0 ? t("scanarrang_045") : t("scanarrang_046")), {
-        duration: 10000,
-        actions: [
-          { label: t("scanarrang_020"), onClick: () => this.arrange(this.defaultOptions("skewed")) },
-          { label: t("scanarrang_016"), onClick: () => this.openDialog?.() },
-        ],
-      });
-    }
-  }
-
-  /**
-   * 縦長のスキャンで、分けられない・傾いていないとき(写真など): 紙の周りの余白を除けるときは、知らせる(0.6.5)。
-   * 傾きも見つからず、横に置いた見開きでもない縦長のスキャン(はがきを撮った写真など)に使う。
-   */
-  async suggestTrim(base) {
-    const settings = this.getSettings();
-    if (settings.scanArrange === "off" || !settings.scanTrim) {
-      return;
-    }
-    // 大きな PDF は、勝手に整えない(見開きの自動の分割と同じ目安)
-    const info = await base.doc.getDownloadInfo().catch(() => null);
-    if ((info?.length || 0) > AUTO_LIMIT_BYTES || !this.alive(base) || !base.scans) {
-      return;
-    }
-    // 調べたページに、余白を除けるものが無いときは、何もしない(ふつうのスキャン・文書)
-    if (!cropSingles(base.scans).some(Boolean)) {
-      return;
-    }
-    base.kind = "trim";
-    base.checked = true;
-    const choice = base.choice;
-    if (choice && (choice.mode !== "none" || choice.trim)) {
-      await this.arrange(choice, { auto: true });
-      return;
-    }
-    if (!choice && settings.scanArrange === "auto") {
-      await this.arrange(this.defaultOptions(), { auto: true });
-      return;
-    }
-    this.setState("suggest");
-    if (!choice) {
-      this.suggestToast = this.toast.show(t("scanarrang_021"), {
-        duration: 10000,
-        actions: [
-          { label: t("scanarrang_022"), onClick: () => this.arrange(this.defaultOptions()) },
-          { label: t("scanarrang_016"), onClick: () => this.openDialog?.() },
-        ],
-      });
-    }
-  }
+  // 0.22.1: 開いたときの自動の検査(detect・detectPortrait)は 0.12.2 から呼ばれていなかったので削除した
 
   /**
    * 横に置いた見開きと決まった文書で、ノドが見つからなかったページも、横に置いた見開きとして調べ直す
@@ -1039,6 +765,31 @@ export class ScanArranger {
       return { ...choice };
     }
     return this.defaultOptions();
+  }
+
+  /**
+   * 0.21.0: この PDF で前に選んだ整え方(詳細設定の「覚えた整え方」)を読み込む。
+   * 「スキャンを整える…」を開いたときの初めの選択に使う(開いただけでは整えない)。
+   * @returns {Promise<object|null>}
+   */
+  async loadRememberedChoice(base = this.base) {
+    if (!base || base.choice || base.choiceLoaded) {
+      return base?.choice || null;
+    }
+    base.choiceLoaded = true;
+    try {
+      const key = await this.ensureKey(base);
+      if (!key || !this.alive(base)) {
+        return null;
+      }
+      const choice = await loadChoice(key);
+      if (choice && this.alive(base) && !base.choice) {
+        base.choice = choice;
+      }
+    } catch {
+      // 読めなくても、初期値で進める
+    }
+    return base.choice || null;
   }
 
   /**
@@ -1468,7 +1219,8 @@ export class ScanArranger {
       return { pages, complete };
     }
     // 横に置いてスキャンした見開きは、回した画像で調べた結果を使う
-    const turn = resolveTurn(options, base.scans);
+    // 0.21.0: 回して調べた結果は、見開きを分けるときだけ使う(分けない補正で回した画像の座標を使うと、範囲がおかしくなっていた)
+    const turn = options.mode === "spread" ? resolveTurn(options, base.scans) : "none";
     const turnDeg = turn === "cw" ? 90 : turn === "ccw" ? 270 : 0;
     const raw = turn === "none" ? base.scans : base.scans.map(s => (s?.turned ? s.turned[turn] : s));
     // 傾きを直すときは、まっすぐにした画像で調べた結果(分ける位置・余白の範囲)を使う
@@ -2090,7 +1842,9 @@ export class ScanArranger {
     this.presenting = true;
     try {
       opened = await this.openDocument({
-        data: bytes,
+        // 0.22.1: PDF.js は渡したデータを Worker に移す(元の入れ物は空になる)。あとで控えとして保存するので写しを渡す
+        // (空になったデータを保存していたため、次の回は空の控えを開こうとしてエラーになり、毎回作り直していた。B20)
+        data: bytes.slice(),
         filename: fileName,
         seihon: { current: base.current, arranged: { baseId: base.id, fileName, mode: options.mode }, key: this.arranged.key },
       });

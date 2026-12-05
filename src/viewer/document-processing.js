@@ -1,8 +1,51 @@
 import { loadPdfFromBytes } from "./page-export.js";
 import { clampScale } from "./image-export.js";
 import { t } from "../common/i18n.js";
+import { salvagePdf } from "./pdf-salvage.js";
 
-export function rewritePdf(id, bytes, password, signal, { owner = "", restrict = null } = {}) {
+/**
+ * qpdf で作り直す(パスワードの設定・解除・修復)。
+ * 0.22.2: 同梱の qpdf(WASM 版)は壊れた参照表を読み直せないので、修復と保護で失敗したときは、
+ * 読み直せる PDF.js で作り直してから続ける(B24)。作り直したときは rebuilt: true を返す。
+ */
+export async function rewritePdf(id, bytes, password, signal, options = {}) {
+  // qpdf の Worker にデータを移すと元の入れ物は空になるので、作り直しに使う写しを先に取る
+  const spare = id === "repair" || id === "protect" ? bytes.slice() : null;
+  try {
+    return await runQpdf(id, bytes, password, signal, options);
+  } catch (error) {
+    if (!spare || error.code !== "failed") { throw error; }
+    signal.throwIfAborted();
+    let rebuilt;
+    try {
+      rebuilt = await rebuildWithPdfJs(spare);
+    } catch (e) {
+      // 0.22.3: PDF.js でも読めない(参照表も末尾の情報も無い・本の表紙の情報が無いなど)ときは、
+      // 中の部品を探して参照表と末尾の情報を付け直してから、もう一度 PDF.js で作り直す(3段目)
+      const salvaged = salvagePdf(spare);
+      if (!salvaged) { console.warn(e); throw error; }
+      signal.throwIfAborted();
+      try { rebuilt = await rebuildWithPdfJs(salvaged.bytes); } catch (e2) { console.warn(e, e2); throw error; }
+      rebuilt.salvaged = true;
+    }
+    signal.throwIfAborted();
+    const result = id === "repair"
+      ? { blob: new Blob([rebuilt.bytes], { type: "application/pdf" }) }
+      : await runQpdf(id, rebuilt.bytes, password, signal, options);
+    return { ...result, rebuilt: true, pages: rebuilt.pages };
+  }
+}
+
+async function rebuildWithPdfJs(bytes) {
+  const doc = await loadPdfFromBytes(bytes);
+  try {
+    const out = await doc.extractPages([{ document: null }]);
+    if (!out?.length) { throw new Error("empty"); }
+    return { bytes: out, pages: doc.numPages };
+  } finally { await doc.loadingTask.destroy(); }
+}
+
+function runQpdf(id, bytes, password, signal, { owner = "", restrict = null } = {}) {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./qpdf-worker.js", import.meta.url));
@@ -12,7 +55,7 @@ export function rewritePdf(id, bytes, password, signal, { owner = "", restrict =
     worker.onerror = e => { stop(); reject(new Error(e.message)); };
     worker.onmessage = ({ data }) => {
       stop();
-      if (data.error) { reject(new Error(data.error === "password" ? t("doc_wrong_password") : t("kit_err_qpdf"))); }
+      if (data.error) { reject(Object.assign(new Error(data.error === "password" ? t("doc_wrong_password") : t("kit_err_qpdf")), { code: data.error })); }
       else { resolve({ blob: new Blob([data.bytes], { type: "application/pdf" }), warning: data.warning }); }
     };
     worker.postMessage({ id, bytes, password, owner, restrict }, [bytes.buffer]);
